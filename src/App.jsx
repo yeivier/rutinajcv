@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v466";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v467";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6321,6 +6321,8 @@ const GlobalStyle = () => {
        oscuras a medida — se ve "de sistema" en vez de parte del diseño.
        Se apaga la apariencia nativa y se dibuja una flecha propia, del
        mismo color que el resto de los íconos secundarios de la app. */
+    .fj .fj-step { transition: none !important; }
+    .fj .fj-step:active { transform: none !important; opacity: 1 !important; background-color: ${P.line} !important; }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
       background-image: url("data:image/svg+xml,${selectChevron}");
@@ -6502,6 +6504,24 @@ const NumBig = ({ valor, onCommit, aria, ph, color, grande }) => {
       onChange={(e) => { setTxt(e.target.value); onCommit(e.target.value.replace(",", ".")); }}
       style={{ flex: 1, minWidth: 0, width: "100%", textAlign: "center", fontSize: grande ? (String(txt).length > 5 ? 26 : String(txt).length > 4 ? 32 : String(txt).length > 3 ? 38 : 46) : (String(txt).length > 5 ? 19 : String(txt).length > 4 ? 23 : String(txt).length > 3 ? 27 : 30), fontWeight: grande ? 800 : 700, color: color || SES.ink, fontVariantNumeric: "tabular-nums",
         background: "transparent", border: "none", borderRadius: 0, outline: "none", padding: 0, fontFamily: "inherit", boxSizing: "border-box" }} />
+  );
+};
+// Botón − / + de la sesión (v467): responde al instante (sin animación de
+// rebote) y, si se mantiene apretado, repite solo cada ~80 ms.
+const _stepVal = {};
+const StepBtn = ({ onStep, label, children, style }) => {
+  const fn = useRef(onStep); fn.current = onStep;
+  const t = useRef({ to: null, iv: null, held: false });
+  const parar = () => { clearTimeout(t.current.to); clearInterval(t.current.iv); t.current.to = t.current.iv = null; };
+  useEffect(() => parar, []);
+  return (
+    <button type="button" aria-label={label} className="fj-step"
+      onPointerDown={(e) => { e.preventDefault(); t.current.held = false; fn.current(); parar();
+        t.current.to = setTimeout(() => { t.current.held = true; t.current.iv = setInterval(() => fn.current(), 80); }, 380); }}
+      onPointerUp={parar} onPointerLeave={parar} onPointerCancel={parar}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn.current(); } }}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{ touchAction: "manipulation", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", ...style }}>{children}</button>
   );
 };
 // Sesión (v461): tarjeta de ejercicio con relleno suave y casillas de dato
@@ -12556,6 +12576,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         };
         const wNum = st.weight === "" || st.weight == null ? 0 : +pesoMostrado(st.weight, u);
         const rNum = st.reps === "" || st.reps == null ? 0 : +st.reps;
+        // Toques muy seguidos: el valor se parte del último que se mandó (si es
+        // reciente), no del que alcanzó a pintarse, así no se pierde ninguno.
+        const paso = (campo, base, d, min, max, fmt) => {
+          const k = `${r.ei}|${r.si}|${campo}`;
+          const x = _stepVal[k] && Date.now() - _stepVal[k].t < 500 ? _stepVal[k].v : base;
+          const nv = Math.min(max, Math.max(min, Math.round((x + d) * 100) / 100));
+          _stepVal[k] = { v: nv, t: Date.now() };
+          fmt(nv);
+        };
         const setW = (v) => setVal(r.ei, r.si, "weight", String(pesoAKg(Math.max(0, Math.round(v * 100) / 100), u)));
         const setR = (v) => setVal(r.ei, r.si, "reps", String(Math.max(0, Math.round(v))));
         // Valores que se muestran de entrada: lo que la app recomienda para hoy
@@ -12589,8 +12618,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             <span style={{ fontSize: 12, fontWeight: 500, color: SES.faint }}>{lab}</span>
             <NumBig grande valor={texto} onCommit={onCommit} aria={`${lab}: escribir el número`} color={porDefecto ? SES.faint : SES.ink} />
             <div style={{ display: "flex", gap: 6, width: "100%" }}>
-              <button onClick={bajar} aria-label={`Bajar ${lab}`} style={miniBtn}>−</button>
-              <button onClick={subir} aria-label={`Subir ${lab}`} style={miniBtn}>+</button>
+              <StepBtn onStep={bajar} label={`Bajar ${lab}`} style={miniBtn}>−</StepBtn>
+              <StepBtn onStep={subir} label={`Subir ${lab}`} style={miniBtn}>+</StepBtn>
             </div>
           </div>
         );
@@ -12639,10 +12668,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 <span style={{ ...mono, fontSize: 12, color: SES.faint, textAlign: "right" }}>{meta}</span>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
-                {caja(`Peso · ${u}`, shownW > 0 ? String(kg(shownW)) : "", defW, () => setW(shownW - pasoW), () => setW(shownW + pasoW),
+                {caja(`Peso · ${u}`, shownW > 0 ? String(kg(shownW)) : "", defW, () => paso("w", shownW, -pasoW, 0, 9999, setW), () => paso("w", shownW, pasoW, 0, 9999, setW),
                   (v) => setVal(r.ei, r.si, "weight", v === "" ? "" : (isNaN(+v) ? st.weight : String(pesoAKg(+v, u)))))}
-                {caja("Reps", shownR > 0 ? String(shownR) : "", defR, () => setR(shownR - 1), () => setR(shownR + 1), (v) => setVal(r.ei, r.si, "reps", v))}
-                {caja("RIR", shownRir != null ? String(shownRir) : "", defRir, () => setRirN((shownRir == null ? 0 : shownRir) - 1), () => setRirN((shownRir == null ? 0 : shownRir) + 1),
+                {caja("Reps", shownR > 0 ? String(shownR) : "", defR, () => paso("r", shownR, -1, 0, 999, setR), () => paso("r", shownR, 1, 0, 999, setR), (v) => setVal(r.ei, r.si, "reps", v))}
+                {caja("RIR", shownRir != null ? String(shownRir) : "", defRir, () => paso("i", shownRir == null ? 0 : shownRir, -1, 0, 10, setRirN), () => paso("i", shownRir == null ? 0 : shownRir, 1, 0, 10, setRirN),
                   (v) => setVal(r.ei, r.si, "rir", v === "" ? "" : String(Math.max(0, Math.min(10, Math.round(+v) || 0)))))}
               </div>
               {ultima && (
