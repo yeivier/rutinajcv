@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v465";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v466";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -12612,7 +12612,19 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               })}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span className="mono" style={{ fontSize: 11, color: SES.faint }}>Ejercicio {bi + 1} de {blocks.length}{exs[r.ei].muscle ? ` · ${exs[r.ei].muscle}` : ""}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button onClick={() => irA(idx - 1)} disabled={idx === 0} aria-label="Serie anterior"
+                  style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                    background: SES.campo, color: SES.ink, opacity: idx === 0 ? .35 : 1 }}>
+                  <ChevronLeft size={19} />
+                </button>
+                <span className="mono" style={{ flex: 1, textAlign: "center", fontSize: 11, color: SES.faint }}>Ejercicio {bi + 1} de {blocks.length}{exs[r.ei].muscle ? ` · ${exs[r.ei].muscle}` : ""}</span>
+                <button onClick={() => (last ? setSalida(true) : irA(idx + 1))} aria-label={last ? "Terminar sesión" : "Serie siguiente"}
+                  style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                    background: SES.campo, color: SES.ink }}>
+                  <ChevronRight size={19} />
+                </button>
+              </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.08, color: SES.ink, overflowWrap: "anywhere" }}>{b.group ? b.members.map((m) => exs[m].name).join(" + ") : exs[r.ei].name}</span>
                 {btnComentarioEx(b, bi)}
