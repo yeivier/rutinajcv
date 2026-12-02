@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v464";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v465";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6491,7 +6491,7 @@ const Stepper = ({ label, caption, value, onChange, step = 1, min = 0, decimals 
    convertiría en "12" a mitad de tecleo y la coma se perdería. */
 /* Número grande y editable de la serie en modo Focus: al tocarlo se escribe
    directo, sin pasar por − / +. */
-const NumBig = ({ valor, onCommit, aria, ph }) => {
+const NumBig = ({ valor, onCommit, aria, ph, color, grande }) => {
   const [txt, setTxt] = useState(valor);
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
@@ -6500,7 +6500,7 @@ const NumBig = ({ valor, onCommit, aria, ph }) => {
       onFocus={(e) => { foco.current = true; try { e.target.select(); } catch {} }}
       onBlur={() => { foco.current = false; setTxt(valor); }}
       onChange={(e) => { setTxt(e.target.value); onCommit(e.target.value.replace(",", ".")); }}
-      style={{ flex: 1, minWidth: 0, width: "100%", textAlign: "center", fontSize: String(txt).length > 5 ? 19 : String(txt).length > 4 ? 23 : String(txt).length > 3 ? 27 : 30, fontWeight: 700, color: SES.ink, fontVariantNumeric: "tabular-nums",
+      style={{ flex: 1, minWidth: 0, width: "100%", textAlign: "center", fontSize: grande ? (String(txt).length > 5 ? 26 : String(txt).length > 4 ? 32 : String(txt).length > 3 ? 38 : 46) : (String(txt).length > 5 ? 19 : String(txt).length > 4 ? 23 : String(txt).length > 3 ? 27 : 30), fontWeight: grande ? 800 : 700, color: color || SES.ink, fontVariantNumeric: "tabular-nums",
         background: "transparent", border: "none", borderRadius: 0, outline: "none", padding: 0, fontFamily: "inherit", boxSizing: "border-box" }} />
   );
 };
@@ -12498,7 +12498,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         const last = idx === flatSets.length - 1;
         const irA = (j) => { setCurFlat(Math.min(Math.max(0, j), flatSets.length - 1)); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {} };
         const hecha = () => {
-          if (st && !st.done) toggleHecha(r.ei, r.si);
+          if (st && !st.done) {
+            // Lo que se ve de entrada (recomendación del día) es lo que queda anotado.
+            if ((st.weight === "" || st.weight == null) && shownW > 0) setVal(r.ei, r.si, "weight", String(pesoAKg(shownW, u)));
+            toggleHecha(r.ei, r.si);
+          }
           if (last) setSalida(true); else irA(idx + 1);
         };
         const u = unitDeSerie(st, r.ei);
@@ -12554,15 +12558,38 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         const rNum = st.reps === "" || st.reps == null ? 0 : +st.reps;
         const setW = (v) => setVal(r.ei, r.si, "weight", String(pesoAKg(Math.max(0, Math.round(v * 100) / 100), u)));
         const setR = (v) => setVal(r.ei, r.si, "reps", String(Math.max(0, Math.round(v))));
+        // Valores que se muestran de entrada: lo que la app recomienda para hoy
+        // (sobrecarga progresiva). Se ven atenuados hasta que se tocan o se
+        // marca la serie; al marcarla se guardan tal cual (ver toggleDone).
+        const defObjR = objetivo && objetivo.reps != null ? objetivo.reps : repsTargetNum(st.repsT);
+        const shownW = wNum > 0 ? wNum : (objetivo && objetivo.w != null && objetivo.w > 0 ? objetivo.w : 0);
+        const defW = !st.done && (!(wNum > 0) || !!st.prefilled);
+        const shownR = rNum > 0 ? rNum : (defObjR != null ? defObjR : 0);
+        const defR = !(rNum > 0);
+        const rirNum = st.rir !== "" && st.rir != null && !isNaN(+st.rir) ? +st.rir : null;
+        const rirObj = st.rirT !== "" && st.rirT != null ? parseInt(String(st.rirT), 10) : NaN;
+        const shownRir = rirNum != null ? rirNum : (isNaN(rirObj) ? null : rirObj);
+        const defRir = rirNum == null;
+        const setRirN = (v) => setVal(r.ei, r.si, "rir", String(Math.max(0, Math.min(10, v))));
+        // Registros de la última sesión de este ejercicio, con su fecha.
+        let ultima = null;
+        {
+          const en = exEntries(history, exs[r.ei]);
+          const le = en.length ? en[en.length - 1] : null;
+          if (le) {
+            const sw = seriesDeTrabajo(le.sets).filter((x) => (x.weight !== "" && x.weight != null) || (x.reps !== "" && x.reps != null));
+            if (sw.length) ultima = { fecha: fmtDate(le.date), sets: sw.map((x) => `${x.weight !== "" && x.weight != null ? kg(pesoMostrado(x.weight, u)) + "×" : ""}${x.reps ?? "—"}${x.rir !== "" && x.rir != null ? ` R${x.rir}` : ""}`) };
+          }
+        }
         const llave = restKey(r.ei, r.si);
         const mono = { fontFamily: "'Geist Mono', ui-monospace, Menlo, monospace" };
-        const miniBtn = { width: 40, height: 40, borderRadius: 12, border: `1px solid ${SES.line}`, background: SES.bg, color: SES.ink, fontSize: 22, lineHeight: 1, flexShrink: 0 };
-        const caja = (lab, texto, bajar, subir, onCommit) => (
-          <div style={{ flex: 1, minWidth: 0, background: SES.campo, borderRadius: 18, padding: "12px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <span className="mono" style={{ fontSize: 10, color: SES.faint }}>{lab}</span>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: 4 }}>
+        const miniBtn = { height: 44, flex: 1, borderRadius: 14, border: "none", background: SES.bg, color: SES.ink, fontSize: 24, lineHeight: 1 };
+        const caja = (lab, texto, porDefecto, bajar, subir, onCommit) => (
+          <div style={{ flex: 1, minWidth: 0, background: SES.campo, borderRadius: 20, padding: "12px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: SES.faint }}>{lab}</span>
+            <NumBig grande valor={texto} onCommit={onCommit} aria={`${lab}: escribir el número`} color={porDefecto ? SES.faint : SES.ink} />
+            <div style={{ display: "flex", gap: 6, width: "100%" }}>
               <button onClick={bajar} aria-label={`Bajar ${lab}`} style={miniBtn}>−</button>
-              <NumBig valor={texto} onCommit={onCommit} aria={`${lab}: escribir el número`} />
               <button onClick={subir} aria-label={`Subir ${lab}`} style={miniBtn}>+</button>
             </div>
           </div>
@@ -12591,25 +12618,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 {btnComentarioEx(b, bi)}
               </div>
               {comentarioEx(b, bi)}
-              {exs[r.ei].notes ? <span style={{ fontSize: 14, color: SES.faint, lineHeight: 1.4 }}>{exs[r.ei].notes}</span> : null}
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              {b.rows.map((rr, j) => {
-                const s2 = exs[rr.ei].sets[rr.si]; const k = flatSets.findIndex((f) => f.bi === bi && f.ri === j);
-                const cur = k === idx, hecho = !!s2.done;
-                let wn = 0, an = 0; for (let q = 0; q <= rr.si; q++) { if (exs[rr.ei].sets[q].type === "warmup") wn++; else an++; }
-                const rot = b.group ? `R${j + 1}` : s2.type === "warmup" ? `A${wn}` : `S${an}`;
-                return (
-                  <button key={j} onClick={() => irA(k)} aria-label={`Ir a la serie ${rot}`}
-                    style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
-                      background: hecho ? SES.ink : "transparent", color: hecho ? SES.card : SES.ink, border: `1.5px solid ${cur ? SES.ink : (hecho ? SES.ink : SES.line)}` }}>
-                    <span className="mono" style={{ fontSize: 10, color: "inherit", opacity: .75 }}>{rot}</span>
-                    <span style={{ fontSize: 14, fontWeight: 700 }}>{hecho ? `${s2.weight !== "" && s2.weight != null ? kg(pesoMostrado(s2.weight, unitDeSerie(s2, rr.ei))) : "—"}×${s2.reps ?? ""}`
-                      : s2.type !== "warmup" && s2.sugReps != null ? `${s2.sugW !== "" && s2.sugW != null ? kg(pesoMostrado(s2.sugW, unitDeSerie(s2, rr.ei))) + "×" : ""}${s2.sugReps}`
-                      : String(s2.repsT || "—").replace(/-/g, "–")}</span>
-                  </button>
-                );
-              })}
             </div>
             <div style={{ background: SES.card, border: `1px solid ${SES.line}`, borderRadius: 24, padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -12618,32 +12626,26 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   style={{ fontSize: 15, fontWeight: 700, color: SES.ink, textAlign: "left", padding: 0 }}>{label} · {tipoLargo}</button>
                 <span style={{ ...mono, fontSize: 12, color: SES.faint, textAlign: "right" }}>{meta}</span>
               </div>
-              {objetivo && (
-                <button onClick={aplicarObjetivo} aria-label={`Objetivo: ${objetivo.principal}. Tocar para usarlo`}
-                  style={{ width: "100%", textAlign: "left", background: SES.campo, borderRadius: 16, padding: "11px 14px", display: "flex", flexDirection: "column", gap: 3 }}>
-                  <span className="mono" style={{ fontSize: 10, color: SES.faint }}>OBJETIVO{objetivo.w != null || objetivo.reps != null ? " · TOCA PARA USAR" : ""}</span>
-                  <span style={{ fontSize: 20, fontWeight: 700, color: SES.ink, letterSpacing: "-.01em" }}>{objetivo.principal}</span>
-                  {objetivo.detalle && <span style={{ fontSize: 12.5, color: SES.dim, lineHeight: 1.35 }}>{objetivo.detalle}</span>}
-                </button>
-              )}
               <div style={{ display: "flex", gap: 8 }}>
-                {caja(`Peso · ${u}`, wNum > 0 ? String(kg(wNum)) : "", () => setW(wNum - pasoW), () => setW(wNum + pasoW),
+                {caja(`Peso · ${u}`, shownW > 0 ? String(kg(shownW)) : "", defW, () => setW(shownW - pasoW), () => setW(shownW + pasoW),
                   (v) => setVal(r.ei, r.si, "weight", v === "" ? "" : (isNaN(+v) ? st.weight : String(pesoAKg(+v, u)))))}
-                {caja("Reps", rNum > 0 ? String(rNum) : "", () => setR(rNum - 1), () => setR(rNum + 1), (v) => setVal(r.ei, r.si, "reps", v))}
+                {caja("Reps", shownR > 0 ? String(shownR) : "", defR, () => setR(shownR - 1), () => setR(shownR + 1), (v) => setVal(r.ei, r.si, "reps", v))}
+                {caja("RIR", shownRir != null ? String(shownRir) : "", defRir, () => setRirN((shownRir == null ? 0 : shownRir) - 1), () => setRirN((shownRir == null ? 0 : shownRir) + 1),
+                  (v) => setVal(r.ei, r.si, "rir", v === "" ? "" : String(Math.max(0, Math.min(10, Math.round(+v) || 0)))))}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span className="mono" style={{ fontSize: 10, color: SES.faint, width: 64 }}>RIR real</span>
-                {[0, 1, 2, 3, 4].map((v) => {
-                  const on = st.rir !== "" && st.rir != null && +st.rir === v;
-                  return (
-                    <button key={v} onClick={() => setVal(r.ei, r.si, "rir", on ? "" : String(v))} aria-pressed={on} aria-label={`RIR ${v}`}
-                      style={{ flex: 1, height: 36, borderRadius: 10, fontSize: 14, fontWeight: 600, background: on ? SES.ink : "transparent", color: on ? SES.card : SES.ink, border: `1px solid ${on ? SES.ink : SES.line}` }}>{v}</button>
-                  );
-                })}
-              </div>
+              {ultima && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "center", textAlign: "center" }}>
+                  <span style={{ fontSize: 11.5, color: SES.faint }}>Última sesión · {ultima.fecha}</span>
+                  <span className="num" style={{ fontSize: 13, color: SES.dim, display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+                    {ultima.sets.map((x, q) => (
+                      <span key={q} style={{ fontWeight: q === workN - 1 && !isWarm ? 800 : 500, color: q === workN - 1 && !isWarm ? SES.ink : SES.faint }}>{x}</span>
+                    ))}
+                  </span>
+                </div>
+              )}
               {renderLegs(st, r.ei, r.si, `${label} de ${exs[r.ei].name}`)}
               <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <span style={{ flex: 1, fontSize: 13, color: SES.faint }}>{ant ? `Anterior: ${ant}` : ""}</span>
+                <span style={{ flex: 1 }} />
                 <button onClick={() => setHistEx(b.group ? b.members[0] : r.ei)} aria-label={`Historial de ${exs[r.ei].name}`}
                   style={{ width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center", color: SES.faint }}><History size={17} /></button>
                 <button onClick={() => setVal(r.ei, r.si, "unit", u === "lb" ? "kg" : "lb")} aria-label={`Anotar esta serie en ${u === "lb" ? "kilos" : "libras"} (ahora ${u})`}
