@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v468";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v469";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -17445,7 +17445,7 @@ const DiarioImportado = ({ history }) => {
 // chevron que abre una lista para elegir, igual que cualquier selector
 // del sistema (ColorPickerSheet, el selector de Ejercicio de acá abajo).
 const PROGRESO_SUB_ITEMS = [
-  { id: "resumen", label: "Resumen", Icon: LayoutGrid }, { id: "fuerza", label: "Fuerza", Icon: Dumbbell }, { id: "cuerpo", label: "Cuerpo", Icon: Scale },
+  { id: "resumen", label: "Resumen", Icon: LayoutGrid }, { id: "calendario", label: "Mes", Icon: Calendar }, { id: "fuerza", label: "Fuerza", Icon: Dumbbell }, { id: "cuerpo", label: "Cuerpo", Icon: Scale },
   { id: "volumen", label: "Volumen", Icon: BarChart3 }, { id: "logros", label: "Logros", Icon: Trophy }, { id: "historial", label: "Historial", Icon: History },
 ];
 /* ---- Registros: ver y eliminar datos guardados (peso, medidas, fotos, sueño…) ---- */
@@ -17532,6 +17532,121 @@ const RegistrosSheet = ({ open, onClose, history, saveHistory, toast }) => {
   );
 };
 
+/* ============================================================
+   Calendario de entrenos (v469): un casillero por día del mes.
+   Verde = entrenamiento completo · ámbar = entrenó pero no terminó todo ·
+   rojo = día programado sin entrenar · gris = descanso / sin programar.
+   ============================================================ */
+const CAL_COL = { ok: "#2E9E5B", parcial: "#E0A030", falta: "#C4524A" };
+const calClave = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const CalendarioEntreno = ({ plan, history }) => {
+  const hoy = new Date();
+  const [mes, setMes] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  const [sel, setSel] = useState(null);
+  const porDia = useMemo(() => {
+    const m = new Map();
+    ((history && history.sessions) || []).forEach((x) => {
+      const d = new Date(x.date); if (isNaN(d)) return;
+      const k = calClave(d);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(x);
+    });
+    return m;
+  }, [history]);
+  const primera = useMemo(() => {
+    let min = null;
+    porDia.forEach((_, k) => { if (!min || k < min) min = k; });
+    return min;
+  }, [porDia]);
+  const estadoDe = (d) => {
+    const k = calClave(d), ses = porDia.get(k);
+    if (ses && ses.length) {
+      const completo = ses.some((x) => (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0));
+      return completo ? "ok" : "parcial";
+    }
+    const esPasado = k < calClave(hoy);
+    if (esPasado && primera && k >= primera && plan && scheduledDayIdFor(plan, d)) return "falta";
+    return "libre";
+  };
+  const y = mes.getFullYear(), mi = mes.getMonth();
+  const dias = new Date(y, mi + 1, 0).getDate();
+  const offset = (new Date(y, mi, 1).getDay() + 6) % 7; // semana empieza en lunes
+  const celdas = [...Array(offset).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(y, mi, i + 1))];
+  const cuenta = { ok: 0, parcial: 0, falta: 0 };
+  celdas.forEach((d) => { if (d) { const e = estadoDe(d); if (cuenta[e] != null) cuenta[e]++; } });
+  const nombreMes = (() => { const t = mes.toLocaleDateString("es-CL", { month: "long" }); return `${t.charAt(0).toUpperCase()}${t.slice(1)} ${mes.getFullYear()}`; })();
+  const esMesActual = y === hoy.getFullYear() && mi === hoy.getMonth();
+  const selSes = sel ? (porDia.get(sel) || []) : [];
+  const nav = { width: 40, height: 40, borderRadius: 20, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" };
+  const leyenda = [["ok", "Completo", cuenta.ok], ["parcial", "Incompleto", cuenta.parcial], ["falta", "Sin entrenar", cuenta.falta]];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <button onClick={() => { setMes(new Date(y, mi - 1, 1)); setSel(null); }} aria-label="Mes anterior" style={nav}><ChevronLeft size={20} /></button>
+        <button onClick={() => { setMes(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); setSel(null); }} aria-label="Ir al mes actual"
+          style={{ flex: 1, fontSize: 20, fontWeight: 800, letterSpacing: "-.02em", color: P.text }}>{nombreMes}</button>
+        <button onClick={() => { setMes(new Date(y, mi + 1, 1)); setSel(null); }} aria-label="Mes siguiente" style={nav}><ChevronRight size={20} /></button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+        {leyenda.map(([k, l, n]) => (
+          <div key={k} style={{ background: cardFill(), borderRadius: 16, padding: "12px 12px 10px" }}>
+            <div className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: CAL_COL[k] }}>{n}</div>
+            <div style={{ fontSize: 12, color: P.faint, marginTop: 5, display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: CAL_COL[k], flexShrink: 0 }} />{l}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Card style={{ padding: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, marginBottom: 8 }}>
+          {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: 12, fontWeight: 600, color: P.faint }}>{d}</div>)}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }} role="grid" aria-label={`Calendario de ${nombreMes}`}>
+          {celdas.map((d, i) => {
+            if (!d) return <span key={i} />;
+            const k = calClave(d), e = estadoDe(d), esHoy = k === calClave(hoy), activo = sel === k;
+            const col = CAL_COL[e];
+            const futuro = k > calClave(hoy);
+            const lleno = e === "ok" || e === "parcial";
+            return (
+              <button key={k} onClick={() => setSel(activo ? null : k)} aria-pressed={activo}
+                aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
+                style={{ aspectRatio: "1 / 1", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", position: "relative",
+                  fontSize: 15, fontWeight: lleno || esHoy ? 800 : 500,
+                  background: lleno ? col : (e === "falta" ? `${col}26` : P.s3),
+                  color: lleno ? "#fff" : (e === "falta" ? col : (futuro ? P.faint2 : P.dim)),
+                  boxShadow: activo ? `0 0 0 2.5px ${P.text}` : (esHoy ? `inset 0 0 0 2px ${P.text}` : "none"),
+                  opacity: futuro && e === "libre" ? .55 : 1, transition: `box-shadow ${DUR_ROW}ms ${EASE_STD}` }}>
+                {d.getDate()}
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+      {sel && (
+        <Card style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, fontWeight: 500, color: P.faint, marginBottom: 8, textTransform: "capitalize" }}>
+            {new Date(sel + "T12:00:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })}
+          </div>
+          {selSes.length === 0 ? (
+            <div style={{ fontSize: 15, color: P.dim }}>{estadoDe(new Date(sel + "T12:00:00")) === "falta" ? "Estaba programado y no se entrenó." : "Sin entrenamiento."}</div>
+          ) : selSes.map((x) => {
+            const comp = (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0);
+            return (
+              <div key={x.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0" }}>
+                <span style={{ width: 10, height: 10, borderRadius: 5, background: comp ? CAL_COL.ok : CAL_COL.parcial, flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 650, overflowWrap: "anywhere" }}>{x.dayName || "Sesión"}</span>
+                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", flexShrink: 0 }}>{x.setsDone || 0}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}>/{x.setsTotal || 0} series</span></span>
+              </div>
+            );
+          })}
+        </Card>
+      )}
+      {!esMesActual && <button onClick={() => { setMes(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); setSel(null); }} style={{ alignSelf: "center", fontSize: 14, fontWeight: 650, color: P.dim, padding: "6px 14px" }}>Volver a hoy</button>}
+    </div>
+  );
+};
+
 const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, onOpenCheckin, toast, sinFotos }) => {
   const [sub, setSub] = useState("fuerza");
   const [exId, setExId] = useState("");
@@ -17589,6 +17704,8 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
       </div>
 
       {sub === "resumen" && <ProgressSummaryPanel history={history} />}
+
+      {sub === "calendario" && <CalendarioEntreno plan={plan} history={history} />}
 
       {sub === "fuerza" && (
         <>
@@ -21968,11 +22085,12 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
       {!embedded && (
         <div style={{ marginBottom: 16 }}>
           <SectionSwitch value={sub} onChange={setSub}
-            items={[{ id: "resumen", label: "Resumen", Icon: BarChart3 }, { id: "ses", label: "Por sesión", Icon: Calendar },
+            items={[{ id: "resumen", label: "Resumen", Icon: BarChart3 }, { id: "calendario", label: "Mes", Icon: Calendar }, { id: "ses", label: "Por sesión", Icon: List },
                     { id: "ex", label: "Por ejercicio", Icon: Dumbbell }, { id: "log", label: "Registro", Icon: FileText }]} />
         </div>
       )}
       {sub === "resumen" && <ProgressSummaryPanel history={history} />}
+      {sub === "calendario" && <CalendarioEntreno plan={plan} history={history} />}
       {sub === "ses" && (history.sessions.length === 0 ? (
         <Empty icon={Users} title="Aún no hay sesiones" body="Cuando el alumno termine su primera sesión, acá verás todo el detalle: series, comentarios y adjuntos." />
       ) : (<>
