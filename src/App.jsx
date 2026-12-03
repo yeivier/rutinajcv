@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v467";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v468";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -8439,6 +8439,190 @@ const catCoincide = (indice, palabras) => palabras.every((w) => (indice || "").i
 const catIndicePropio = (e, ficha) =>
   ` ${norma(e.name)} ${norma(e.muscle)} ${norma(e.equipment)} ${norma(((e.secondary || []).map((s) => s.muscle)).join(" "))} `
     .replace(/\s+/g, " ") + (ficha && ficha._b ? ficha._b : "");
+
+/* ============================================================
+   Buscador de ejercicios con sus otros nombres (v468)
+   Un mismo ejercicio se llama distinto según el país, el gimnasio o el
+   idioma («aperturas en máquina», «pec deck», «contractora», «mariposa»).
+   Cada línea es un grupo de nombres equivalentes; buscar cualquiera trae el
+   resto. Se combina con el catálogo (nombre en español + en inglés).
+   ============================================================ */
+const ALIAS_EJ = [
+  "aperturas en maquina|pec deck|peck deck|pec fly machine|machine fly|butterfly|mariposa|contractora|contractora de pecho|aperturas en peck deck",
+  "aperturas con mancuernas|dumbbell fly|dumbbell flye|flyes|chest fly|aperturas planas",
+  "cruces en polea|crossover|cable crossover|cable fly|cruce de poleas|aperturas en polea|poleas cruzadas",
+  "press de banca|press banca|bench press|barbell bench press|banca plana|pecho plano|press plano",
+  "press inclinado|incline press|incline bench press|press de banca inclinado|banca inclinada",
+  "press declinado|decline press|decline bench press|press de banca declinado",
+  "press con mancuernas|dumbbell press|dumbbell bench press|press mancuernas|press de pecho con mancuernas",
+  "press de pecho en maquina|chest press machine|machine chest press|press en maquina|press pecho maquina",
+  "fondos en paralelas|dips|fondos|paralelas|chest dips|tricep dips|fondos de triceps",
+  "flexiones|push up|push ups|pushups|lagartijas|planchas|flexiones de pecho",
+  "pullover|pull over|pullover con mancuerna|dumbbell pullover|pullover en polea|straight arm pulldown|jalon con brazos rectos",
+  "dominadas|pull up|pull ups|pullups|chin up|chin ups|dominadas supinas|barra fija",
+  "jalon al pecho|lat pulldown|pulldown|jalon dorsal|polea al pecho|jalon con agarre ancho|jalones",
+  "remo con barra|barbell row|bent over row|remo inclinado|remo barra|remo pendlay|pendlay row",
+  "remo con mancuerna|dumbbell row|one arm row|remo a una mano|remo unilateral|remo mancuerna|serrucho",
+  "remo en polea|seated cable row|cable row|remo sentado|remo en polea baja|remo bajo|remo con triangulo",
+  "remo en maquina|machine row|remo hammer|hammer strength row|seated row machine|remo sentado en maquina",
+  "remo en barra t|t bar row|remo t|remo barra t|remo landmine|remo con barra en t",
+  "peso muerto|deadlift|conventional deadlift|peso muerto convencional|levantamiento muerto",
+  "peso muerto rumano|romanian deadlift|rdl|peso muerto piernas rigidas|stiff leg deadlift|stiff|peso muerto con piernas rectas|buenos dias",
+  "sentadilla|squat|back squat|barbell squat|sentadilla libre|sentadilla con barra|sentadilla trasera|cuclillas",
+  "sentadilla frontal|front squat|sentadilla delantera",
+  "sentadilla bulgara|bulgarian split squat|split squat|sentadilla dividida|zancada estatica|desplante bulgaro",
+  "zancadas|lunges|lunge|desplantes|estocadas|zancada caminando|walking lunge|zancada con barra|zancada con mancuernas",
+  "prensa de piernas|leg press|prensa|prensa inclinada|prensa 45|prensa horizontal|prensa de pierna",
+  "sentadilla hack|hack squat|hack|maquina hack|sentadilla en hack",
+  "sentadilla pendular|pendulum squat|pendulum|sentadilla en pendulo|sentadilla pendulo|sentadilla pendular o frontal",
+  "extension de cuadriceps|leg extension|extension de piernas|extensiones de pierna|silla de cuadriceps|extension de rodilla|sillon de cuadriceps",
+  "curl femoral|leg curl|flexion de piernas|curl de pierna|femoral sentado|femoral acostado|curl femoral sentado|curl femoral acostado|seated leg curl|lying leg curl|sillon femoral|curl de femoral",
+  "hip thrust|empuje de cadera|puente de gluteo|elevacion de cadera|barbell hip thrust|glute bridge|puente de gluteos",
+  "patada de gluteo|glute kickback|kickback|patada en polea|patada trasera|donkey kick|patada de burro",
+  "abductora|abductor|abduccion de cadera|hip abduction|maquina abductora|apertura de piernas|abductores en maquina",
+  "aductora|aductor|adduction|hip adduction|maquina aductora|aductores|cierre de piernas|aductor en maquina",
+  "elevacion de talones|calf raise|gemelos|pantorrillas|gemelo de pie|standing calf raise|elevacion de gemelos|elevacion de pantorrillas|seated calf raise|gemelo sentado|burro calf|donkey calf",
+  "press militar|overhead press|shoulder press|press de hombros|press por encima de la cabeza|military press|press hombro|press de hombro con barra",
+  "press de hombros con mancuernas|dumbbell shoulder press|press arnold|arnold press|press hombro mancuernas",
+  "elevaciones laterales|lateral raise|side raise|vuelos laterales|laterales|elevacion lateral|elevacion lateral con mancuernas|dumbbell lateral raise|laterales de hombro",
+  "elevaciones frontales|front raise|vuelos frontales|elevacion frontal",
+  "pajaros|rear delt fly|reverse fly|vuelos posteriores|deltoides posterior|pajaro|aperturas posteriores|rear delt|aperturas invertidas|elevacion posterior",
+  "face pull|facepull|tirones a la cara|jalon a la cara|face pulls|tiron a la cara",
+  "encogimientos|shrugs|shrug|trapecio|encogimiento de hombros|encogimientos con mancuernas|barbell shrug",
+  "curl con barra|barbell curl|curl de biceps con barra|curl biceps|curl barra|curl de biceps|biceps curl",
+  "curl con mancuernas|dumbbell curl|curl alterno|alternating curl|curl de biceps con mancuernas",
+  "curl martillo|hammer curl|curl en martillo|martillos|curl neutro",
+  "curl predicador|preacher curl|curl en banco scott|banco scott|scott curl|curl scott|curl en predicador",
+  "curl concentrado|concentration curl|curl concentracion",
+  "curl en polea|cable curl|curl polea baja|curl polea|curl con cuerda|curl en cable",
+  "curl inclinado|incline curl|incline dumbbell curl|curl en banco inclinado|curl bayesian|bayesian curl",
+  "triceps en polea|triceps pushdown|pushdown|jalon de triceps|extension de triceps en polea|triceps con cuerda|triceps polea|press down|tricep pushdown",
+  "press frances|skull crusher|skullcrusher|extension de triceps acostado|rompecraneos|triceps tumbado|french press|lying triceps extension|barra z triceps",
+  "extension de triceps sobre la cabeza|overhead triceps extension|triceps tras nuca|extension sobre cabeza|french press con mancuerna|triceps overhead|extension de triceps en polea sobre la cabeza",
+  "patada de triceps|triceps kickback|kickback de triceps|patada triceps",
+  "triceps en maquina|triceps machine|machine triceps extension|extension de triceps en maquina|dip machine|fondos en maquina",
+  "abdominales|crunch|crunches|encogimiento abdominal|abdominal crunch|crunch abdominal",
+  "elevacion de piernas|leg raise|hanging leg raise|elevaciones de piernas colgado|elevacion de rodillas|knee raise|elevaciones de piernas en barra",
+  "plancha|plank|tabla|plancha abdominal|plancha frontal",
+  "rueda abdominal|ab wheel|ab roller|abdominal wheel|rodillo abdominal|ab wheel rollout",
+  "press en maquina smith|smith machine press|multipower|press multipower|press en multipower|smith press",
+  "sentadilla en maquina smith|smith squat|sentadilla multipower|sentadilla en multipower",
+  "hiperextensiones|back extension|hyperextension|extension lumbar|banco romano|lumbares|extensiones de espalda",
+  "buenos dias|good morning|good mornings",
+  "peso muerto sumo|sumo deadlift",
+  "swing con kettlebell|kettlebell swing|balanceo con pesa rusa|swing|pesa rusa",
+  "sentadilla sissy|sissy squat",
+  "remo al menton|upright row|remo vertical|remo al mentón",
+  "press arnold|arnold press",
+  "curl de muneca|wrist curl|flexion de muneca|curl de antebrazo|forearm curl",
+  "cinta|treadmill|caminadora|trotadora|cinta de correr|correr|running",
+  "bicicleta estatica|stationary bike|exercise bike|bici|spinning|ciclismo|bicicleta",
+  "eliptica|elliptical|cross trainer|elliptical trainer",
+  "escaladora|stair climber|stairmaster|stepper|escalera|stair master",
+  "remo ergometro|rowing machine|erg|remoergometro|ergometro de remo|concept2|remo cardio",
+];
+const ALIAS_GRUPOS = ALIAS_EJ.map((g) => g.split("|").map(norma).filter(Boolean));
+// Términos equivalentes a lo que se escribe: de todos los grupos donde
+// algún nombre contiene (por palabras) lo buscado, entran todos sus nombres.
+const aliasDe = (consulta) => {
+  const nq = norma(consulta);
+  if (nq.length < 2) return [];
+  const pal = nq.split(" ");
+  const out = new Set();
+  ALIAS_GRUPOS.forEach((g) => {
+    if (g.some((t) => { const tw = " " + t; return pal.every((w) => tw.includes(" " + w)); })) g.forEach((t) => out.add(t));
+  });
+  return [...out];
+};
+// Los demás nombres de un ejercicio (por su nombre): hermanos de grupo + nombre en inglés del catálogo.
+const otrosNombres = (nombre, catalogo) => {
+  const nn = norma(nombre);
+  const hermanos = new Set();
+  if (nn) ALIAS_GRUPOS.forEach((g) => { if (g.some((t) => t === nn || (t.length > 5 && (nn.includes(t) || t.includes(nn))))) g.forEach((t) => { if (t !== nn) hermanos.add(t); }); });
+  let en = "";
+  if (catalogo && catalogo.length && nn) {
+    const c = catalogo.find((x) => norma(x.n) === nn) || catalogo.find((x) => hermanos.has(norma(x.e)));
+    if (c) { en = c.e; hermanos.delete(norma(c.e)); }
+  }
+  return { en, otros: [...hermanos].slice(0, 6) };
+};
+const BuscadorEjercicio = ({ items, value, onChange, ariaLabel }) => {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const { lista: catalogo, cargando } = useCatalogo(open);
+  const actual = (items.find((x) => x[0] === value) || [])[1] || "—";
+  const nq = norma(q);
+  const exp = useMemo(() => aliasDe(q), [q]);
+  const pal = catPalabras(q);
+  const coincide = (texto) => {
+    const t = " " + norma(texto);
+    return pal.every((w) => t.includes(" " + w)) || exp.some((e) => t.includes(" " + e));
+  };
+  const propios = useMemo(() => items.map(([id, name]) => {
+    const on = otrosNombres(name, catalogo);
+    return { id, name, en: on.en, otros: on.otros, texto: [name, on.en, ...on.otros].join(" ") };
+  }), [items, catalogo]);
+  const filtrados = nq ? propios.filter((x) => coincide(x.texto)) : propios;
+  const propiosNorm = new Set(propios.map((x) => norma(x.name)));
+  const delCatalogo = nq && catalogo.length
+    ? catalogo.filter((c) => coincide(`${c.n} ${c.e}`) && !propiosNorm.has(norma(c.n))).slice(0, 12)
+    : [];
+  const cerrar = () => { setOpen(false); setQ(""); };
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label={ariaLabel || "Buscar ejercicio"}
+        style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "0 14px", borderRadius: 12, background: cardFill(), color: P.text, textAlign: "left" }}>
+        <Dumbbell size={17} color={P.faint} style={{ flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{actual}</span>
+        <Search size={17} color={P.faint} style={{ flexShrink: 0 }} />
+      </button>
+      <Sheet open={open} onClose={cerrar} title="Ejercicio" tall>
+        <div style={{ position: "relative", marginBottom: 12 }}>
+          <Search size={16} color={P.faint} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+          <input autoFocus type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Escribe el ejercicio (español, inglés, apodos…)"
+            aria-label="Buscar ejercicio por cualquiera de sus nombres" style={{ width: "100%", padding: "11px 36px 11px 36px", fontSize: 16 }} />
+          {q && <button onClick={() => setQ("")} aria-label="Borrar búsqueda" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: P.faint, padding: 6 }}><X size={16} /></button>}
+        </div>
+        {filtrados.length === 0 && delCatalogo.length === 0 && (
+          <div style={{ padding: "26px 8px", textAlign: "center", color: P.faint, fontSize: 14.5 }}>{cargando && nq ? "Buscando…" : `Sin resultados para «${q}».`}</div>
+        )}
+        {filtrados.length > 0 && (
+          <Card style={{ overflow: "hidden" }}>
+            {filtrados.map((x, i) => {
+              const sel = x.id === value;
+              const yo = norma(x.name);
+              const otros = [x.en && `EN: ${x.en}`, ...x.otros.filter((t) => !yo.includes(t) && !(x.en && norma(x.en) === t)).slice(0, 3)].filter(Boolean);
+              return (
+                <button key={x.id} onClick={() => { onChange(x.id); cerrar(); }} aria-pressed={sel}
+                  style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 16px",
+                    background: sel ? P.s3 : "transparent", borderBottom: i < filtrados.length - 1 ? `1px solid ${P.line}` : "none" }}>
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ fontSize: 16, fontWeight: 600, color: P.text, overflowWrap: "anywhere" }}>{x.name}</span>
+                    {otros.length > 0 && <span style={{ fontSize: 12.5, color: P.faint, lineHeight: 1.35, overflowWrap: "anywhere" }}>{otros.join(" · ")}</span>}
+                  </span>
+                  {sel && <Check size={18} />}
+                </button>
+              );
+            })}
+          </Card>
+        )}
+        {delCatalogo.length > 0 && (
+          <div style={{ marginTop: 16 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, padding: "0 4px 6px" }}>Otros del catálogo · sin registros tuyos</div>
+            <Card style={{ overflow: "hidden" }}>
+              {delCatalogo.map((c, i) => (
+                <div key={c.i} style={{ padding: "11px 16px", borderBottom: i < delCatalogo.length - 1 ? `1px solid ${P.line}` : "none" }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: P.text }}>{c.n}</div>
+                  <div style={{ fontSize: 12.5, color: P.faint }}>EN: {c.e}{c.mu ? ` · ${c.mu}` : ""}</div>
+                </div>
+              ))}
+            </Card>
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+};
 
 const CAT_PARO = new Set(["de", "del", "la", "el", "los", "las", "con", "en", "a", "al", "y", "o", "un", "una", "por", "para", "sin", "su", "the", "of", "with", "on"]);
 const catTokens = (s) => norma(s).split(" ").filter((w) => w.length > 1 && !CAT_PARO.has(w));
@@ -17415,18 +17599,8 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
                blanca con un nombre adentro. Ahora lleva su rotulo a la
                izquierda, el valor a la derecha y un chevron, como cualquier
                fila del sistema que abre un selector. */
-            <div style={{ position: "relative", display: "flex", alignItems: "center", marginBottom: 8,
-              borderRadius: 12, background: P.s1, padding: "0 14px", minHeight: 44 }}>
-              <Dumbbell size={17} color={P.faint} style={{ flexShrink: 0, marginRight: 10 }} />
-              <select value={exId} onChange={(e) => setExId(e.target.value)}
-                aria-label="Elegir el ejercicio del que ver el progreso"
-                style={{ flex: 1, minWidth: 0, appearance: "none", WebkitAppearance: "none",
-                  padding: "8px 22px 8px 0", background: "transparent", border: "none",
-                  color: P.text, fontSize: 16, fontWeight: 500, textAlign: "left", fontFamily: "inherit" }}>
-                {allEx.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-              </select>
-              <ChevronDown size={16} color={P.chevron} strokeWidth={2.4}
-                style={{ position: "absolute", right: 12, pointerEvents: "none" }} />
+            <div style={{ marginBottom: 8 }}>
+              <BuscadorEjercicio items={allEx} value={exId} onChange={setExId} ariaLabel="Buscar el ejercicio del que ver el progreso" />
             </div>
           )}
           <ProximaSugerida plan={plan} entries={entries} name={(allEx.find((x) => x[0] === exId) || [])[1]} />
@@ -21844,9 +22018,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
       </>))}
       {sub === "ex" && (
         <div>
-          <select value={exId} onChange={(e) => setExId(e.target.value)} style={{ width: "100%", padding: "11px 12px", marginBottom: 12 }}>
-            {allEx.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          <div style={{ marginBottom: 12 }}><BuscadorEjercicio items={allEx} value={exId} onChange={setExId} ariaLabel="Buscar ejercicio" /></div>
           {exEntries(history, { id: exId, name: (allEx.find((x) => x[0] === exId) || [])[1] }).length === 0
             ? <Empty icon={History} title="Sin registros" body="Este ejercicio aún no tiene sesiones registradas." />
             : (
