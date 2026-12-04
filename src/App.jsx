@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v472";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v473";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -15008,6 +15008,159 @@ const BodyMeasureFormSheet = ({ open, onClose, onSave, measurements }) => {
   );
 };
 
+/* Detalle completo de un día (v473): al tocar un casillero del calendario se
+   abre todo lo de ese día — estado, lo que se entrenó (series con peso y
+   reps), lo que tocaba, peso, sueño, pasos, comidas, suplementos y eventos.
+   Con flechas para pasar al día anterior / siguiente. */
+const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
+  const abierto = !!iso;
+  const d = iso ? new Date(iso + "T12:00:00") : new Date();
+  const hoyIso = isoDate(new Date());
+  const h = history || {};
+  const delDia = (arr) => (arr || []).find((x) => sesIso(x) === iso);
+  const ses = (h.sessions || []).filter((x) => sesIso(x) === iso);
+  const prog = iso ? scheduledDayFor(plan, d) : null;
+  const completo = ses.some((x) => (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0));
+  const primera = (h.sessions || []).map(sesIso).filter(Boolean).sort()[0];
+  const estado = ses.length ? (completo ? "ok" : "parcial") : (iso && iso < hoyIso && primera && iso >= primera && prog ? "falta" : "libre");
+  const txtEstado = { ok: "Entrenamiento completo", parcial: "Entrenamiento incompleto", falta: "Programado, sin entrenar", libre: prog ? (iso > hoyIso ? "Programado" : "Hoy") : "Día libre" }[estado];
+  const col = CAL_COL[estado] || P.faint;
+  const bw = delDia(h.bodyweight), sl = delDia(h.sleep), st = delDia(h.steps);
+  const n = (plan && plan.nutrition) || {};
+  const mc = (h.mealChecks && h.mealChecks[iso]) || {};
+  const sc = (h.supplementChecks && h.supplementChecks[iso]) || {};
+  const comidas = n.meals || [];
+  const supps = (n.supplements || []).filter((sp) => sp.name && iso && suppAplicaEnDia(sp, d));
+  const eventos = ((plan && plan.events) || []).filter((e) => e.date === iso);
+  const byEx = h.byEx || {};
+  const seriesDe = (sid) => {
+    const out = [];
+    Object.keys(byEx).forEach((k) => (byEx[k] || []).forEach((en) => { if (en.sessionId === sid) out.push(en); }));
+    return out;
+  };
+  const nav = { width: 40, height: 40, borderRadius: 20, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  const stat = (v, l) => (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="num" style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1 }}>{v}</div>
+      <div style={{ fontSize: 12, color: P.faint, marginTop: 4 }}>{l}</div>
+    </div>
+  );
+  const bloque = (titulo, children) => (
+    <Card style={{ padding: "14px 16px" }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, marginBottom: 10 }}>{titulo}</div>
+      {children}
+    </Card>
+  );
+  return (
+    <Sheet open={abierto} onClose={onClose} title="Detalle del día" tall>
+      {abierto && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button onClick={() => onMover(-1)} aria-label="Día anterior" style={nav}><ChevronLeft size={20} /></button>
+            <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
+              <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>
+                {(() => { const t = d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); })()}
+              </div>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: P.dim, marginTop: 3 }}>
+                <span style={{ width: 9, height: 9, borderRadius: 5, background: col }} />{txtEstado}
+              </div>
+            </div>
+            <button onClick={() => onMover(1)} aria-label="Día siguiente" style={nav}><ChevronRight size={20} /></button>
+          </div>
+
+          {ses.length > 0 && ses.map((x) => {
+            const ejs = seriesDe(x.id);
+            return (
+              <Card key={x.id} style={{ padding: "14px 16px" }}>
+                <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", marginBottom: 12, overflowWrap: "anywhere" }}>{x.dayName || "Sesión"}</div>
+                <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+                  {stat(`${x.setsDone || 0}/${x.setsTotal || 0}`, "series")}
+                  {stat(`${x.durationMin || 0}`, "minutos")}
+                  {stat(`${Math.round(x.volume || 0).toLocaleString("es-CL")}`, "kg totales")}
+                </div>
+                {x.gym && <div style={{ fontSize: 13, color: P.faint, marginBottom: 8 }}>{x.gym}</div>}
+                {(x.prs || []).length > 0 && (
+                  <div style={{ fontSize: 13.5, color: P.dim, marginBottom: 10, display: "flex", gap: 6, alignItems: "flex-start" }}>
+                    <Award size={15} style={{ flexShrink: 0, marginTop: 2 }} /><span>{x.prs.join(" · ")}</span>
+                  </div>
+                )}
+                {ejs.map((en, i) => (
+                  <div key={i} style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }}>
+                    <div style={{ fontSize: 15, fontWeight: 650, overflowWrap: "anywhere" }}>{en.exName}</div>
+                    <div className="num" style={{ fontSize: 13.5, color: P.dim, marginTop: 3, display: "flex", gap: "4px 12px", flexWrap: "wrap" }}>
+                      {(en.sets || []).filter((q) => q.done || q.weight || q.reps).map((q, j) => (
+                        <span key={j} style={{ opacity: q.type === "warmup" ? .5 : 1, fontWeight: q.type === "warmup" ? 500 : 700 }}>
+                          {q.weight !== "" && q.weight != null ? `${kg(q.weight)}×` : ""}{q.reps ?? "—"}{q.rir !== "" && q.rir != null ? ` R${q.rir}` : ""}
+                        </span>
+                      ))}
+                    </div>
+                    {en.comment ? <div style={{ fontSize: 12.5, color: P.faint, marginTop: 3 }}>{en.comment}</div> : null}
+                  </div>
+                ))}
+              </Card>
+            );
+          })}
+
+          {ses.length === 0 && prog && bloque(estado === "falta" ? "Estaba programado" : "Toca", (
+            <>
+              <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", marginBottom: 6 }}>{prog.name}</div>
+              <div style={{ fontSize: 13, color: P.faint, marginBottom: 8 }}>
+                {prog.exs.length} ejercicios · {prog.exs.reduce((a, e) => a + e.sets.length, 0)} series
+              </div>
+              {prog.exs.map((e) => (
+                <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderTop: `1px solid ${P.line}`, fontSize: 14.5 }}>
+                  <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.name}</span>
+                  <span className="num" style={{ fontWeight: 700, flexShrink: 0 }}>{e.sets.length} × {(e.sets[0] && (e.sets[0].repsT || e.sets[0].reps)) || "—"}</span>
+                </div>
+              ))}
+            </>
+          ))}
+          {ses.length === 0 && !prog && bloque("Entreno", <div style={{ fontSize: 15, color: P.dim }}>Día de descanso, sin rutina programada.</div>)}
+
+          {(bw || sl || st) && bloque("Cuerpo", (
+            <div style={{ display: "flex", gap: 10 }}>
+              {bw && stat(`${kg(bw.kg)} kg`, "peso")}
+              {sl && stat(`${kg(sl.hours)} h`, "sueño")}
+              {st && stat(Math.round(st.count).toLocaleString("es-CL"), "pasos")}
+            </div>
+          ))}
+
+          {comidas.length > 0 && bloque(`Comidas · ${comidas.filter((m) => mc[m.id]).length}/${comidas.length}`, (
+            comidas.map((m) => (
+              <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: mc[m.id] ? P.text : P.faint }}>
+                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mc[m.id] ? COL_M.comidas : "transparent", border: mc[m.id] ? "none" : `1.5px solid ${P.chevron}` }}>
+                  {mc[m.id] && <Check size={12} color="#fff" strokeWidth={3} />}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>{m.name}</span>
+                {+m.kcal > 0 && <span className="num" style={{ fontWeight: 700 }}>{Math.round(+m.kcal).toLocaleString("es-CL")} kcal</span>}
+              </div>
+            ))
+          ))}
+
+          {supps.length > 0 && bloque(`Suplementos · ${supps.filter((sp) => sc[sp.id]).length}/${supps.length}`, (
+            supps.map((sp) => (
+              <div key={sp.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: sc[sp.id] ? P.text : P.faint }}>
+                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sc[sp.id] ? COL_M.comidas : "transparent", border: sc[sp.id] ? "none" : `1.5px solid ${P.chevron}` }}>
+                  {sc[sp.id] && <Check size={12} color="#fff" strokeWidth={3} />}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>{sp.name}</span>
+                {sp.dose && <span style={{ fontSize: 13 }}>{sp.dose}</span>}
+              </div>
+            ))
+          ))}
+
+          {eventos.length > 0 && bloque("Eventos", eventos.map((e) => (
+            <div key={e.id} style={{ padding: "6px 0", fontSize: 15 }}>
+              <b style={{ fontWeight: 650 }}>{e.title}</b>{e.time ? ` · ${e.time}` : ""}
+              {e.note ? <div style={{ fontSize: 13, color: P.faint }}>{e.note}</div> : null}
+            </div>
+          )))}
+        </div>
+      )}
+    </Sheet>
+  );
+};
+
 /* Calendario del mes en Hoy (v471): cada día en su casillero, con color según
    cómo fue el entreno (verde completo, ámbar incompleto, rojo sin entrenar).
    Tocar un día abre su detalle en Hoy; el ícono abre el Calendario completo. */
@@ -15087,6 +15240,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   // Día que se está mirando en la página principal (ISO). null = hoy.
   const [fechaVista, setFechaVista] = useState(null);
   const [diaSheet, setDiaSheet] = useState(null);   // "plan" | "sesion" | null
+  const [diaIso, setDiaIso] = useState(null);        // día abierto en el detalle completo del calendario
   const dirDia = useRef(1);
   const swDia = useRef(null);
   const [statDetail, setStatDetail] = useState(null);  // "adherencia" | "racha" | "peso" | "volumen" | "pasos" | "agua" | "sueno"
@@ -15395,9 +15549,11 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       ) : emptyCard)}
 
       {/* Calendario del mes: reemplaza la franja semanal; cada día con su color. */}
-      <CalendarioMini plan={plan} history={history} seleccionado={fechaVista} hoyKey={todayKey}
-        onDia={(k) => { dirDia.current = k < (fechaVista || todayKey) ? -1 : 1; setFechaVista(k === todayKey ? null : k); }}
+      <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
+        onDia={(k) => setDiaIso(k)}
         onAbrir={onOpenAgenda} />
+      <DiaDetalleSheet iso={diaIso} onClose={() => setDiaIso(null)} plan={plan} history={history}
+        onMover={(delta) => { const dt = new Date(diaIso + "T12:00:00"); dt.setDate(dt.getDate() + delta); setDiaIso(isoDate(dt)); }} />
 
       {fechaVista && (() => {
         const moverDia = (delta) => {
@@ -27090,6 +27246,7 @@ const CalendarTab = ({ plan, history, onGoTrain, bookings, sid, onCancelBooking 
   const [view, setView] = useState("month"); // week | month
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState(isoDate(today));
+  const [diaIso, setDiaIso] = useState(null);
 
   // Respeta la planificación de la semana concreta (plan.weekPlans) y, si
   // esa semana no fue tocada, cae a la semana tipo.
@@ -27141,7 +27298,10 @@ const CalendarTab = ({ plan, history, onGoTrain, bookings, sid, onCancelBooking 
 
       <EventReminderBanner events={plan.events} />
 
-      <CalendarGrid plan={plan} cursor={cursor} setCursor={setCursor} view={view} setView={setView} selected={selected} setSelected={setSelected}
+      <DiaDetalleSheet iso={diaIso} onClose={() => setDiaIso(null)} plan={plan} history={history}
+        onMover={(delta) => { const dt = new Date(diaIso + "T12:00:00"); dt.setDate(dt.getDate() + delta); setDiaIso(isoDate(dt)); setSelected(isoDate(dt)); }} />
+
+      <CalendarGrid plan={plan} cursor={cursor} setCursor={setCursor} view={view} setView={setView} selected={selected} setSelected={(iso) => { setSelected(iso); setDiaIso(iso); }}
         dayFor={dayFor} eventsFor={eventsFor} sessionsOnDate={sessionsOnDate} bookingsFor={myBookingsFor}
         primera={(history.sessions || []).map(sesIso).filter(Boolean).sort()[0]} />
 
