@@ -9,7 +9,7 @@ import {
   Trophy, Medal, Gift, Lock, Eye, EyeOff, Wallet, CreditCard, Sun, Moon, WifiOff, LayoutDashboard, Loader2, MoreHorizontal, Calculator,
   Ruler, HeartPulse, Footprints, Watch, Bluetooth, Smartphone, PersonStanding, Heart, FileText, Volume2,
   UserPlus, DollarSign, Droplet, Smile, Columns2, LogIn, LogOut, ScanFace, ScanLine, Pill,
-  FolderOpen, Maximize2, Share2, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
+  FolderOpen, Maximize2, Share2, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, CloudDrizzle, CloudSun, CloudMoon, MapPin, Navigation, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
 } from "lucide-react";
 
 /* ============================================================
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v473";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v474";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -15008,6 +15008,334 @@ const BodyMeasureFormSheet = ({ open, onClose, onSave, measurements }) => {
   );
 };
 
+/* ============================================================
+   Clima en tiempo real y gimnasios cerca (v474)
+   · Clima: Open-Meteo (sin clave), se refresca cada 10 min con la app abierta.
+   · Mapa: OpenStreetMap con Leaflet (se carga solo al abrir el mapa).
+   · Gimnasios: Overpass (OpenStreetMap). Buscador de lugares: Nominatim.
+   La ubicación solo se pide al tocar «Activar ubicación»; se guarda en el
+   teléfono y no se envía a ningún servidor de FORJA.
+   ============================================================ */
+const POS_KEY = "forja-pos";
+const leerPos = () => { try { const j = JSON.parse(localStorage.getItem(POS_KEY) || "null"); return j && isFinite(j.lat) && isFinite(j.lon) ? j : null; } catch { return null; } };
+const pedirPos = () => new Promise((ok, err) => {
+  if (typeof navigator === "undefined" || !navigator.geolocation) { err(new Error("Este teléfono no permite ubicación.")); return; }
+  navigator.geolocation.getCurrentPosition((p) => {
+    const v = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() };
+    try { localStorage.setItem(POS_KEY, JSON.stringify(v)); } catch {}
+    ok(v);
+  }, (e) => err(new Error(e && e.code === 1 ? "Permiso de ubicación denegado." : "No se pudo obtener tu ubicación.")), { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+});
+const distKm = (a, b) => {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const fmtDist = (km) => (km < 1 ? `${Math.round(km * 1000 / 10) * 10} m` : `${km.toFixed(km < 10 ? 1 : 0).replace(".", ",")} km`);
+// Código del tiempo (WMO) → texto, ícono y color.
+const climaDe = (code, dia) => {
+  const c = +code;
+  if (c === 0) return { txt: dia ? "Despejado" : "Noche despejada", Icon: dia ? Sun : Moon, col: dia ? "#F59E0B" : "#8B5CF6" };
+  if (c === 1 || c === 2) return { txt: c === 1 ? "Casi despejado" : "Parcialmente nublado", Icon: dia ? CloudSun : CloudMoon, col: "#F59E0B" };
+  if (c === 3) return { txt: "Nublado", Icon: Cloud, col: "#64748B" };
+  if (c === 45 || c === 48) return { txt: "Niebla", Icon: CloudFog, col: "#64748B" };
+  if (c >= 51 && c <= 57) return { txt: "Llovizna", Icon: CloudDrizzle, col: "#3B82F6" };
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { txt: c >= 80 ? "Chubascos" : "Lluvia", Icon: CloudRain, col: "#3B82F6" };
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { txt: "Nieve", Icon: CloudSnow, col: "#06B6D4" };
+  if (c >= 95) return { txt: "Tormenta", Icon: CloudLightning, col: "#8B5CF6" };
+  return { txt: "—", Icon: Cloud, col: "#64748B" };
+};
+// Clima de un punto: se refresca solo cada 10 min y al volver a la app.
+function useClima(pos) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const lat = pos && pos.lat, lon = pos && pos.lon;
+  useEffect(() => {
+    if (lat == null || lon == null) { setD(null); return; }
+    let vivo = true;
+    const traer = () => {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`
+        + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day`
+        + `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto&forecast_days=1`;
+      fetchWithTimeout(u, {}, 12000).then((r) => r.json()).then((j) => {
+        if (!vivo || !j || !j.current) return;
+        setD({ c: j.current, dd: j.daily || {}, t: Date.now() }); setErr("");
+      }).catch(() => { if (vivo) setErr("Sin conexión para el clima."); });
+    };
+    traer();
+    const iv = setInterval(() => { if (document.visibilityState === "visible") traer(); }, 600000);
+    const vis = () => { if (document.visibilityState === "visible") traer(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { vivo = false; clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
+  }, [lat, lon]);
+  return { d, err };
+}
+// Posición: la guardada, y si el permiso ya estaba dado se actualiza sola.
+function usePosicion() {
+  const [pos, setPos] = useState(leerPos);
+  const [msg, setMsg] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const activar = useCallback(() => {
+    setCargando(true); setMsg("");
+    return pedirPos().then((p) => { setPos(p); return p; }).catch((e) => { setMsg(e.message); return null; }).finally(() => setCargando(false));
+  }, []);
+  useEffect(() => {
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: "geolocation" }).then((s) => { if (s.state === "granted") pedirPos().then(setPos).catch(() => {}); }).catch(() => {});
+      }
+    } catch {}
+  }, []);
+  return { pos, activar, msg, cargando };
+}
+const ClimaDetalle = ({ d, estilo }) => {
+  const cl = climaDe(d.c.weather_code, d.c.is_day === 1);
+  const dd = d.dd || {};
+  const celda = (v, l) => (<div style={{ minWidth: 0 }}><div className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, ...estilo }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <cl.Icon size={46} color={cl.col} strokeWidth={1.6} style={{ flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.045em", lineHeight: 1 }}>{Math.round(d.c.temperature_2m)}°</div>
+          <div style={{ fontSize: 14, color: P.dim, marginTop: 4 }}>{cl.txt} · sensación {Math.round(d.c.apparent_temperature)}°</div>
+        </div>
+        {dd.temperature_2m_max && <div style={{ textAlign: "right", fontSize: 13, color: P.faint, lineHeight: 1.5 }}>
+          <div><b className="num" style={{ color: P.text }}>{Math.round(dd.temperature_2m_max[0])}°</b> máx</div>
+          <div><b className="num" style={{ color: P.text }}>{Math.round(dd.temperature_2m_min[0])}°</b> mín</div>
+        </div>}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+        {celda(`${Math.round(d.c.wind_speed_10m)} km/h`, "viento")}
+        {celda(`${Math.round(d.c.relative_humidity_2m)}%`, "humedad")}
+        {celda(dd.precipitation_probability_max ? `${dd.precipitation_probability_max[0]}%` : "—", "lluvia")}
+        {celda(dd.uv_index_max ? String(Math.round(dd.uv_index_max[0])) : "—", "índice UV")}
+      </div>
+    </div>
+  );
+};
+// Ficha de Hoy: clima ahora mismo; sin ubicación guardada ofrece activarla.
+const ClimaCard = ({ onAbrir }) => {
+  const { pos, activar, msg, cargando } = usePosicion();
+  const { d, err } = useClima(pos);
+  return (
+    <Card style={{ padding: "14px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 500, color: P.faint, marginBottom: 10 }}>
+        <MapPin size={14} /> Clima ahora
+        <span style={{ flex: 1 }} />
+        {d && <span>actualizado {new Date(d.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</span>}
+      </div>
+      {d ? (
+        <button onClick={onAbrir} aria-label="Ver mapa de gimnasios cerca" style={{ width: "100%", textAlign: "left", color: P.text }}><ClimaDetalle d={d} /></button>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+          <div style={{ fontSize: 14.5, color: P.dim }}>{err || msg || (pos ? "Cargando el clima…" : "Activa tu ubicación para ver el clima y los gimnasios cerca de ti.")}</div>
+          {!pos && (
+            <button onClick={activar} disabled={cargando} style={{ height: 42, padding: "0 18px", borderRadius: 21, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {cargando ? <Loader2 size={16} className="fj-spin" /> : <Crosshair size={16} />} Activar ubicación
+            </button>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+async function buscarGimnasios(c, radio = 3000) {
+  const k = `forja-gyms:${c.lat.toFixed(2)}:${c.lon.toFixed(2)}`;
+  try { const g = JSON.parse(sessionStorage.getItem(k) || "null"); if (g && Date.now() - g.t < 6 * 3600e3) return g.v; } catch {}
+  const q = `[out:json][timeout:20];(node["leisure"="fitness_centre"](around:${radio},${c.lat},${c.lon});way["leisure"="fitness_centre"](around:${radio},${c.lat},${c.lon});node["amenity"="gym"](around:${radio},${c.lat},${c.lon});way["amenity"="gym"](around:${radio},${c.lat},${c.lon}););out center 80;`;
+  let ultimo = null;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetchWithTimeout(`${url}?data=${encodeURIComponent(q)}`, {}, 20000);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      const v = (j.elements || []).map((e) => {
+        const t = e.tags || {}, la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
+        if (la == null || lo == null) return null;
+        const dir = [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
+        return { id: `${e.type}${e.id}`, nombre: t.name || t.brand || "Gimnasio", lat: la, lon: lo, dir, horario: t.opening_hours || "", tel: t.phone || t["contact:phone"] || "", web: t.website || t["contact:website"] || "" };
+      }).filter(Boolean);
+      try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch {}
+      return v;
+    } catch (e) { ultimo = e; }
+  }
+  throw ultimo || new Error("No se pudo consultar el mapa.");
+}
+let _leafletProm = null;
+const cargarLeaflet = () => _leafletProm || (_leafletProm = Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]).then(([m, css]) => {
+  if (!document.getElementById("fj-leaflet-css")) {
+    const st = document.createElement("style"); st.id = "fj-leaflet-css";
+    st.textContent = (css.default || "") + "\n.fj-mapa-oscuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.92)}.leaflet-container{font-family:inherit;background:#e8e8e8}.fj-pin{border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}";
+    document.head.appendChild(st);
+  }
+  return m.default || m;
+}));
+const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro }) => {
+  const ref = useRef(null), mapa = useRef(null), capa = useRef(null), L = useRef(null);
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    cargarLeaflet().then((lf) => {
+      if (!vivo || !ref.current || mapa.current) return;
+      L.current = lf;
+      mapa.current = lf.map(ref.current, { zoomControl: false, attributionControl: true }).setView([centro.lat, centro.lon], 14);
+      lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa.current);
+      lf.control.zoom({ position: "bottomright" }).addTo(mapa.current);
+      capa.current = lf.layerGroup().addTo(mapa.current);
+      setListo(true);
+    }).catch(() => {});
+    return () => { vivo = false; if (mapa.current) { mapa.current.remove(); mapa.current = null; } };
+  }, []);
+  useEffect(() => {
+    if (!listo || !mapa.current) return;
+    mapa.current.setView([centro.lat, centro.lon], mapa.current.getZoom() || 14);
+  }, [listo, centro.lat, centro.lon]);
+  useEffect(() => {
+    if (!listo || !capa.current) return;
+    const lf = L.current; capa.current.clearLayers();
+    if (yo) lf.marker([yo.lat, yo.lon], { icon: lf.divIcon({ className: "", iconSize: [18, 18], html: '<div class="fj-pin" style="width:18px;height:18px;background:#3B82F6"></div>' }) }).addTo(capa.current);
+    gyms.forEach((g) => {
+      const sel = g.id === selId;
+      const m = lf.marker([g.lat, g.lon], { icon: lf.divIcon({ className: "", iconSize: [sel ? 30 : 24, sel ? 30 : 24], iconAnchor: [sel ? 15 : 12, sel ? 15 : 12],
+        html: `<div class="fj-pin" style="width:${sel ? 30 : 24}px;height:${sel ? 30 : 24}px;background:#EF6A3C;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${sel ? 13 : 11}px sans-serif">${sel ? "●" : ""}</div>` }) });
+      m.on("click", () => onSel(g.id)); m.addTo(capa.current);
+    });
+  }, [listo, gyms, selId, yo]);
+  useEffect(() => {
+    if (!listo || !mapa.current || !selId) return;
+    const g = gyms.find((x) => x.id === selId); if (g) mapa.current.panTo([g.lat, g.lon]);
+  }, [selId]);
+  return <div ref={ref} className={oscuro ? "fj-mapa-oscuro" : ""} style={{ width: "100%", height: 320, borderRadius: 20, overflow: "hidden", position: "relative", zIndex: 0 }} />;
+};
+const GimnasiosCerca = () => {
+  const { pos, activar, msg, cargando } = usePosicion();
+  const [centro, setCentro] = useState(null);       // {lat, lon, nombre}
+  const [gyms, setGyms] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [lugares, setLugares] = useState(null);
+  const [selId, setSelId] = useState(null);
+  const { d: clima, err: errClima } = useClima(centro || pos);
+  const oscuro = /^#[01]/i.test(P.bg || "");
+  useEffect(() => { if (pos && !centro) setCentro({ lat: pos.lat, lon: pos.lon, nombre: "Mi ubicación" }); }, [pos]);
+  useEffect(() => {
+    if (!centro) return;
+    let vivo = true; setBusy(true); setErr("");
+    buscarGimnasios(centro).then((v) => { if (vivo) { setGyms(v); setSelId(null); } }).catch((e) => { if (vivo) setErr("No se pudieron cargar los gimnasios. Reintenta en un momento."); }).finally(() => { if (vivo) setBusy(false); });
+    return () => { vivo = false; };
+  }, [centro && centro.lat, centro && centro.lon]);
+  const yo = pos ? { lat: pos.lat, lon: pos.lon } : null;
+  const base = centro || yo;
+  const lista = useMemo(() => {
+    const nq = norma(q);
+    return gyms.map((g) => ({ ...g, km: base ? distKm(base, g) : 0 })).filter((g) => !nq || norma(`${g.nombre} ${g.dir}`).includes(nq)).sort((a, b) => a.km - b.km);
+  }, [gyms, q, centro && centro.lat, centro && centro.lon]);
+  const buscarLugar = () => {
+    const t = q.trim(); if (!t) return;
+    setLugares("buscando");
+    fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=es&q=${encodeURIComponent(t)}`, {}, 12000)
+      .then((r) => r.json()).then((j) => setLugares((j || []).map((x) => ({ nombre: x.display_name, lat: +x.lat, lon: +x.lon }))))
+      .catch(() => setLugares([]));
+  };
+  if (!centro) {
+    return (
+      <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
+        <Card style={{ padding: 20, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <MapPin size={34} color="#EF6A3C" />
+          <div style={{ fontSize: 17, fontWeight: 800 }}>Gimnasios cerca y clima</div>
+          <div style={{ fontSize: 14, color: P.dim, lineHeight: 1.5 }}>{msg || "Activa tu ubicación para ver el mapa de gimnasios cercanos y el clima en tiempo real. Se guarda solo en tu teléfono."}</div>
+          <button onClick={activar} disabled={cargando} style={{ height: 46, padding: "0 22px", borderRadius: 23, background: PLATE_GRAD, color: PLATE_FG, fontSize: 15, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {cargando ? <Loader2 size={17} className="fj-spin" /> : <Crosshair size={17} />} Activar ubicación
+          </button>
+        </Card>
+        <div style={{ position: "relative" }}>
+          <Search size={16} color={P.faint} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscarLugar()} placeholder="O busca una ciudad o dirección"
+            aria-label="Buscar un lugar" style={{ width: "100%", padding: "12px 12px 12px 36px", fontSize: 16 }} />
+        </div>
+        {q.trim() && <button onClick={buscarLugar} style={{ height: 44, borderRadius: 22, background: P.s3, fontSize: 15, fontWeight: 650 }}>Buscar «{q.trim()}»</button>}
+        {lugares && lugares !== "buscando" && lugares.map((l, i) => (
+          <button key={i} onClick={() => { setCentro({ lat: l.lat, lon: l.lon, nombre: l.nombre.split(",")[0] }); setLugares(null); setQ(""); }}
+            style={{ textAlign: "left", padding: "12px 14px", borderRadius: 14, background: cardFill(), fontSize: 14.5 }}>{l.nombre}</button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 12 }}>
+      {clima ? (
+        <Card style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, fontWeight: 500, color: P.faint, marginBottom: 10 }}>Clima en {centro.nombre} · actualizado {new Date(clima.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</div>
+          <ClimaDetalle d={clima} />
+        </Card>
+      ) : (errClima ? <div style={{ fontSize: 13.5, color: P.faint }}>{errClima}</div> : null)}
+
+      <div style={{ position: "relative" }}>
+        <Search size={16} color={P.faint} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setLugares(null); }} onKeyDown={(e) => e.key === "Enter" && buscarLugar()}
+          placeholder="Gimnasio, ciudad o dirección" aria-label="Buscar gimnasio o lugar" style={{ width: "100%", padding: "12px 40px 12px 36px", fontSize: 16 }} />
+        {q && <button onClick={() => { setQ(""); setLugares(null); }} aria-label="Borrar búsqueda" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: P.faint, padding: 6 }}><X size={16} /></button>}
+      </div>
+      {q.trim() && (
+        <button onClick={buscarLugar} style={{ height: 42, borderRadius: 21, background: P.s3, fontSize: 14.5, fontWeight: 650, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <MapPin size={16} /> Buscar «{q.trim()}» en el mapa
+        </button>
+      )}
+      {lugares === "buscando" && <div style={{ fontSize: 14, color: P.faint }}>Buscando…</div>}
+      {Array.isArray(lugares) && (lugares.length === 0 ? <div style={{ fontSize: 14, color: P.faint }}>Sin resultados para ese lugar.</div> : lugares.map((l, i) => (
+        <button key={i} onClick={() => { setCentro({ lat: l.lat, lon: l.lon, nombre: l.nombre.split(",")[0] }); setLugares(null); setQ(""); }}
+          style={{ textAlign: "left", padding: "12px 14px", borderRadius: 14, background: cardFill(), fontSize: 14.5 }}>{l.nombre}</button>
+      )))}
+
+      <div style={{ position: "relative" }}>
+        <MapaGimnasios centro={centro} yo={yo} gyms={lista} selId={selId} onSel={setSelId} oscuro={oscuro} />
+        <button onClick={() => activar().then((p) => p && setCentro({ lat: p.lat, lon: p.lon, nombre: "Mi ubicación" }))} aria-label="Ir a mi ubicación"
+          style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#3B82F6", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
+          {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={19} />}
+        </button>
+      </div>
+
+      <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, padding: "0 4px" }}>
+        {busy ? "Buscando gimnasios…" : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} cerca de ${centro.nombre}`}
+      </div>
+      {err && <div style={{ fontSize: 13.5, color: P.faint }}>{err}</div>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {lista.map((g) => {
+          const sel = g.id === selId;
+          return (
+            <Card key={g.id} onClick={() => setSelId(sel ? null : g.id)} role="button" aria-pressed={sel}
+              style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #EF6A3C` : "none", cursor: "pointer" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{g.nombre}</span>
+                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#EF6A3C", flexShrink: 0 }}>{fmtDist(g.km)}</span>
+              </div>
+              {g.dir && <div style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>{g.dir}</div>}
+              {sel && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                  {g.horario && <div style={{ fontSize: 13, color: P.dim }}>Horario: {g.horario}</div>}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lon}`} target="_blank" rel="noopener noreferrer"
+                      style={{ height: 40, padding: "0 16px", borderRadius: 20, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
+                      <Navigation size={15} /> Cómo llegar
+                    </a>
+                    {g.tel && <a href={`tel:${g.tel}`} style={{ height: 40, padding: "0 16px", borderRadius: 20, background: P.s3, color: P.text, fontSize: 14, fontWeight: 650, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Llamar</a>}
+                    {g.web && <a href={g.web} target="_blank" rel="noopener noreferrer" style={{ height: 40, padding: "0 16px", borderRadius: 20, background: P.s3, color: P.text, fontSize: 14, fontWeight: 650, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Sitio web</a>}
+                  </div>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11.5, color: P.faint2, textAlign: "center" }}>Mapa y gimnasios © OpenStreetMap · Clima: Open-Meteo</div>
+    </div>
+  );
+};
+
 /* Detalle completo de un día (v473): al tocar un casillero del calendario se
    abre todo lo de ese día — estado, lo que se entrenó (series con peso y
    reps), lo que tocaba, peso, sueño, pasos, comidas, suplementos y eventos.
@@ -15228,7 +15556,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
   );
 };
 
-const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
+const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenMapa, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
   const [showInstr, setShowInstr] = useState(false);
   // Reordenar los paneles del Inicio con mantener-pulsado, igual que el Centro
   // de Control: la clave es por dispositivo (preferencia visual, no dato
@@ -15518,11 +15846,21 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 16 }}>
       {/* Sin avatar acá: ya está en la cabecera de la app (arriba de todo),
           repetirlo en cada pestaña era ruido sin función — no abría nada. */}
-      <ScreenTitle title="Hoy" right={onOpenAgenda ? (
-        <button onClick={onOpenAgenda} aria-label="Abrir el calendario" title="Calendario"
-          style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Calendar size={20} />
-        </button>
+      <ScreenTitle title="Hoy" right={(onOpenAgenda || onOpenMapa) ? (
+        <>
+          {onOpenMapa && (
+            <button onClick={onOpenMapa} aria-label="Gimnasios cerca y clima" title="Gimnasios cerca y clima"
+              style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <MapPin size={20} />
+            </button>
+          )}
+          {onOpenAgenda && (
+            <button onClick={onOpenAgenda} aria-label="Abrir el calendario" title="Calendario"
+              style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Calendar size={20} />
+            </button>
+          )}
+        </>
       ) : null} />
       <EventReminderBanner events={plan.events} />
       <NextBookingBanner bookings={bookings} sid={sid} />
@@ -15554,6 +15892,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         onAbrir={onOpenAgenda} />
       <DiaDetalleSheet iso={diaIso} onClose={() => setDiaIso(null)} plan={plan} history={history}
         onMover={(delta) => { const dt = new Date(diaIso + "T12:00:00"); dt.setDate(dt.getDate() + delta); setDiaIso(isoDate(dt)); }} />
+      {!fechaVista && <ClimaCard onAbrir={onOpenMapa} />}
 
       {fechaVista && (() => {
         const moverDia = (delta) => {
@@ -30061,7 +30400,8 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       <SettingGroup label="Herramientas">
         <SettingRow Icon={Timer} label="Temporizador" hint="Intervalos, cuenta regresiva y cronómetro" onClick={() => onOpenUtility("timer")} />
         <SettingRow Icon={BookOpen} label="Guía de términos" hint="Qué significa cada etiqueta de la rutina" onClick={() => onOpenUtility("guia")} />
-        <SettingRow Icon={Calendar} label="Calendario" hint="Tus entrenos, tu semana y tus turnos" onClick={() => onOpenUtility("agenda")} last />
+        <SettingRow Icon={Calendar} label="Calendario" hint="Tus entrenos, tu semana y tus turnos" onClick={() => onOpenUtility("agenda")} />
+        <SettingRow Icon={MapPin} label="Gimnasios y clima" hint="Mapa de gimnasios cerca y clima ahora" onClick={() => onOpenUtility("mapa")} last />
       </SettingGroup>
 
       {!isDelegate && (
@@ -30732,6 +31072,7 @@ const UTILITY_SCREENS = {
   timer: { label: "Temporizador", Icon: Timer },
   guia:  { label: "Guía de términos", Icon: BookOpen },
   agenda: { label: "Calendario", Icon: Calendar },
+  mapa: { label: "Gimnasios y clima", Icon: MapPin },
   "agenda-coach": { label: "Calendario del coach", Icon: Calendar },
   chat:  { label: "Mensajes", Icon: MessageSquare },
 };
@@ -33822,6 +34163,7 @@ const MasTab = ({ toast, sid, isDelegate, coach, onOpenComunidad, onOpenUtility,
       { key: "atlas", Icon: Library, label: "Ejercicios", onClick: onOpenAtlas },
       { key: "ciencia", Icon: Sparkles, label: "Ciencia al día", onClick: onOpenScience },
       { key: "agenda", Icon: Calendar, label: "Calendario", onClick: () => onOpenUtility("agenda") },
+      { key: "mapa", Icon: MapPin, label: "Gimnasios y clima", onClick: () => onOpenUtility("mapa") },
       { key: "dispositivos", Icon: Watch, label: "Dispositivos", onClick: onOpenDevices },
       { key: "timer", Icon: Timer, label: "Temporizador", onClick: () => onOpenUtility("timer") },
       { key: "atajos", Icon: Smartphone, label: "Atajos de iPhone", onClick: () => onOpenUtility("atajos") },
@@ -36874,6 +37216,7 @@ const App = () => {
               <CalendarTab plan={plan} history={history} onGoTrain={() => { setUtility(null); irSesion(); }}
                 bookings={bookings.slots} sid={sid} onCancelBooking={(id) => saveBookings(bookings.slots.map((x) => (x.id === id ? { ...x, status: "cancelada" } : x)))} />
             )}
+            {utility === "mapa" && <GimnasiosCerca />}
             {utility === "chat" && <ChatTab sid={sid} role="alumno" onBack={() => setUtility(null)} />}
           </div>
         )}
@@ -36893,7 +37236,7 @@ const App = () => {
             goTrain={(dayId) => { if (dayId) setAbrirDiaId(dayId); irSesion(); }}
             allowedRoutines={delegate ? (currentStudent && currentStudent.allowedRoutines) : undefined}
             bookings={bookings.slots} sid={sid}
-            onOpenAgenda={() => setUtility("agenda")} onOpenNutrition={() => irPlan()} onOpenCoach={() => setUtility("chat")}
+            onOpenAgenda={() => setUtility("agenda")} onOpenMapa={() => setUtility("mapa")} onOpenNutrition={() => irPlan()} onOpenCoach={() => setUtility("chat")}
             onOpenProgress={(jumpSub) => { if (jumpSub) setProgressJumpSub(jumpSub); setTab("progreso"); }}
             onOpenTimer={() => setUtility("timer")}
             onOpenAIChat={() => setAiChatOpenSignal((n) => n + 1)}
