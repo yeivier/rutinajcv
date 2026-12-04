@@ -103,3 +103,7 @@ pasos, distancia, volumen o puntos propios), personas (buscar, seguir, solicitud
 privado) y perfil con publicaciones (foto + título + sesión). Datos en `forja_kv` con claves `soc-*`.
 La privacidad del perfil se respeta en la interfaz; para que sea inviolable hace falta pasar la base
 a cuentas reales con reglas por usuario (hoy la base permite leer todo con la clave pública).
+
+## Clima y gimnasios cerca (v474)
+- **Clima en tiempo real** (Open-Meteo, sin clave): ficha en Hoy; se refresca cada 10 min con la app abierta.
+- **Mapa de gimnasios** (Más › Herramientas › Gimnasios y clima, o el ícono de mapa en Hoy): OpenStreetMap con Leaflet (dependencia nueva: `npm i leaflet` en el directorio de build), gimnasios por Overpass, buscador de lugares con Nominatim. La ubicación se pide solo al tocar «Activar ubicación» y queda en el teléfono (`forja-pos`).
