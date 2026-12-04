@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v471";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v472";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6428,7 +6428,7 @@ const Card = ({ children, style, onClick, ...rest }) => (
 // vez de conic-gradient para que el barrido se pueda animar con
 // stroke-dashoffset como el resto de los gráficos, y no depende de que el
 // navegador soporte conic-gradient.
-const RingProgress = ({ pct, size = 56, stroke = 5, children }) => {
+const RingProgress = ({ pct, size = 56, stroke = 5, color, children }) => {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, pct || 0));
@@ -6436,7 +6436,7 @@ const RingProgress = ({ pct, size = 56, stroke = 5, children }) => {
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={P.s3} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={P.ember} strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color || "#EF6A3C"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c - (clamped / 100) * c} style={{ transition: `stroke-dashoffset 700ms ${EASE_STD}` }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>
@@ -8947,8 +8947,8 @@ const PesoRepsChart = ({ series, mejorE1 }) => {
       <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill={P.faint}>repeticiones</text>
       {curva && <path d={curva} fill="none" stroke={P.faint} strokeWidth="1.5" strokeDasharray="4 4" />}
       {pts.filter((p) => p.si < ult - 1).map((p, i) => <circle key={`o${i}`} cx={X(p.r)} cy={Y(p.w)} r="3" fill={P.faint} opacity=".35" />)}
-      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke={P.text} strokeWidth="1.8" />)}
-      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill={P.text} />)}
+      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke="#EF6A3C" strokeWidth="1.8" />)}
+      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill="#EF6A3C" />)}
     </svg>
   );
 };
@@ -8976,8 +8976,8 @@ const EvolucionChart = ({ data, unit }) => {
       {idxs.map((i) => (
         <text key={`x${i}`} x={X(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} fontSize="11" fill={P.faint}>{data[i].d}</text>
       ))}
-      <path d={path} fill="none" stroke={P.text} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? P.text : P.bg} stroke={P.text} strokeWidth="1.8" />)}
+      <path d={path} fill="none" stroke="#EF6A3C" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? "#EF6A3C" : P.bg} stroke="#EF6A3C" strokeWidth="1.8" />)}
     </svg>
   );
 };
@@ -9228,7 +9228,7 @@ const ExerciseProgress = ({ entries, sessions }) => {
         </div>
         {chartData.length ? (
           <>
-            <ScrubChart data={chartData} unit={metricDef.unit} dec={metricDef.unit === "kg" ? 1 : 0} height={200} color={P.text} badge={deltaR(rangeProgress)} />
+            <ScrubChart data={chartData} unit={metricDef.unit} dec={metricDef.unit === "kg" ? 1 : 0} height={200} color={COL_M.fuerza} badge={deltaR(rangeProgress)} />
             {metric === "e1rm" && <div style={{ fontSize: 12, color: P.faint, marginTop: 6 }}>Fuerza = 1RM estimado de tu mejor serie de cada sesión.</div>}
           </>
         ) : (
@@ -9549,7 +9549,7 @@ const ProgressSummaryPanel = ({ history }) => {
             <div style={{ fontSize: 14, color: P.faint, fontWeight: 600, marginTop: 6 }}>
               {enPeriodo.length} {enPeriodo.length === 1 ? "sesión" : "sesiones"} · {setsPeriodo} series
             </div>
-            {chartData.length > 1 && <div style={{ margin: "10px -8px 0" }}><BarChartBox data={chartData} unit="kg" color={P.text} height={130} /></div>}
+            {chartData.length > 1 && <div style={{ margin: "10px -8px 0" }}><BarChartBox data={chartData} unit="kg" color={COL_M.volumen} height={130} /></div>}
           </div>
 
           {/* Ejercicios: una fila cada uno, nombre completo a la izquierda y
@@ -15549,7 +15549,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             acciones: [{ label: "Ver historial", Icon: History, onClick: irCuerpo("historial") }] },
         }[statDetail];
         return <MetricSheet open={!!M} onClose={() => setStatDetail(null)} title={M ? M.title : ""} serie={M ? M.serie : []} unit={M ? M.unit : ""}
-          kind={M ? M.kind : "line"} dec={M ? M.dec : 1} goal={M ? M.goal : undefined} goalLabel={M ? M.goalLabel : undefined} nota={M ? M.nota : undefined} acciones={M ? M.acciones : []} />;
+          color={COL_M[statDetail]} kind={M ? M.kind : "line"} dec={M ? M.dec : 1} goal={M ? M.goal : undefined} goalLabel={M ? M.goalLabel : undefined} nota={M ? M.nota : undefined} acciones={M ? M.acciones : []} />;
       })()}
 
       {/* Cada sección es UNA fila resumen (título + detalle + estado a la
@@ -15912,6 +15912,10 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
     </div>
   );
 };
+// Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
+// ficha, su gráfico y su detalle, para reconocerla de un vistazo.
+const COL_M = { peso: "#3B82F6", sueno: "#8B5CF6", pasos: "#22A06B", recup: "#14B8A6", volumen: "#F59E0B", racha: "#EF6A3C",
+  comidas: "#22A06B", fuerza: "#EF6A3C", rhr: "#EF4444", hrv: "#06B6D4", strain: "#F59E0B", series: "#8B5CF6", sesiones: "#3B82F6" };
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={accent} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={color || P.text} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -15957,27 +15961,27 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
   );
 };
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
-const MetricCard = ({ Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide }) => (
+const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color }) => { const col = color || COL_M[k]; return (
   <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
     style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
       padding: "18px 18px 16px", borderRadius: R_CARD, background: cardFill(), boxShadow: "none", color: P.text, minHeight: 132 }}>
     <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}>
-      {Icon && <Icon size={15} strokeWidth={2} />}{label}
+      {Icon && <Icon size={15} strokeWidth={2} color={col || undefined} />}{label}
       <span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
     </span>
     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      {ring != null && <Anillo pct={ring} size={46} />}
+      {ring != null && <Anillo pct={ring} size={46} color={col || undefined} />}
       <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0 }}>
         <span className="num" style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
         {unit && value !== "—" && <span style={{ fontSize: 13, fontWeight: 500, color: P.faint2 }}>{unit}</span>}
       </span>
     </span>
     <span style={{ marginTop: "auto" }}>
-      {spark && spark.length > 1 ? <Spark values={spark} kind={sparkKind} /> : <span style={{ display: "block", fontSize: 12, color: P.faint, minHeight: 30, lineHeight: "30px" }}>{sub || ""}</span>}
+      {spark && spark.length > 1 ? <Spark values={spark} kind={sparkKind} color={col || undefined} /> : <span style={{ display: "block", fontSize: 12, color: P.faint, minHeight: 30, lineHeight: "30px" }}>{sub || ""}</span>}
     </span>
     {spark && spark.length > 1 && sub ? <span style={{ fontSize: 12, color: P.faint2, marginTop: -2 }}>{sub}</span> : null}
   </button>
-);
+); };
 // Datos diarios {date, <campo>} → serie {d, v, date} para los gráficos.
 const serieDe = (arr, campo) => (arr || [])
   .map((x) => ({ date: x.date, d: fmtDate(x.date), v: typeof campo === "function" ? campo(x) : +x[campo] }))
@@ -16002,7 +16006,7 @@ const RANGOS_METRICA = [{ id: 7, label: "7D" }, { id: 30, label: "30D" }, { id: 
    Muestra el gráfico táctil, el selector de rango (si hay suficientes
    registros), una nota y los últimos registros con su variación. `acciones`
    = [{label, Icon, onClick}] — lo que se puede hacer desde acá. */
-const MetricSheet = ({ open, onClose, title, serie, unit = "", kind = "line", dec = 1, goal, goalLabel, nota, acciones, extra, vacio }) => {
+const MetricSheet = ({ open, onClose, title, serie, unit = "", kind = "line", dec = 1, goal, goalLabel, nota, acciones, extra, vacio, color }) => {
   const [rango, setRango] = useState(0);
   useEffect(() => { if (open) setRango(0); }, [open]);
   const all = serie || [];
@@ -16024,7 +16028,7 @@ const MetricSheet = ({ open, onClose, title, serie, unit = "", kind = "line", de
           </div>
         )}
         <Card style={{ padding: "16px 14px 12px" }}>
-          {datos.length ? <ScrubChart data={datos} unit={unit} kind={kind} dec={dec} height={200} color={P.text} meta={{ goal, goalLabel }} />
+          {datos.length ? <ScrubChart data={datos} unit={unit} kind={kind} dec={dec} height={200} color={color || P.text} meta={{ goal, goalLabel }} />
             : <div style={{ padding: "26px 0", textAlign: "center", fontSize: 14, color: P.faint2 }}>{vacio || "Todavía no hay registros."}</div>}
         </Card>
         {nota && <div style={{ fontSize: 14, color: P.dim, lineHeight: 1.5, padding: "0 4px" }}>{nota}</div>}
@@ -16403,7 +16407,7 @@ const AchievementGrid = ({ history }) => {
 const MiniLineChart = ({ points, height = 110, unit = "" }) => (
   (points || []).length < 2
     ? <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: MONO.inkFaint }}>Necesitas al menos 2 registros</div>
-    : <ScrubChart data={points.map((p, i) => ({ d: p.d || `#${i + 1}`, v: p.v }))} unit={unit} color={P.text} height={height} kind="line" />
+    : <ScrubChart data={points.map((p, i) => ({ d: p.d || `#${i + 1}`, v: p.v }))} unit={unit} color={COL_M.peso} height={height} kind="line" />
 );
 // Cabecera de tendencia: rótulo, dato grande, variación del periodo y
 // la curva. Es lo primero que se ve en cada segmento de Progreso, en vez
@@ -16782,7 +16786,7 @@ const MuscleEvolution = ({ plan, history }) => {
             )}
           </div>
         </div>
-        <BarChartBox data={chartData} unit="series" color={P.prog} />
+        <BarChartBox data={chartData} unit="series" color={COL_M.series} />
       </Card>
     </div>
   );
@@ -17088,25 +17092,25 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                   </div>
                   {recovAvg != null && <Ring pct={recovAvg} size={62} stroke={8} />}
                 </div>
-                <BarChartBox data={recuperacionSerie} unit="%" color={P.text} height={150} />
+                <BarChartBox data={recuperacionSerie} unit="%" color={COL_M.recup} height={150} />
               </Card>
             )}
             {rhrSerie.length >= 2 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Frecuencia cardíaca en reposo (lpm)</div>
-                <ChartBox data={rhrSerie} unit="lpm" />
+                <ChartBox data={rhrSerie} unit="lpm" accent={COL_M.rhr} />
               </Card>
             )}
             {hrvSerie.length >= 2 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Variabilidad de la FC — HRV (ms)</div>
-                <ChartBox data={hrvSerie} unit="ms" />
+                <ChartBox data={hrvSerie} unit="ms" accent={COL_M.hrv} />
               </Card>
             )}
             {strainSerie.length > 0 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Esfuerzo diario</div>
-                <BarChartBox data={strainSerie} unit="" color={P.faint} />
+                <BarChartBox data={strainSerie} unit="" color={COL_M.strain} />
               </Card>
             )}
             {physioStats.length > 0 && (
@@ -17122,13 +17126,13 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
             {pesoSerie.length > 0 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Peso corporal (kg)</div>
-                <ChartBox data={pesoSerie} unit="kg" />
+                <ChartBox data={pesoSerie} unit="kg" accent={COL_M.peso} />
               </Card>
             )}
             {pasosSerie.length > 0 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Pasos</div>
-                <BarChartBox data={pasosSerie} unit="pasos" color={P.faint} />
+                <BarChartBox data={pasosSerie} unit="pasos" color={COL_M.pasos} />
               </Card>
             )}
 
@@ -17136,13 +17140,13 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
             {suenoSerie.length > 0 && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Horas de sueño</div>
-                <BarChartBox data={suenoSerie} unit="h" color={P.text} />
+                <BarChartBox data={suenoSerie} unit="h" color={COL_M.sueno} />
               </Card>
             )}
             {detalle && detalle.fases && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 2 }}>Composición del sueño (promedio, min)</div>
-                <PieChartBox data={detalle.fases} unit="min" colors={[P.chevron, P.text, P.faint]} />
+                <PieChartBox data={detalle.fases} unit="min" colors={["#8B5CF6", "#3B82F6", "#14B8A6"]} />
               </Card>
             )}
             {detalle && (
@@ -18542,7 +18546,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           plan trae macros, su proporción. Todo en tarjetas modulares. */}
       <Card style={{ padding: 20, display: "flex", flexDirection: "column", gap: 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <Anillo pct={pctKcal} size={116} stroke={11} color={P.prog}>
+          <Anillo pct={pctKcal} size={116} stroke={11} color={COL_M.comidas}>
             <span style={{ textAlign: "center", lineHeight: 1.05 }}>
               <span className="num" style={{ display: "block", fontSize: 28, fontWeight: 800, letterSpacing: "-.04em" }}>{hasMealKcal ? kcalEaten.toLocaleString("es-CL") : "—"}</span>
               <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: P.faint, marginTop: 3 }}>kcal hoy</span>
@@ -18567,7 +18571,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
               {n.meals.filter((m) => mealKcal(m) > 0).map((m) => (
                 <button key={m.id} onClick={() => { const el = document.querySelector(`[data-meal="${m.id}"]`); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                   aria-label={`${m.name}: ${mealKcal(m)} kcal`}
-                  style={{ flex: mealKcal(m), minWidth: 6, borderRadius: 5, background: mealChecks[m.id] ? P.prog : P.s4, transition: `background ${DUR_ROW}ms ${EASE_STD}` }} />
+                  style={{ flex: mealKcal(m), minWidth: 6, borderRadius: 5, background: mealChecks[m.id] ? COL_M.comidas : P.s4, transition: `background ${DUR_ROW}ms ${EASE_STD}` }} />
               ))}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
@@ -18581,7 +18585,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           return (
             <div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Proporción de macronutrientes">
-                {[[kP, P.prog], [kC, P.faint2], [kF, P.s4]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
+                {[[kP, "#3B82F6"], [kC, "#F59E0B"], [kF, "#EF4444"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
                 {[["Proteína", v.p, kP], ["Carbos", v.c, kC], ["Grasas", v.f, kF]].map(([l, val, kk]) => (
@@ -18628,7 +18632,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
             {semana.map((d, i) => (
               <div key={d.key} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}
                 aria-label={`${d.dia}: ${Math.round(d.pct)} % de las comidas`}>
-                <span style={{ width: "100%", height: `${Math.max(6, d.pct * 0.46)}px`, borderRadius: 6, background: i === semana.length - 1 ? P.prog : P.s4, opacity: d.pct > 0 ? 1 : .6, transition: `height ${DUR_ROW}ms ${EASE_STD}` }} />
+                <span style={{ width: "100%", height: `${Math.max(6, d.pct * 0.46)}px`, borderRadius: 6, background: i === semana.length - 1 ? COL_M.comidas : (d.pct > 0 ? `${COL_M.comidas}88` : P.s4), opacity: d.pct > 0 ? 1 : .6, transition: `height ${DUR_ROW}ms ${EASE_STD}` }} />
                 <span style={{ fontSize: 11, fontWeight: i === semana.length - 1 ? 700 : 500, color: i === semana.length - 1 ? P.text : P.faint }}>{d.dia}</span>
               </div>
             ))}
@@ -21483,9 +21487,9 @@ const NutritionEditor = ({ plan, savePlan, onOpenNutritionAI, history }) => {
         </div>
         <div>
           <div style={{ display: "flex", height: 10, gap: 3 }} role="img" aria-label="Proporción de macronutrientes">
-            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: P.prog }} />
-            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: P.faint2 }} />
-            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: P.s4 }} />
+            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#3B82F6" }} />
+            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#F59E0B" }} />
+            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#EF4444" }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
             <span>Proteína {v.pctP} %</span><span>Carbos {v.pctC} %</span><span>Grasas {v.pctF} %</span>
@@ -21503,7 +21507,7 @@ const NutritionEditor = ({ plan, savePlan, onOpenNutritionAI, history }) => {
                 <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
               </div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
-                {n.meals.filter((m) => +m.kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${m.kcal} kcal`} style={{ flex: +m.kcal, minWidth: 6, borderRadius: 5, background: P.prog, opacity: .85 }} />)}
+                {n.meals.filter((m) => +m.kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${m.kcal} kcal`} style={{ flex: +m.kcal, minWidth: 6, borderRadius: 5, background: COL_M.comidas, opacity: .85 }} />)}
               </div>
             </div>
           );
@@ -22700,7 +22704,7 @@ const DashboardTab = ({ roster, toast }) => {
 
       <Card style={{ padding: 14, marginBottom: 16 }}>
         <div style={{ fontSize: 13, color: P.dim, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", marginBottom: 8 }}>Sesiones del equipo · últimas 8 semanas</div>
-        <ChartBox data={chartData} unit="sesiones" />
+        <ChartBox data={chartData} unit="sesiones" accent={COL_M.sesiones} />
       </Card>
 
       <div style={{ fontSize: 13, color: P.dim, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", marginBottom: 8 }}>Por alumno, esta semana</div>
