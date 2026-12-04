@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v470";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v471";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -15008,6 +15008,73 @@ const BodyMeasureFormSheet = ({ open, onClose, onSave, measurements }) => {
   );
 };
 
+/* Calendario del mes en Hoy (v471): cada día en su casillero, con color según
+   cómo fue el entreno (verde completo, ámbar incompleto, rojo sin entrenar).
+   Tocar un día abre su detalle en Hoy; el ícono abre el Calendario completo. */
+const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir }) => {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const [mes, setMes] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  const porDia = useMemo(() => {
+    const m = new Map();
+    ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    return m;
+  }, [history]);
+  const primera = useMemo(() => { let min = null; porDia.forEach((_, k) => { if (!min || k < min) min = k; }); return min; }, [porDia]);
+  const estadoDe = (d) => {
+    const k = isoDate(d), ses = porDia.get(k);
+    if (ses && ses.length) return ses.some((x) => (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0)) ? "ok" : "parcial";
+    if (k < isoDate(hoy) && primera && k >= primera && scheduledDayIdFor(plan, d)) return "falta";
+    return "libre";
+  };
+  const y = mes.getFullYear(), mi = mes.getMonth();
+  const dias = new Date(y, mi + 1, 0).getDate();
+  const offset = (new Date(y, mi, 1).getDay() + 6) % 7;
+  const celdas = [...Array(offset).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(y, mi, i + 1))];
+  const cuenta = { ok: 0, parcial: 0, falta: 0 };
+  celdas.forEach((d) => { if (d) { const e = estadoDe(d); if (cuenta[e] != null) cuenta[e]++; } });
+  const t = mes.toLocaleDateString("es-CL", { month: "long" });
+  const nombre = `${t.charAt(0).toUpperCase()}${t.slice(1)} ${y}`;
+  const nav = { width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  return (
+    <Card style={{ padding: "14px 14px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <button onClick={() => setMes(new Date(y, mi - 1, 1))} aria-label="Mes anterior" style={nav}><ChevronLeft size={18} /></button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>{nombre}</div>
+        <button onClick={() => setMes(new Date(y, mi + 1, 1))} aria-label="Mes siguiente" style={nav}><ChevronRight size={18} /></button>
+        <button onClick={onAbrir} aria-label="Abrir el calendario completo" title="Calendario completo" style={nav}><Maximize2 size={16} /></button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, marginBottom: 5 }}>
+        {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 600, color: P.faint }}>{d}</div>)}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5 }} role="grid" aria-label={`Calendario de ${nombre}`}>
+        {celdas.map((d, i) => {
+          if (!d) return <span key={i} />;
+          const k = isoDate(d), e = estadoDe(d), esHoy = k === hoyKey, sel = k === (seleccionado || hoyKey);
+          const lleno = e === "ok" || e === "parcial";
+          return (
+            <button key={k} onClick={() => onDia(k)} aria-pressed={sel}
+              aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
+              style={{ aspectRatio: "1 / 1", borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: lleno || esHoy ? 800 : 500,
+                background: lleno ? CAL_COL[e] : e === "falta" ? `${CAL_COL.falta}26` : P.s3,
+                color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : P.dim,
+                boxShadow: sel ? `0 0 0 2.5px ${P.text}` : esHoy ? `inset 0 0 0 2px ${P.text}` : "none" }}>
+              {d.getDate()}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 14, marginTop: 11, fontSize: 12, color: P.faint, flexWrap: "wrap" }}>
+        {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
+          <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 3, background: CAL_COL[k] }} />
+            <b className="num" style={{ color: P.text, fontWeight: 800 }}>{cuenta[k]}</b> {l}
+          </span>
+        ))}
+      </div>
+    </Card>
+  );
+};
+
 const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
   const [showInstr, setShowInstr] = useState(false);
   // Reordenar los paneles del Inicio con mantener-pulsado, igual que el Centro
@@ -15327,23 +15394,10 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
       ) : emptyCard)}
 
-      {/* Semana: un círculo por día. Lleno = entrenado, aro negro = hoy, aro gris = programado. */}
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-        {computeWeekStrip(plan, history, 0).map((dd) => {
-          const programado = !!dd.day;
-          return (
-            <button key={dd.dateIso} onClick={() => { dirDia.current = dd.dateIso < (fechaVista || todayKey) ? -1 : 1; setFechaVista(dd.isToday ? null : dd.dateIso); }} aria-label={`${fmtDateFull(dd.dateIso)}${dd.done ? " — entrenado" : programado ? ` — ${dd.day.name}` : " — descanso"}`}
-              style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 0 }}>
-              <span className="mono" style={{ fontSize: 11, letterSpacing: ".04em", color: dd.isToday ? P.text : P.faint }}>{dd.letter}</span>
-              <span style={{ width: 38, height: 38, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600,
-                background: dd.done ? P.text : "transparent", color: dd.done ? P.bg : P.text,
-                border: `${dd.dateIso === (fechaVista || todayKey) ? 2.5 : 1.5}px solid ${dd.done || dd.isToday || dd.dateIso === fechaVista ? P.text : (programado ? P.separatorStrong || P.line : P.line)}` }}>
-                {dd.done ? <Check size={16} strokeWidth={3} /> : new Date(dd.dateIso + "T12:00:00").getDate()}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Calendario del mes: reemplaza la franja semanal; cada día con su color. */}
+      <CalendarioMini plan={plan} history={history} seleccionado={fechaVista} hoyKey={todayKey}
+        onDia={(k) => { dirDia.current = k < (fechaVista || todayKey) ? -1 : 1; setFechaVista(k === todayKey ? null : k); }}
+        onAbrir={onOpenAgenda} />
 
       {fechaVista && (() => {
         const moverDia = (delta) => {
