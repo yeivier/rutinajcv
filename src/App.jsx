@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v475";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v476";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -15154,27 +15154,70 @@ const ClimaCard = ({ onAbrir }) => {
     </Card>
   );
 };
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
-async function buscarGimnasios(c, radio = 3000) {
-  const k = `forja-gyms:${c.lat.toFixed(2)}:${c.lon.toFixed(2)}`;
-  try { const g = JSON.parse(sessionStorage.getItem(k) || "null"); if (g && Date.now() - g.t < 6 * 3600e3) return g.v; } catch {}
-  const q = `[out:json][timeout:20];(node["leisure"="fitness_centre"](around:${radio},${c.lat},${c.lon});way["leisure"="fitness_centre"](around:${radio},${c.lat},${c.lon});node["amenity"="gym"](around:${radio},${c.lat},${c.lon});way["amenity"="gym"](around:${radio},${c.lat},${c.lon}););out center 80;`;
+/* Gimnasios (v476). Overpass es un servicio público gratuito y a ratos se
+   satura (HTTP 429/504): antes se probaban 2 servidores UNO tras otro, sin
+   reintentos, y con tope de 80 resultados. Ahora:
+   · se consultan varios servidores AL MISMO TIEMPO y gana el primero que responda;
+   · si fallan todos se reintenta (3 rondas, con pausa);
+   · lo ya descargado se guarda en el teléfono: si no hay red se muestra eso;
+   · sin tope de resultados, con el radio que elige la persona. */
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
+const RADIOS_KM = [1, 3, 5, 10, 20, 50];
+const RADIO_KEY = "forja-gym-radio";
+const leerRadio = () => { try { const n = +localStorage.getItem(RADIO_KEY); return RADIOS_KM.includes(n) ? n : 5; } catch { return 5; } };
+const GYM_TTL = 24 * 3600e3;
+async function pedirOverpass(q) {
+  const ctrls = [];
+  const uno = (url) => {
+    const ctrl = new AbortController(); ctrls.push(ctrl);
+    const t = setTimeout(() => ctrl.abort(), 30000);
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: ctrl.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const j = await r.json();
+        if (!j || !Array.isArray(j.elements)) throw new Error("respuesta inválida");
+        // Overpass a veces responde 200 con una respuesta parcial y un «remark» de error.
+        if (j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error("servidor sobrecargado");
+        return j;
+      })
+      .finally(() => clearTimeout(t));
+  };
+  try { return await Promise.any(OVERPASS.map(uno)); }
+  finally { ctrls.forEach((c) => { try { c.abort(); } catch {} }); }
+}
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// Devuelve { v: gimnasios, viejo: true si salieron de lo guardado por no haber red }.
+async function buscarGimnasios(c, radioKm = 5) {
+  const k = `forja-gyms2:${c.lat.toFixed(3)}:${c.lon.toFixed(3)}:${radioKm}`;
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(k) || "null"); } catch {}
+  if (guardado && Array.isArray(guardado.v) && Date.now() - guardado.t < GYM_TTL) return { v: guardado.v, viejo: false };
+  const r = Math.round(radioKm * 1000), ar = `(around:${r},${c.lat},${c.lon})`;
+  const q = `[out:json][timeout:25];(nwr["leisure"="fitness_centre"]${ar};nwr["amenity"="gym"]${ar};nwr["leisure"="sports_centre"]["sport"~"fitness|crossfit|bodybuilding|weightlifting|powerlifting"]${ar};);out center tags;`;
   let ultimo = null;
-  for (const url of OVERPASS) {
+  for (let ronda = 0; ronda < 3; ronda++) {
     try {
-      const r = await fetchWithTimeout(`${url}?data=${encodeURIComponent(q)}`, {}, 20000);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const j = await r.json();
-      const v = (j.elements || []).map((e) => {
+      const j = await pedirOverpass(q);
+      const vistos = new Set();
+      const v = j.elements.map((e) => {
         const t = e.tags || {}, la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
         if (la == null || lo == null) return null;
+        const id = `${e.type}${e.id}`; if (vistos.has(id)) return null; vistos.add(id);
         const dir = [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ");
-        return { id: `${e.type}${e.id}`, nombre: t.name || t.brand || "Gimnasio", lat: la, lon: lo, dir, horario: t.opening_hours || "", tel: t.phone || t["contact:phone"] || "", web: t.website || t["contact:website"] || "" };
+        return { id, nombre: t.name || t.brand || t.operator || "Gimnasio", lat: la, lon: lo, dir, horario: t.opening_hours || "", tel: t.phone || t["contact:phone"] || "", web: t.website || t["contact:website"] || "" };
       }).filter(Boolean);
-      try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch {}
-      return v;
-    } catch (e) { ultimo = e; }
+      try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch {}
+      return { v, viejo: false };
+    } catch (e) { ultimo = e; if (ronda < 2) await pausa(1500 * (ronda + 1)); }
   }
+  // Sin red o servidores caídos: lo último guardado (aunque esté viejo) es mejor que nada.
+  if (guardado && Array.isArray(guardado.v)) return { v: guardado.v, viejo: true };
   throw ultimo || new Error("No se pudo consultar el mapa.");
 }
 let _leafletProm = null;
@@ -15186,26 +15229,33 @@ const cargarLeaflet = () => _leafletProm || (_leafletProm = Promise.all([import(
   }
   return m.default || m;
 }));
-const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro }) => {
-  const ref = useRef(null), mapa = useRef(null), capa = useRef(null), L = useRef(null);
+const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro, radioKm = 5, alto = 320, full = false }) => {
+  const ref = useRef(null), mapa = useRef(null), capa = useRef(null), anillo = useRef(null), L = useRef(null);
   const [listo, setListo] = useState(false);
   useEffect(() => {
     let vivo = true;
     cargarLeaflet().then((lf) => {
       if (!vivo || !ref.current || mapa.current) return;
       L.current = lf;
-      mapa.current = lf.map(ref.current, { zoomControl: false, attributionControl: true }).setView([centro.lat, centro.lon], 14);
+      mapa.current = lf.map(ref.current, { zoomControl: false, attributionControl: true }).setView([centro.lat, centro.lon], 13);
       lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa.current);
       lf.control.zoom({ position: "bottomright" }).addTo(mapa.current);
+      anillo.current = lf.layerGroup().addTo(mapa.current);
       capa.current = lf.layerGroup().addTo(mapa.current);
       setListo(true);
+      // El contenedor puede terminar de medirse un instante después (pantalla completa).
+      setTimeout(() => { if (mapa.current) mapa.current.invalidateSize(); }, 80);
     }).catch(() => {});
     return () => { vivo = false; if (mapa.current) { mapa.current.remove(); mapa.current = null; } };
   }, []);
+  // Centro o radio nuevos: se dibuja el círculo del rango y el mapa se encuadra a él.
   useEffect(() => {
     if (!listo || !mapa.current) return;
-    mapa.current.setView([centro.lat, centro.lon], mapa.current.getZoom() || 14);
-  }, [listo, centro.lat, centro.lon]);
+    const lf = L.current; anillo.current.clearLayers();
+    const c = lf.circle([centro.lat, centro.lon], { radius: radioKm * 1000, color: "#EF6A3C", weight: 1.5, opacity: .7, fillColor: "#EF6A3C", fillOpacity: .06, interactive: false }).addTo(anillo.current);
+    mapa.current.invalidateSize();
+    mapa.current.fitBounds(c.getBounds(), { padding: [16, 16], animate: false });
+  }, [listo, centro.lat, centro.lon, radioKm, full]);
   useEffect(() => {
     if (!listo || !capa.current) return;
     const lf = L.current; capa.current.clearLayers();
@@ -15221,8 +15271,22 @@ const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro }) => {
     if (!listo || !mapa.current || !selId) return;
     const g = gyms.find((x) => x.id === selId); if (g) mapa.current.panTo([g.lat, g.lon]);
   }, [selId]);
-  return <div ref={ref} className={oscuro ? "fj-mapa-oscuro" : ""} style={{ width: "100%", height: 320, borderRadius: 20, overflow: "hidden", position: "relative", zIndex: 0 }} />;
+  return <div ref={ref} className={oscuro ? "fj-mapa-oscuro" : ""} style={{ width: "100%", height: alto, borderRadius: full ? 0 : 20, overflow: "hidden", position: "relative", zIndex: 0 }} />;
 };
+// Rango de búsqueda en km: una fila de píldoras, siempre a la vista.
+const ChipsRadio = ({ radio, onPick, style }) => (
+  <div role="group" aria-label="Rango de búsqueda en kilómetros" style={{ display: "flex", gap: 6, overflowX: "auto", WebkitOverflowScrolling: "touch", ...style }}>
+    {RADIOS_KM.map((km) => {
+      const on = km === radio;
+      return (
+        <button key={km} onClick={() => onPick(km)} aria-pressed={on}
+          style={{ flexShrink: 0, height: 36, padding: "0 14px", borderRadius: 18, fontSize: 14, fontWeight: 600, background: on ? PLATE_GRAD : P.s3, color: on ? PLATE_FG : P.text }}>
+          {km} km
+        </button>
+      );
+    })}
+  </div>
+);
 const GimnasiosCerca = () => {
   const { pos, activar, msg, cargando } = usePosicion();
   const [centro, setCentro] = useState(null);       // {lat, lon, nombre}
@@ -15232,21 +15296,28 @@ const GimnasiosCerca = () => {
   const [q, setQ] = useState("");
   const [lugares, setLugares] = useState(null);
   const [selId, setSelId] = useState(null);
+  const [radio, setRadioSt] = useState(leerRadio);
+  const [full, setFull] = useState(false);
+  const [viejo, setViejo] = useState(false);
+  const [reint, setReint] = useState(0);
+  const elegirRadio = (km) => { setRadioSt(km); try { localStorage.setItem(RADIO_KEY, String(km)); } catch {} };
   const { d: clima, err: errClima } = useClima(centro || pos);
   const oscuro = /^#[01]/i.test(P.bg || "");
   useEffect(() => { if (pos && !centro) setCentro({ lat: pos.lat, lon: pos.lon, nombre: "Mi ubicación" }); }, [pos]);
   useEffect(() => {
     if (!centro) return;
     let vivo = true; setBusy(true); setErr("");
-    buscarGimnasios(centro).then((v) => { if (vivo) { setGyms(v); setSelId(null); } }).catch((e) => { if (vivo) setErr("No se pudieron cargar los gimnasios. Reintenta en un momento."); }).finally(() => { if (vivo) setBusy(false); });
+    buscarGimnasios(centro, radio).then((r) => { if (vivo) { setGyms(r.v); setViejo(r.viejo); setSelId(null); } }).catch(() => { if (vivo) setErr("No se pudieron cargar los gimnasios."); }).finally(() => { if (vivo) setBusy(false); });
     return () => { vivo = false; };
-  }, [centro && centro.lat, centro && centro.lon]);
+  }, [centro && centro.lat, centro && centro.lon, radio, reint]);
   const yo = pos ? { lat: pos.lat, lon: pos.lon } : null;
   const base = centro || yo;
   const lista = useMemo(() => {
     const nq = norma(q);
-    return gyms.map((g) => ({ ...g, km: base ? distKm(base, g) : 0 })).filter((g) => !nq || norma(`${g.nombre} ${g.dir}`).includes(nq)).sort((a, b) => a.km - b.km);
-  }, [gyms, q, centro && centro.lat, centro && centro.lon]);
+    return gyms.map((g) => ({ ...g, km: base ? distKm(base, g) : 0 })).filter((g) => g.km <= radio + 0.05 && (!nq || norma(`${g.nombre} ${g.dir}`).includes(nq))).sort((a, b) => a.km - b.km);
+  }, [gyms, q, radio, centro && centro.lat, centro && centro.lon]);
+  const selG = lista.find((g) => g.id === selId) || null;
+  const irAMiUbicacion = () => activar().then((p) => p && setCentro({ lat: p.lat, lon: p.lon, nombre: "Mi ubicación" }));
   const buscarLugar = () => {
     const t = q.trim(); if (!t) return;
     setLugares("buscando");
@@ -15304,18 +15375,69 @@ const GimnasiosCerca = () => {
           style={{ textAlign: "left", padding: "12px 14px", borderRadius: 14, background: cardFill(), fontSize: 14.5 }}>{l.nombre}</button>
       )))}
 
+      <ChipsRadio radio={radio} onPick={elegirRadio} style={{ margin: "0 -20px", padding: "0 20px" }} />
       <div style={{ position: "relative" }}>
-        <MapaGimnasios centro={centro} yo={yo} gyms={lista} selId={selId} onSel={setSelId} oscuro={oscuro} />
-        <button onClick={() => activar().then((p) => p && setCentro({ lat: p.lat, lon: p.lon, nombre: "Mi ubicación" }))} aria-label="Ir a mi ubicación"
+        <MapaGimnasios centro={centro} yo={yo} gyms={lista} selId={selId} onSel={setSelId} oscuro={oscuro} radioKm={radio} />
+        <button onClick={() => setFull(true)} aria-label="Ver el mapa en pantalla completa" title="Pantalla completa"
+          style={{ position: "absolute", top: 10, left: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
+          <Maximize2 size={18} />
+        </button>
+        <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
           style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#3B82F6", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
           {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={19} />}
         </button>
       </div>
 
       <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, padding: "0 4px" }}>
-        {busy ? "Buscando gimnasios…" : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} cerca de ${centro.nombre}`}
+        {busy ? "Buscando gimnasios…" : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} a ${radio} km o menos de ${centro.nombre}${viejo ? " · sin conexión, mostrando lo guardado" : ""}`}
       </div>
-      {err && <div style={{ fontSize: 13.5, color: P.faint }}>{err}</div>}
+      {err && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, color: P.dim }}>
+          <span style={{ flex: 1 }}>{err}</span>
+          <button onClick={() => setReint((n) => n + 1)} style={{ height: 36, padding: "0 14px", borderRadius: 18, background: P.s3, color: P.text, fontSize: 14, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <RefreshCw size={15} /> Reintentar
+          </button>
+        </div>
+      )}
+      {full && (
+        <SheetPortal>
+          <div role="dialog" aria-label="Mapa de gimnasios" style={{ position: "fixed", inset: 0, zIndex: 5000, background: P.bg }}>
+            <style>{".fj-mapa-full .leaflet-bottom{padding-bottom:calc(env(safe-area-inset-bottom) + 0px)}"}</style>
+            <div className="fj-mapa-full" style={{ position: "absolute", inset: 0 }}>
+              <MapaGimnasios centro={centro} yo={yo} gyms={lista} selId={selId} onSel={setSelId} oscuro={oscuro} radioKm={radio} alto="100%" full />
+            </div>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 1000, display: "flex", alignItems: "center", gap: 8, padding: "calc(10px + env(safe-area-inset-top)) 12px 10px", pointerEvents: "none" }}>
+              <ChipsRadio radio={radio} onPick={elegirRadio} style={{ flex: 1, minWidth: 0, pointerEvents: "auto", padding: 4, borderRadius: 24, background: P.s1, boxShadow: "0 1px 8px rgba(0,0,0,.3)" }} />
+              <button onClick={() => setFull(false)} aria-label="Cerrar pantalla completa" title="Cerrar"
+                style={{ pointerEvents: "auto", width: 44, height: 44, borderRadius: 22, flexShrink: 0, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
+                <X size={20} />
+              </button>
+            </div>
+            <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
+              style={{ position: "absolute", top: "calc(70px + env(safe-area-inset-top))", right: 12, zIndex: 1000, width: 44, height: 44, borderRadius: 22, background: P.s1, color: "#3B82F6", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
+              {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={20} />}
+            </button>
+            <div style={{ position: "absolute", left: 12, right: 64, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+              {selG && (
+                <div style={{ width: "100%", background: P.s1, borderRadius: 20, padding: "12px 14px", boxShadow: "0 2px 12px rgba(0,0,0,.35)", display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 16, fontWeight: 650, overflowWrap: "anywhere" }}>{selG.nombre}</div>
+                    <div style={{ fontSize: 13, color: P.faint }}>{fmtDist(selG.km)}{selG.dir ? ` · ${selG.dir}` : ""}</div>
+                  </div>
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${selG.lat},${selG.lon}`} target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar"
+                    style={{ width: 44, height: 44, borderRadius: 22, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Navigation size={19} />
+                  </a>
+                </div>
+              )}
+              <div style={{ background: P.s1, borderRadius: 18, padding: "8px 14px", fontSize: 13.5, fontWeight: 600, color: P.dim, boxShadow: "0 1px 8px rgba(0,0,0,.3)", display: "inline-flex", alignItems: "center", gap: 8 }}>
+                {busy ? <><Loader2 size={14} className="fj-spin" /> Buscando…</> : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} · ${radio} km`}
+                {err && !busy && <button onClick={() => setReint((n) => n + 1)} aria-label="Reintentar" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: P.text, fontWeight: 650 }}><RefreshCw size={14} /> Reintentar</button>}
+              </div>
+            </div>
+          </div>
+        </SheetPortal>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {lista.map((g) => {
           const sel = g.id === selId;
