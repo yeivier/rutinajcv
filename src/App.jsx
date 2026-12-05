@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v477";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v478";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -9409,13 +9409,6 @@ const ExerciseProgress = ({ entries, sessions }) => {
    en la Actividad que ve el coach de cada atleta — ninguno de los dos
    tenía este cruce hasta ahora.
    ============================================================ */
-const SUMMARY_RANGES = [
-  { id: "w", label: "Esta semana", days: 7 },
-  { id: "m", label: "Este mes", days: 30 },
-  { id: "3m", label: "3 meses", days: 90 },
-  { id: "y", label: "1 año", days: 365 },
-  { id: "all", label: "Todo", days: null },
-];
 // Un punto por semana si el período cabe en ~4 meses (se lee mejor
 // semana a semana); más largo que eso, un punto por mes — con un año o
 // más de por medio, una barra por semana serían decenas de barras
@@ -9441,22 +9434,156 @@ function agruparVolumenPorPeriodo(sessions, fromMs, toMs) {
     }));
 }
 
+
+// Fecha de una sesión/registro como ms. Tolerante: ISO, número, "dd/mm/aaaa"
+// o campos alternativos. NaN si no hay forma de leerla (esa sesión solo
+// cuenta en "Todo", nunca desaparece del resumen por una fecha rara).
+const msDe = (x) => {
+  const raw = x && (x.date != null && x.date !== "" ? x.date : (x.ts != null ? x.ts : (x.startedAt != null ? x.startedAt : x.finishedAt)));
+  if (raw == null || raw === "") return NaN;
+  if (typeof raw === "number") return raw;
+  const t = new Date(raw).getTime();
+  if (!isNaN(t)) return t;
+  const m = String(raw).match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], 12).getTime() : NaN;
+};
+const MESES_L = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const rIni = (y, m, d) => new Date(y, m, d, 0, 0, 0, 0).getTime();
+const rFin = (y, m, d) => new Date(y, m, d, 23, 59, 59, 999).getTime();
+// Etiqueta corta de un rango: "Todo", "2026", "dic 2026", "1–7 dic", "30 nov – 6 dic".
+const rotuloRango = (rg) => {
+  if (!rg) return "Todo";
+  const a = new Date(rg.from), b = new Date(rg.to);
+  const ay = a.getFullYear(), by = b.getFullYear();
+  const iniAnio = a.getMonth() === 0 && a.getDate() === 1, finAnio = b.getMonth() === 11 && b.getDate() === 31;
+  if (iniAnio && finAnio) return ay === by ? `${ay}` : `${ay}–${by}`;
+  const iniMes = a.getDate() === 1, finMes = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1).getDate() === 1;
+  if (iniMes && finMes) {
+    if (ay === by && a.getMonth() === b.getMonth()) return `${MESES_C[a.getMonth()]} ${ay}`;
+    return ay === by ? `${MESES_C[a.getMonth()]} – ${MESES_C[b.getMonth()]} ${ay}` : `${MESES_C[a.getMonth()]} ${ay} – ${MESES_C[b.getMonth()]} ${by}`;
+  }
+  const d1 = `${a.getDate()} ${MESES_C[a.getMonth()]}`, d2 = `${b.getDate()} ${MESES_C[b.getMonth()]}`;
+  if (ay === by && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()) return `${d1} ${ay}`;
+  if (ay === by && a.getMonth() === b.getMonth()) return `${a.getDate()}–${b.getDate()} ${MESES_C[b.getMonth()]}`;
+  return ay === by ? `${d1} – ${d2}` : `${d1} ${ay} – ${d2} ${by}`;
+};
+
+// Selector de período con calendario: día, semana, mes o año. Un toque
+// elige una unidad; un segundo toque la extiende hasta esa otra (rango
+// "desde – hasta"). ✓ aplica, "Todo" quita el filtro.
+const SelectorRango = ({ open, onClose, value, onApply }) => {
+  const hoy = new Date();
+  const [modo, setModo] = useState("dia");
+  const [cur, setCur] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
+  const [sel, setSel] = useState(null);
+  const [esperando, setEsperando] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setSel(value ? { from: value.from, to: value.to } : null); setEsperando(false);
+    const f = value ? new Date(value.from) : new Date();
+    setCur({ y: f.getFullYear(), m: f.getMonth() });
+  }, [open]);
+  const toca = (u) => {
+    if (!esperando || !sel) { setSel(u); setEsperando(true); }
+    else { setSel({ from: Math.min(sel.from, u.from), to: Math.max(sel.to, u.to) }); setEsperando(false); }
+  };
+  const dentro = (u) => sel && u.from >= sel.from && u.to <= sel.to;
+  const navDelta = (n) => setCur((c) => {
+    if (modo === "dia" || modo === "semana") { const d = new Date(c.y, c.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; }
+    return { y: c.y + (modo === "anio" ? 12 * n : n), m: c.m };
+  });
+  const titulo = modo === "dia" || modo === "semana" ? `${MESES_L[cur.m]} ${cur.y}` : modo === "mes" ? `${cur.y}` : `${cur.y - 8}–${cur.y + 3}`;
+  const celda = (on, extra) => ({ border: "none", borderRadius: 12, fontSize: 16, fontWeight: 700, background: on ? PLATE_GRAD : "transparent", color: on ? PLATE_FG : P.text, fontVariantNumeric: "tabular-nums", ...extra });
+  const modos = [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["anio", "Año"]];
+  let cuerpo = null;
+  if (modo === "dia") {
+    const primero = new Date(cur.y, cur.m, 1), off = (primero.getDay() + 6) % 7, nd = new Date(cur.y, cur.m + 1, 0).getDate();
+    const celdas = [...Array(off).fill(null), ...Array.from({ length: nd }, (_, i) => i + 1)];
+    cuerpo = (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+        {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={"h" + i} style={{ textAlign: "center", fontSize: 12, fontWeight: 600, color: P.faint, padding: "4px 0" }}>{l}</div>)}
+        {celdas.map((d, i) => d == null ? <div key={"v" + i} /> : (() => {
+          const u = { from: rIni(cur.y, cur.m, d), to: rFin(cur.y, cur.m, d) };
+          return <button key={d} onClick={() => toca(u)} aria-pressed={!!dentro(u)} style={celda(dentro(u), { height: 44 })}>{d}</button>;
+        })())}
+      </div>
+    );
+  } else if (modo === "semana") {
+    const primero = new Date(cur.y, cur.m, 1), off = (primero.getDay() + 6) % 7, nd = new Date(cur.y, cur.m + 1, 0).getDate();
+    const semanas = []; for (let d = 1 - off; d <= nd; d += 7) semanas.push(d);
+    cuerpo = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {semanas.map((d) => {
+          const a = new Date(cur.y, cur.m, d), b = new Date(cur.y, cur.m, d + 6);
+          const u = { from: rIni(cur.y, cur.m, d), to: rFin(cur.y, cur.m, d + 6) };
+          return <button key={d} onClick={() => toca(u)} aria-pressed={!!dentro(u)} style={celda(dentro(u), { height: 46, textAlign: "center" })}>{`${a.getDate()} ${MESES_C[a.getMonth()]} – ${b.getDate()} ${MESES_C[b.getMonth()]}`}</button>;
+        })}
+      </div>
+    );
+  } else if (modo === "mes") {
+    cuerpo = (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+        {MESES_C.map((n, m) => { const u = { from: rIni(cur.y, m, 1), to: rFin(cur.y, m + 1, 0) };
+          return <button key={m} onClick={() => toca(u)} aria-pressed={!!dentro(u)} style={celda(dentro(u), { height: 56, textTransform: "capitalize" })}>{n}</button>; })}
+      </div>
+    );
+  } else {
+    cuerpo = (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+        {Array.from({ length: 12 }, (_, i) => cur.y - 8 + i).map((y) => { const u = { from: rIni(y, 0, 1), to: rFin(y, 11, 31) };
+          return <button key={y} onClick={() => toca(u)} aria-pressed={!!dentro(u)} style={celda(dentro(u), { height: 56 })}>{y}</button>; })}
+      </div>
+    );
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Período">
+      <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+        {modos.map(([id, l]) => <button key={id} onClick={() => { setModo(id); setEsperando(false); }} aria-pressed={modo === id}
+          style={{ flex: 1, padding: "10px 0", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 700, background: modo === id ? PLATE_GRAD : P.s2, color: modo === id ? PLATE_FG : P.text }}>{l}</button>)}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+        <button onClick={() => navDelta(-1)} aria-label="Anterior" style={{ width: 44, height: 44, border: "none", background: "transparent", color: P.text }}><ChevronLeft size={22} /></button>
+        <div style={{ fontSize: 17, fontWeight: 700 }}>{titulo}</div>
+        <button onClick={() => navDelta(1)} aria-label="Siguiente" style={{ width: 44, height: 44, border: "none", background: "transparent", color: P.text }}><ChevronRight size={22} /></button>
+      </div>
+      {cuerpo}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 16 }}>
+        <button onClick={() => { onApply(null); onClose(); }} style={{ padding: "0 18px", height: 50, borderRadius: 999, border: "none", background: P.s2, color: P.text, fontSize: 15, fontWeight: 700 }}>Todo</button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 14, fontWeight: 600, color: P.faint }}>{sel ? rotuloRango(sel) : ""}</div>
+        <button onClick={() => { if (sel) { onApply(sel); onClose(); } }} disabled={!sel} aria-label="Aplicar"
+          style={{ width: 50, height: 50, borderRadius: 999, border: "none", background: PLATE_GRAD, color: PLATE_FG, opacity: sel ? 1 : 0.35, display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={22} strokeWidth={2.8} /></button>
+      </div>
+    </Sheet>
+  );
+};
+
 const ProgressSummaryPanel = ({ history }) => {
-  const [range, setRange] = useState("m");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const sessions = history.sessions || [];
+  // null = Todo. Si no, { from, to } en ms (elegido en el calendario).
+  const [rg, setRg] = useState(null);
+  const [selOpen, setSelOpen] = useState(false);
+  // Sesiones: las guardadas; si por algo no hay, se reconstruyen desde el
+  // historial por ejercicio (una por sessionId) para que el resumen nunca
+  // quede vacío teniendo registros.
+  const sessions = useMemo(() => {
+    const base = history.sessions || [];
+    if (base.length) return base.map((s) => ({ ...s, _t: msDe(s) }));
+    const m = new Map();
+    Object.values(history.byEx || {}).forEach((arr) => (arr || []).forEach((en) => {
+      const k = en.sessionId || en.date; if (!k) return;
+      const cur = m.get(k) || { id: k, date: en.date, volume: 0, setsDone: 0 };
+      (en.sets || []).forEach((st) => { if (st.done) { cur.setsDone += 1; cur.volume += (+st.weight || 0) * (+st.reps || 0); } });
+      m.set(k, cur);
+    }));
+    return [...m.values()].map((s) => ({ ...s, _t: msDe(s) })).sort((x, y) => (x._t || 0) - (y._t || 0));
+  }, [history.sessions, history.byEx]);
 
-  const rangeDef = SUMMARY_RANGES.find((r) => r.id === range) || SUMMARY_RANGES[1];
-  const toMs = range === "custom" && customTo ? new Date(customTo + "T23:59:59").getTime() : Date.now();
-  const fromMs = range === "custom"
-    ? (customFrom ? new Date(customFrom + "T00:00:00").getTime() : null)
-    : (rangeDef.days ? toMs - rangeDef.days * 86400000 : null);
+  const fromMs = rg ? rg.from : null;
+  const toMs = rg ? rg.to : Date.now();
+  const enRango = (t) => rg == null || (!isNaN(t) && t >= rg.from && t <= rg.to);
 
-  const enPeriodo = useMemo(() => sessions.filter((s) => {
-    const t = new Date(s.date).getTime();
-    return (fromMs == null || t >= fromMs) && t <= toMs;
-  }), [sessions, fromMs, toMs]);
+  const enPeriodo = useMemo(() => sessions.filter((s) => enRango(s._t)), [sessions, rg]);
+  const conFecha = useMemo(() => sessions.filter((s) => !isNaN(s._t)).map((s) => ({ ...s, date: new Date(s._t).toISOString() })), [sessions]);
 
   const volPeriodo = enPeriodo.reduce((a, s) => a + (+s.volume || 0), 0);
   const setsPeriodo = enPeriodo.reduce((a, s) => a + (+s.setsDone || 0), 0);
@@ -9466,15 +9593,15 @@ const ProgressSummaryPanel = ({ history }) => {
   // en un Personalizado sin fecha de inicio: ahí no hay con qué comparar).
   const volProgress = useMemo(() => {
     if (fromMs == null) return null;
-    const span = toMs - fromMs;
+    const span = toMs - fromMs + 1;
     const prevFrom = fromMs - span, prevTo = fromMs;
-    const antes = sessions.filter((s) => { const t = new Date(s.date).getTime(); return t >= prevFrom && t < prevTo; })
+    const antes = sessions.filter((s) => s._t >= prevFrom && s._t < prevTo)
       .reduce((a, s) => a + (+s.volume || 0), 0);
     if (!antes && !volPeriodo) return null;
     return progresoEntre(antes, volPeriodo);
   }, [sessions, fromMs, toMs, volPeriodo]);
 
-  const chartData = useMemo(() => agruparVolumenPorPeriodo(sessions, fromMs, toMs), [sessions, fromMs, toMs]);
+  const chartData = useMemo(() => agruparVolumenPorPeriodo(conFecha.filter((x) => rg == null || (x._t >= rg.from && x._t <= rg.to)), fromMs, toMs), [conFecha, rg]);
 
   // Cada ejercicio con al menos un registro en el período: primer vs.
   // último peso máximo DENTRO del rango, con el mismo veredicto de
@@ -9491,10 +9618,10 @@ const ProgressSummaryPanel = ({ history }) => {
         const best = done.length ? Math.max(...done.map((s) => +s.weight)) : null;
         return { date: en.date, best };
       }).filter((x) => x.best != null);
-      const enRango = conPeso.filter((x) => { const t = new Date(x.date).getTime(); return (fromMs == null || t >= fromMs) && t <= toMs; });
-      if (!enRango.length) return;
-      const prog = enRango.length >= 2 ? progresoEntre(enRango[0].best, enRango[enRango.length - 1].best) : null;
-      out.push({ exId, name, n: enRango.length, ultimo: enRango[enRango.length - 1].best, prog });
+      const enR = conPeso.filter((x) => enRango(msDe(x)));
+      if (!enR.length) return;
+      const prog = enR.length >= 2 ? progresoEntre(enR[0].best, enR[enR.length - 1].best) : null;
+      out.push({ exId, name, n: enR.length, ultimo: enR[enR.length - 1].best, prog });
     });
     // Primero lo accionable (subió o bajó), después lo que se mantuvo,
     // al final lo que solo tiene un registro (sin punto de comparación).
@@ -9505,11 +9632,8 @@ const ProgressSummaryPanel = ({ history }) => {
       if (a.prog && b.prog) return Math.abs(b.prog.pct) - Math.abs(a.prog.pct);
       return a.name.localeCompare(b.name, "es");
     });
-  }, [history.byEx, fromMs, toMs]);
+  }, [history.byEx, rg]);
 
-  const RANGO_CORTO = { w: "Semana", m: "Mes", "3m": "3 meses", y: "Año", all: "Todo" };
-  const pill = (on) => ({ flexShrink: 0, padding: "10px 14px", borderRadius: 999, fontSize: 15, fontWeight: 800,
-    background: on ? PLATE_GRAD : P.s2, color: on ? PLATE_FG : P.text });
   const delta = (p) => p && (
     <span style={{ color: p.color, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
       <p.Icon size={14} strokeWidth={2.8} />{Math.abs(p.pct).toFixed(1).replace(".", ",")}%
@@ -9517,22 +9641,15 @@ const ProgressSummaryPanel = ({ history }) => {
   );
   return (
     <div style={{ marginBottom: 16 }}>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, overflowX: "auto", margin: "0 -20px 14px", padding: "2px 20px", WebkitOverflowScrolling: "touch" }}>
-        {SUMMARY_RANGES.map((r) => (
-          <button key={r.id} onClick={() => setRange(r.id)} aria-pressed={range === r.id} style={pill(range === r.id)}>{RANGO_CORTO[r.id] || r.label}</button>
-        ))}
-        <button onClick={() => setRange("custom")} aria-pressed={range === "custom"} aria-label="Rango personalizado" title="Rango personalizado"
-          style={{ ...pill(range === "custom"), padding: 0, width: 46, height: 46, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Calendar size={19} />
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+        <button onClick={() => setSelOpen(true)} aria-label="Elegir período" title="Elegir período"
+          style={{ display: "inline-flex", alignItems: "center", gap: 10, height: 46, padding: "0 16px", borderRadius: 999, border: "none", background: rg ? PLATE_GRAD : P.s2, color: rg ? PLATE_FG : P.text, fontSize: 16, fontWeight: 700 }}>
+          <Calendar size={19} />{rotuloRango(rg)}
         </button>
+        {rg && <button onClick={() => setRg(null)} aria-label="Ver todo" title="Ver todo"
+          style={{ width: 46, height: 46, borderRadius: 999, border: "none", background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={18} /></button>}
       </div>
-      {range === "custom" && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-          <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Desde" style={{ flex: 1, minWidth: 0, padding: "12px 12px", fontSize: 15 }} />
-          <span style={{ color: P.faint, fontSize: 13 }}>→</span>
-          <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Hasta" style={{ flex: 1, minWidth: 0, padding: "12px 12px", fontSize: 15 }} />
-        </div>
-      )}
+      <SelectorRango open={selOpen} onClose={() => setSelOpen(false)} value={rg} onApply={setRg} />
 
       {enPeriodo.length === 0 ? (
         <Empty icon={BarChart3} title="Sin sesiones" body="" />
