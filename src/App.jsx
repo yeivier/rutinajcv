@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v481";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v482";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -5974,7 +5974,7 @@ const GlobalStyle = () => {
     @keyframes fjSpin { to { transform: rotate(360deg); } }
     .fj-spin { animation: fjSpin .85s linear infinite; }
     .fj { min-height: 100vh; min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
-      font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; font-variant-numeric: tabular-nums;
       color: ${P.text}; font-variant-numeric: tabular-nums;
       line-height: 1.42; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
     /* Los títulos ya no cambian de familia — solo de tamaño, peso y
@@ -6009,7 +6009,7 @@ const GlobalStyle = () => {
        tener que meter otro color. */
     /* Rótulos de sección: ya no gritan en mayúsculas espaciadas — texto normal,
        chico y apagado. Menos ruido, misma jerarquía. */
-    .fj .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: ${P.faint}; }
+    .fj .mono { font-family: inherit; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: ${P.faint}; }
     .fj input, .fj textarea, .fj select {
       background: ${P.s3}; border: 1.5px solid transparent; color: ${P.text};
       border-radius: 12px; font-family: inherit; font-size: 16px; outline: none;
@@ -12995,7 +12995,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           }
         }
         const llave = restKey(r.ei, r.si);
-        const mono = { fontFamily: "'Geist Mono', ui-monospace, Menlo, monospace" };
+        const mono = { fontFamily: "inherit" };
         const miniBtn = { height: 44, flex: 1, borderRadius: 14, border: "none", background: SES.bg, color: SES.ink, fontSize: 24, lineHeight: 1 };
         const caja = (lab, texto, porDefecto, bajar, subir, onCommit) => (
           <div style={{ flex: 1, minWidth: 0, background: SES.campo, borderRadius: 20, padding: "12px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
@@ -14345,7 +14345,7 @@ const MONO = {
   get inkQuaternary() { return P.textQuaternary; },
   get chevron() { return P.chevron; },
   get dotInactive() { return P.dotInactive; },
-  mono: "ui-monospace,SFMono-Regular,'SF Mono',Menlo,monospace",
+  mono: "-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif",
   // Tipografía de sistema de Apple (San Francisco), tal cual la declara el
   // archivo de diseño en su <style> raíz. Ya no hace falta forzarla acá: el
   // <style> global de la app la fija para TODO (`.fj` y `.fj h1/h2/.disp`),
@@ -18379,7 +18379,7 @@ const CruceDiario = ({ history }) => {
           <div key={f.pregunta} style={{ background: P.s1, padding: `12px ${SP.lg}px` }}>
             <div style={{ display: "flex", alignItems: "center", gap: SP.sm }}>
               <span style={{ ...TYPE.body, color: P.text, flex: 1, minWidth: 0 }}>{f.pregunta}</span>
-              <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13,
+              <span style={{ fontFamily: "inherit", fontSize: 13,
                 fontWeight: 700, flexShrink: 0, color: f.dif < 0 ? P.red : P.ember2 }}>
                 {f.dif > 0 ? "+" : "−"}{fmtUnit(Math.abs(f.dif))} pts
               </span>
@@ -23208,7 +23208,7 @@ const ProgresionEstado = ({ roster, toast, onManage }) => {
                   <div style={{ ...TYPE.footnote, color: P.faint, marginTop: 1 }}>{m.label} · {r.prog.nota}</div>
                 </div>
                 {r.prog.pctVol != null && (
-                  <span style={{ fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
+                  <span style={{ fontFamily: "inherit",
                     fontSize: 12.5, fontWeight: 700, color: col, flexShrink: 0 }}>
                     {r.prog.pctVol >= 0 ? "+" : "−"}{Math.abs(Math.round(r.prog.pctVol))}%
                   </span>
@@ -26914,7 +26914,7 @@ const mdInline = (t) => {
     if (m.index > last) out.push(t.slice(last, m.index));
     const tok = m[0];
     if (tok.startsWith("**")) out.push(<strong key={i++} style={{ fontWeight: 700 }}>{tok.slice(2, -2)}</strong>);
-    else if (tok[0] === "`") out.push(<code key={i++} style={{ background: P.s3, borderRadius: 6, padding: "1px 6px", fontSize: "0.92em", fontFamily: "ui-monospace, Menlo, monospace" }}>{tok.slice(1, -1)}</code>);
+    else if (tok[0] === "`") out.push(<code key={i++} style={{ background: P.s3, borderRadius: 6, padding: "1px 6px", fontSize: "0.92em", fontFamily: "inherit" }}>{tok.slice(1, -1)}</code>);
     else out.push(<em key={i++}>{tok.slice(1, -1)}</em>);
     last = m.index + tok.length;
   }
@@ -26932,7 +26932,7 @@ const ChatMarkdown = ({ text }) => {
       const buf = []; i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
       i++;
-      blocks.push(<pre key={k++} style={{ margin: "8px 0", padding: "10px 12px", background: P.s3, borderRadius: 14, overflowX: "auto", fontSize: 13, lineHeight: 1.45, fontFamily: "ui-monospace, Menlo, monospace" }}>{buf.join("\n")}</pre>);
+      blocks.push(<pre key={k++} style={{ margin: "8px 0", padding: "10px 12px", background: P.s3, borderRadius: 14, overflowX: "auto", fontSize: 13, lineHeight: 1.45, fontFamily: "inherit" }}>{buf.join("\n")}</pre>);
       continue;
     }
     const h = ln.match(/^(#{1,4})\s+(.*)/);
@@ -31251,7 +31251,7 @@ const AtajosTab = ({ toast }) => {
                 <div style={{ marginBottom: 9 }}>
                   {a.params.map((p) => (
                     <div key={p.k} style={{ display: "flex", gap: 8, padding: "3px 0", ...TYPE.caption, color: P.faint }}>
-                      <span style={{ fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
+                      <span style={{ fontFamily: "inherit",
                         fontWeight: 700, color: P.dim, minWidth: 62 }}>{p.k}</span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         {p.label} · {p.tipo}{p.req ? " · obligatorio" : ""}{p.nota ? ` — ${p.nota}` : ""}
@@ -31260,7 +31260,7 @@ const AtajosTab = ({ toast }) => {
                   ))}
                 </div>
               )}
-              <div style={{ fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
+              <div style={{ fontFamily: "inherit",
                 fontSize: 11.5, color: P.dim, background: P.s3, borderRadius: 8,
                 padding: "9px 10px", marginBottom: 8, wordBreak: "break-all", lineHeight: 1.5,
                 userSelect: "all", WebkitUserSelect: "all" }}>{url}</div>
@@ -31341,7 +31341,7 @@ const ColorSlider = ({ label, value, max, onChange, pista, sufijo }) => (
   <div style={{ marginBottom: SP.md }}>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 2 }}>
       <span style={{ ...TYPE.footnote, color: P.faint }}>{label}</span>
-      <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 12.5, color: P.dim }}>
+      <span style={{ fontFamily: "inherit", fontSize: 12.5, color: P.dim }}>
         {Math.round(value)}{sufijo || ""}
       </span>
     </div>
@@ -31487,7 +31487,7 @@ const ColorPickerSheet = ({ open, onClose, value, onChange, title }) => {
             }}
             style={{ width: "100%", boxSizing: "border-box", padding: "9px 11px", borderRadius: R_ROW,
               background: P.s3, border: `1px solid ${esHex(hexTexto.startsWith("#") ? hexTexto : "#" + hexTexto) ? P.frame : P.red}`,
-              color: P.text, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15 }} />
+              color: P.text, fontFamily: "inherit", fontSize: 15 }} />
         </div>
       </div>
 
@@ -35801,7 +35801,7 @@ const RecoverStudentsSheet = ({ open, onClose, roster, onRestore }) => {
         const enEdicion = restoringId === o.id;
         return (
           <Card key={o.id} style={{ padding: 14, marginBottom: 10 }}>
-            <div style={{ fontSize: 12, color: P.faint2, marginBottom: 6, fontFamily: "monospace" }}>id: {o.id}</div>
+            <div style={{ fontSize: 12, color: P.faint2, marginBottom: 6, fontFamily: "inherit" }}>id: {o.id}</div>
             <div style={{ fontSize: 14.5, color: P.text, marginBottom: 4 }}>
               {days} día{days !== 1 ? "s" : ""} en su rutina{muscles.length ? ` · ${muscles.join(", ")}` : ""}
             </div>
@@ -37949,7 +37949,7 @@ class ErrorBoundary extends React.Component {
     if (!this.state.err) return this.props.children;
     return (
       <div style={{ minHeight: "100dvh", background: P.bgGrad, color: P.text, padding: "40px 20px",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif" }}>
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif" }}>
         <div style={{ maxWidth: 460, margin: "0 auto", background: P.s2, border: `1px solid ${P.frame}`, borderRadius: 16, padding: "22px 20px" }}>
           <div className="disp" style={{ fontSize: 21, fontWeight: 700, marginBottom: 8 }}>Algo se rompió en pantalla</div>
           <div style={{ fontSize: 15.5, color: P.dim, lineHeight: 1.55, marginBottom: 16 }}>
@@ -38197,7 +38197,7 @@ const WhoopCallbackScreen = () => {
   return (
     <div style={{ minHeight: "100dvh", background: P.bgGrad, color: P.text, padding: "40px 20px",
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif" }}>
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif" }}>
       <div style={{ maxWidth: 460, width: "100%", background: P.s2, border: `1px solid ${P.frame}`, borderRadius: 16, padding: "26px 22px" }}>
         <div style={{ width: 46, height: 46, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center",
           marginBottom: 16, background: oauthError ? P.s3 : PLATE_GRAD, color: oauthError ? P.dim : PLATE_FG }}>
