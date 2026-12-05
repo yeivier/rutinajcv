@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v479";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v480";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -31149,40 +31149,33 @@ const AtajosTab = ({ toast }) => {
   };
   const copiar = async (txt) => {
     try { await navigator.clipboard.writeText(txt); toast && toast("✓ Copiado"); }
-    catch { toast && toast("No se pudo copiar — mantené pulsado el texto"); }
+    catch { toast && toast("No se pudo copiar — mantén pulsado el texto"); }
   };
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Atajos de iPhone"
-        sub="Registrá una serie sin abrir la app: tocás un ícono y anotás." />
+        sub="Anota una serie desde un ícono de tu pantalla de inicio." />
 
-      {/* Lo primero, la verdad sobre el alcance. */}
-      <Card style={{ padding: "14px 15px", marginBottom: SP.stack }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 7 }}>
-          <Info size={16} color={P.faint} style={{ flexShrink: 0 }} />
-          <div style={{ ...TYPE.subhead, color: P.text }}>Cómo funciona, sin vueltas</div>
+      {/* El paso a paso, con los nombres que muestra la app Atajos (guía oficial de Apple, es). */}
+      <Card style={{ padding: "16px 16px", marginBottom: SP.section }}>
+        <div style={{ ...TYPE.subhead, color: P.text, marginBottom: 12 }}>Crear el atajo (una sola vez)</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {[
+            <>Abre la app <b>Atajos</b>. Toca el botón <b>+</b> (Agregar) y elige <b>Nuevo atajo</b>.</>,
+            <>Toca <b>Agregar acción</b>, busca <b>Solicitar entrada</b> y tócala. En «Tipo de entrada» deja <b>Número</b> y en la pregunta escribe «¿Cuántas repeticiones?».</>,
+            <>Toca <b>+</b> bajo esa acción, busca <b>Abrir URL</b> y tócala.</>,
+            <>Copia abajo la URL de la acción que quieras y pégala en el campo de Abrir URL.</>,
+            <>Toca justo después del <b>=</b> de <b>reps=</b>. En la barra sobre el teclado toca la variable de <b>Solicitar entrada</b> para insertarla.</>,
+            <>Toca <b>Listo</b>. Para tenerlo en la pantalla de inicio: en la lista de atajos toca los <b>tres puntos</b> del atajo, luego el ícono de <b>información</b> (ⓘ) y <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</>,
+          ].map((t, i) => (
+            <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+              <span className="num" style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+              <div style={{ ...TYPE.footnote, color: P.dim, lineHeight: 1.5, paddingTop: 3, minWidth: 0 }}>{t}</div>
+            </div>
+          ))}
         </div>
-        <div style={{ ...TYPE.footnote, color: P.faint, lineHeight: 1.55 }}>
-          FORJA es una web app. Las apps nativas pueden meter sus acciones
-          <b> dentro</b> de la app Atajos; una web no. Lo que sí se puede —y es
-          el mismo gesto— es armar el atajo una vez con «Pedir entrada» y
-          «Abrir URL»: al tocarlo sale el teclado numérico de iOS, escribís el
-          número y queda registrado en tu sesión.
-        </div>
-      </Card>
-
-      {/* El paso a paso, una sola vez. */}
-      <Card style={{ padding: "14px 15px", marginBottom: SP.section }}>
-        <div style={{ ...TYPE.subhead, color: P.text, marginBottom: 8 }}>Armarlo una vez (2 minutos)</div>
-        <div style={{ ...TYPE.footnote, color: P.faint, lineHeight: 1.6 }}>
-          1. Abrí la app <b>Atajos</b> → <b>+</b> (atajo nuevo).<br />
-          2. Agregá la acción <b>«Pedir entrada»</b> → tipo <b>Número</b> → pregunta:
-          «¿Cuántas repeticiones?».<br />
-          3. Agregá <b>«Abrir URL»</b> y pegá la URL de abajo.<br />
-          4. En la URL, donde dice <b>reps=</b>, poné el cursor justo después del
-          «=» e insertá la variable <b>Entrada proporcionada</b>.<br />
-          5. Ponele nombre, y con <b>«Agregar a pantalla de inicio»</b> te queda
-          el ícono a mano.
+        <div style={{ ...TYPE.caption, color: P.faint, lineHeight: 1.5, marginTop: 14 }}>
+          Al tocar el ícono se abre el teclado numérico, escribes el número y FORJA lo anota en tu sesión en curso.
         </div>
       </Card>
 
