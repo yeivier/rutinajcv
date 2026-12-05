@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v476";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v477";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6534,7 +6534,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const [txt, setTxt] = useState(valor);
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
-  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? 24 : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap",
+  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 15 : String(txt).length === 5 ? 18 : String(txt).length === 4 ? 21 : 24) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
     color: txt ? SES.ink : SES.faint, background: fondo || (grande ? sesCellFill() : SES.campo), border: grande ? "none" : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
@@ -11549,6 +11549,9 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const [exCmtFor, setExCmtFor] = useState(null);
   // Bloque cuyo menú «···» (acciones secundarias del ejercicio) está abierto.
   const [masBi, setMasBi] = useState(null);
+  // Ejercicios abiertos/plegados a mano ({ [bloque]: true|false }). Sin tocar nada,
+  // solo el ejercicio en curso está abierto; el resto es una fila corta.
+  const [ovr, setOvr] = useState({});
   const [calcOpen, setCalcOpen] = useState(false);
   // Conversor kg↔lb, disponible en CADA ejercicio (no solo el toggle global
   // de unidad de la sesión). Bidireccional: escribir en un lado calcula el otro.
@@ -11661,6 +11664,17 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     blocks.forEach((b, bi) => { if (!b.group && esCardio(exs[b.ei])) return; b.rows.forEach((_, ri) => out.push({ bi, ri })); });
     return out;
   }, [blocks]);
+  // Ejercicio en curso: el primero con alguna serie sin marcar.
+  const activoBi = blocks.findIndex((b) => b.rows.some((r) => { const st = exs[r.ei] && exs[r.ei].sets[r.si]; return st && !st.done; }));
+  // Al terminar un ejercicio, la pantalla baja sola al siguiente.
+  const activoAntes = useRef(activoBi);
+  useEffect(() => {
+    if (activoAntes.current !== activoBi && activoBi > 0) {
+      const el = document.getElementById(`fm-b-${activoBi}`);
+      if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    }
+    activoAntes.current = activoBi;
+  }, [activoBi]);
   // Al entrar a Focus Mode, empezar en la primera serie pendiente.
   useEffect(() => {
     if (!focusUno || !flatSets.length) return;
@@ -12145,6 +12159,28 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       );
     }
 
+    // Plegado: solo el ejercicio en curso va abierto; el resto es una fila corta
+    // (nombre y avance) que se abre al tocarla.
+    const plegable = soloRow == null;
+    const sinNombre = !block.group && exs[block.ei].name === "";
+    const abiertoB = !plegable || sinNombre || (ovr[bi] !== undefined ? ovr[bi] : bi === activoBi);
+    if (!abiertoB) {
+      const hechas = block.rows.filter((r) => exs[r.ei].sets[r.si].done).length;
+      const completo = hechas === block.rows.length && hechas > 0;
+      return (
+        <button onClick={() => setOvr((o) => ({ ...o, [bi]: true }))} aria-expanded={false}
+          aria-label={`Abrir ${titulo}: ${hechas} de ${block.rows.length} series hechas`}
+          style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 58, padding: "0 16px", borderRadius: 20, background: sesCardFill(), color: SES.ink }}>
+          <span style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+            background: completo ? SES.ink : "transparent", border: completo ? "none" : `1.5px solid ${SES.line}`, color: SES.card }}>
+            {completo && <Check size={14} strokeWidth={3} />}
+          </span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: completo ? SES.dim : SES.ink, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+          <span style={{ fontSize: 14, fontWeight: 500, color: SES.faint, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{hechas}/{block.rows.length}</span>
+          <ChevronDown size={18} color={SES.faint} style={{ flexShrink: 0 }} />
+        </button>
+      );
+    }
     return (
       <div style={{ background: sesCardFill(), border: "none", borderRadius: 24, padding: "18px 14px 6px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
@@ -12176,6 +12212,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </div>
             )}
           </div>
+          {plegable && !sinNombre && (
+            <button onClick={() => setOvr((o) => ({ ...o, [bi]: false }))} aria-expanded aria-label={`Plegar ${titulo}`} title="Plegar"
+              style={{ width: 36, height: 36, margin: "-6px -6px 0 0", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}>
+              <ChevronUp size={20} />
+            </button>
+          )}
         </div>
         {accionesDe(block, bi)}
         {comentarioEx(block, bi)}
@@ -12586,14 +12628,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           style={{ width: 36, height: 44, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
           <SlidersHorizontal size={22} strokeWidth={1.8} />
         </button>
-        {flatSets.length > 1 && (
-          <button onClick={() => setFocusUno(!focusUno)} aria-pressed={focusUno}
-            aria-label={focusUno ? "Ver todo en tabla" : "Modo Focus: una serie a la vez"} title={focusUno ? "Ver todo en tabla" : "Modo Focus"}
-            style={{ width: 36, height: 44, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              color: SES.ink, background: focusUno ? SES.campo : "transparent" }}>
-            {focusUno ? <List size={22} strokeWidth={1.8} /> : <Crosshair size={22} strokeWidth={1.8} />}
-          </button>
-        )}
         <button onClick={() => setSalida(true)} aria-label="Finalizar la sesión"
           style={{ height: 40, padding: "0 16px", borderRadius: 20, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 16, fontWeight: 500 }}>
           Finalizar
