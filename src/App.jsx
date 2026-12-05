@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v480";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v481";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -7084,6 +7084,38 @@ const Ring = ({ pct, size = 104, stroke = 14, label }) => {
 // tan llena al entrar. `summary` es lo que se ve a la derecha del título
 // SIEMPRE (abierta o cerrada) — un conteo corto, no una repetición del
 // contenido.
+// Secciones y listas plegables (v481): nada largo se muestra desplegado de
+// entrada. La sección muestra solo su título (y un resumen); al tocarla se abre.
+// Las listas muestran los primeros `n` y el resto queda tras «Ver más».
+const SeccionPlegable = ({ titulo, resumen, children, abierta = false, plano = false }) => {
+  const [ab, setAb] = useState(abierta);
+  const cab = (
+    <button onClick={() => setAb((o) => !o)} aria-expanded={ab}
+      style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, textAlign: "left", padding: plano ? "10px 0 4px" : 0, color: P.text }}>
+      <span style={{ flex: 1, minWidth: 0, fontSize: plano ? 13 : 14.5, fontWeight: 650, color: plano ? P.dim : P.text }}>{titulo}</span>
+      {resumen != null && resumen !== "" && <span className="num" style={{ fontSize: 13, fontWeight: 700, color: P.faint, flexShrink: 0 }}>{resumen}</span>}
+      <ChevronDown size={17} color={P.faint} style={{ flexShrink: 0, transform: ab ? "rotate(180deg)" : "none", transition: "transform .2s cubic-bezier(.32,.72,0,1)" }} />
+    </button>
+  );
+  const cuerpo = ab ? <div style={{ marginTop: 10 }}>{children}</div> : null;
+  return plano ? <div>{cab}{cuerpo}</div> : <Card style={{ padding: "14px 16px" }}>{cab}{cuerpo}</Card>;
+};
+const ListaPlegable = ({ items, n = 5, render }) => {
+  const [ab, setAb] = useState(false);
+  const vis = ab ? items : items.slice(0, n);
+  return (
+    <>
+      {vis.map((x, i) => render(x, i))}
+      {items.length > n && (
+        <button onClick={() => setAb((o) => !o)} aria-expanded={ab}
+          style={{ width: "100%", height: 44, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 14, fontWeight: 650, color: P.dim }}>
+          {ab ? "Ver menos" : `Ver ${items.length - n} más`}
+          <ChevronDown size={16} style={{ transform: ab ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+        </button>
+      )}
+    </>
+  );
+};
 const Collapsible = ({ title, summary, defaultOpen, children, mono }) => {
   const [open, setOpen] = useState(!!defaultOpen);
   const labelColor = mono ? MONO.inkFaint : P.faint;
@@ -9673,10 +9705,12 @@ const ProgressSummaryPanel = ({ history }) => {
 
           {/* Ejercicios: una fila cada uno, nombre completo a la izquierda y
               a la derecha el último peso con su variación. */}
-          <div style={{ marginTop: 18, background: P.s1, borderRadius: 14, padding: "0 16px" }}>
+          <div style={{ marginTop: 18 }}>
+          <SeccionPlegable titulo="Ejercicios" resumen={porEjercicio.length}>
+          <div style={{ background: P.s1, borderRadius: 14, padding: "0 16px" }}>
             {porEjercicio.length === 0 ? (
               <div style={{ fontSize: 14, color: P.faint, padding: "14px 0" }}>Sin ejercicios con peso registrado.</div>
-            ) : porEjercicio.map((x, i) => (
+            ) : <ListaPlegable items={porEjercicio} n={5} render={(x, i) => (
               <div key={x.exId} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderTop: i ? `0.5px solid ${P.separatorStrong || P.fillTertiary}` : "none" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.25, overflowWrap: "anywhere" }}>{x.name}</div>
@@ -9687,7 +9721,9 @@ const ProgressSummaryPanel = ({ history }) => {
                   <div style={{ fontSize: 14, marginTop: 1 }}>{x.prog ? delta(x.prog) : <span style={{ color: P.faint2 }}>—</span>}</div>
                 </div>
               </div>
-            ))}
+            )} />}
+          </div>
+          </SeccionPlegable>
           </div>
         </>
       )}
@@ -15507,6 +15543,7 @@ const GimnasiosCerca = () => {
   const [q, setQ] = useState("");
   const [lugares, setLugares] = useState(null);
   const [selId, setSelId] = useState(null);
+  const [listaAb, setListaAb] = useState(false);
   const [radio, setRadioSt] = useState(leerRadio);
   const [full, setFull] = useState(false);
   const [viejo, setViejo] = useState(false);
@@ -15599,9 +15636,11 @@ const GimnasiosCerca = () => {
         </button>
       </div>
 
-      <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, padding: "0 4px" }}>
-        {busy ? "Buscando gimnasios…" : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} a ${radio} km o menos de ${centro.nombre}${viejo ? " · sin conexión, mostrando lo guardado" : ""}`}
-      </div>
+      <button onClick={() => setListaAb((o) => !o)} aria-expanded={listaAb} disabled={busy}
+        style={{ display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "4px 4px", fontSize: 13.5, fontWeight: 650, color: P.dim }}>
+        <span style={{ flex: 1 }}>{busy ? "Buscando gimnasios…" : `${lista.length} gimnasio${lista.length === 1 ? "" : "s"} a ${radio} km o menos${viejo ? " · sin conexión, mostrando lo guardado" : ""}`}</span>
+        {!busy && <ChevronDown size={17} style={{ transform: listaAb ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
+      </button>
       {err && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, color: P.dim }}>
           <span style={{ flex: 1 }}>{err}</span>
@@ -15650,7 +15689,7 @@ const GimnasiosCerca = () => {
         </SheetPortal>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {lista.map((g) => {
+        {(() => { const tarjeta = (g) => {
           const sel = g.id === selId;
           return (
             <Card key={g.id} onClick={() => setSelId(sel ? null : g.id)} role="button" aria-pressed={sel}
@@ -15675,7 +15714,8 @@ const GimnasiosCerca = () => {
               )}
             </Card>
           );
-        })}
+        };
+        return listaAb ? <ListaPlegable items={lista} n={5} render={(g) => tarjeta(g)} /> : (selId ? tarjeta(lista.find((g) => g.id === selId) || lista[0]) : null); })()}
       </div>
       <div style={{ fontSize: 11.5, color: P.faint2, textAlign: "center" }}>Mapa y gimnasios © OpenStreetMap · Clima: Open-Meteo</div>
     </div>
@@ -15719,6 +15759,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
       <div style={{ fontSize: 12, color: P.faint, marginTop: 4 }}>{l}</div>
     </div>
   );
+  const plegable = (titulo, children, resumen) => <SeccionPlegable titulo={titulo} resumen={resumen}>{children}</SeccionPlegable>;
   const bloque = (titulo, children) => (
     <Card style={{ padding: "14px 16px" }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: P.faint, marginBottom: 10 }}>{titulo}</div>
@@ -15758,6 +15799,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
                     <Award size={15} style={{ flexShrink: 0, marginTop: 2 }} /><span>{x.prs.join(" · ")}</span>
                   </div>
                 )}
+                <SeccionPlegable plano titulo="Ejercicios" resumen={ejs.length}>
                 {ejs.map((en, i) => (
                   <div key={i} style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }}>
                     <div style={{ fontSize: 15, fontWeight: 650, overflowWrap: "anywhere" }}>{en.exName}</div>
@@ -15771,13 +15813,13 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
                     {en.comment ? <div style={{ fontSize: 12.5, color: P.faint, marginTop: 3 }}>{en.comment}</div> : null}
                   </div>
                 ))}
+                </SeccionPlegable>
               </Card>
             );
           })}
 
-          {ses.length === 0 && prog && bloque(estado === "falta" ? "Estaba programado" : "Toca", (
+          {ses.length === 0 && prog && plegable(`${estado === "falta" ? "Estaba programado" : "Toca"} · ${prog.name}`, (
             <>
-              <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", marginBottom: 6 }}>{prog.name}</div>
               <div style={{ fontSize: 13, color: P.faint, marginBottom: 8 }}>
                 {prog.exs.length} ejercicios · {prog.exs.reduce((a, e) => a + e.sets.length, 0)} series
               </div>
@@ -15788,7 +15830,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
                 </div>
               ))}
             </>
-          ))}
+          ), `${prog.exs.length} ej.`)}
           {ses.length === 0 && !prog && bloque("Entreno", <div style={{ fontSize: 15, color: P.dim }}>Día de descanso, sin rutina programada.</div>)}
 
           {(bw || sl || st) && bloque("Cuerpo", (
@@ -15799,7 +15841,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
             </div>
           ))}
 
-          {comidas.length > 0 && bloque(`Comidas · ${comidas.filter((m) => mc[m.id]).length}/${comidas.length}`, (
+          {comidas.length > 0 && plegable("Comidas", (
             comidas.map((m) => (
               <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: mc[m.id] ? P.text : P.faint }}>
                 <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mc[m.id] ? COL_M.comidas : "transparent", border: mc[m.id] ? "none" : `1.5px solid ${P.chevron}` }}>
@@ -15809,9 +15851,9 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
                 {+m.kcal > 0 && <span className="num" style={{ fontWeight: 700 }}>{Math.round(+m.kcal).toLocaleString("es-CL")} kcal</span>}
               </div>
             ))
-          ))}
+          ), `${comidas.filter((m) => mc[m.id]).length}/${comidas.length}`)}
 
-          {supps.length > 0 && bloque(`Suplementos · ${supps.filter((sp) => sc[sp.id]).length}/${supps.length}`, (
+          {supps.length > 0 && plegable("Suplementos", (
             supps.map((sp) => (
               <div key={sp.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: sc[sp.id] ? P.text : P.faint }}>
                 <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sc[sp.id] ? COL_M.comidas : "transparent", border: sc[sp.id] ? "none" : `1.5px solid ${P.chevron}` }}>
@@ -15821,14 +15863,14 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
                 {sp.dose && <span style={{ fontSize: 13 }}>{sp.dose}</span>}
               </div>
             ))
-          ))}
+          ), `${supps.filter((sp) => sc[sp.id]).length}/${supps.length}`)}
 
-          {eventos.length > 0 && bloque("Eventos", eventos.map((e) => (
+          {eventos.length > 0 && plegable("Eventos", eventos.map((e) => (
             <div key={e.id} style={{ padding: "6px 0", fontSize: 15 }}>
               <b style={{ fontWeight: 650 }}>{e.title}</b>{e.time ? ` · ${e.time}` : ""}
               {e.note ? <div style={{ fontSize: 13, color: P.faint }}>{e.note}</div> : null}
             </div>
-          )))}
+          )), eventos.length)}
         </div>
       )}
     </Sheet>
@@ -19413,6 +19455,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   const pctKcal = hasMealKcal && kcalGoal > 0 ? Math.max(0, Math.min(100, (kcalEaten / kcalGoal) * 100)) : 0;
   const nextMealId = (n.meals.find((m) => !mealChecks[m.id]) || {}).id;
   const [notasAbiertas, setNotasAbiertas] = useState({});
+  const [comidasAb, setComidasAb] = useState({});   // comidas con el detalle desplegado (cerradas por defecto)
   // Cumplimiento de los últimos 7 días: % de comidas marcadas por día.
   const semana = [6, 5, 4, 3, 2, 1, 0].map((i) => {
     const d = new Date(Date.now() - i * 864e5), key = d.toISOString().slice(0, 10);
@@ -19558,10 +19601,12 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
             const siguiente = m.id === nextMealId;
             const share = kcalPlanned > 0 ? Math.round((mealKcal(m) / kcalPlanned) * 100) : 0;
             const verNota = !!notasAbiertas[m.id];
+            const hasDetail = items.length > 0 || !!note || !!opts;
             return (
               <Card key={m.id} data-meal={m.id} style={{ padding: "16px 18px", boxShadow: siguiente && !done ? `inset 0 0 0 1.5px ${P.text}` : "none", opacity: done ? .62 : 1, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <button onClick={() => toggleMeal(m.id)} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
-                  style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14 }}>
+                  style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 14 }}>
                   <span style={{ width: 32, height: 32, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                     background: done ? PLATE_GRAD : "transparent", border: done ? "none" : `2px solid ${P.chevron}`, transition: `background ${DUR_MICRO}ms ${EASE_STD}` }}>
                     {done && <Check size={18} color={PLATE_FG} strokeWidth={3} />}
@@ -19579,6 +19624,14 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                     </span>
                   )}
                 </button>
+                {hasDetail && (
+                  <button onClick={() => setComidasAb((o) => ({ ...o, [m.id]: !o[m.id] }))} aria-expanded={!!comidasAb[m.id]} aria-label={`${comidasAb[m.id] ? "Ocultar" : "Ver"} el detalle de ${m.name}`}
+                    style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: P.faint }}>
+                    <ChevronDown size={20} style={{ transform: comidasAb[m.id] ? "rotate(180deg)" : "none", transition: "transform .2s cubic-bezier(.32,.72,0,1)" }} />
+                  </button>
+                )}
+                </div>
+                {comidasAb[m.id] && <>
                 {items.length > 0 && (
                   <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
                     {items.map((it, ii) => (
@@ -19620,6 +19673,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                     </>
                   )
                 ) : null}
+                </>}
               </Card>
             );
           })}
