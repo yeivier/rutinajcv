@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v478";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v479";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -15221,10 +15221,11 @@ function useClima(pos) {
     const traer = () => {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`
         + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day`
-        + `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto&forecast_days=1`;
+        + `&hourly=temperature_2m,precipitation_probability,weather_code,is_day`
+        + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=auto&forecast_days=7`;
       fetchWithTimeout(u, {}, 12000).then((r) => r.json()).then((j) => {
         if (!vivo || !j || !j.current) return;
-        setD({ c: j.current, dd: j.daily || {}, t: Date.now() }); setErr("");
+        setD({ c: j.current, dd: j.daily || {}, h: j.hourly || null, t: Date.now() }); setErr("");
       }).catch(() => { if (vivo) setErr("Sin conexión para el clima."); });
     };
     traer();
@@ -15279,19 +15280,78 @@ const ClimaDetalle = ({ d, estilo }) => {
     </div>
   );
 };
-// Ficha de Hoy: clima ahora mismo; sin ubicación guardada ofrece activarla.
+// Pronóstico: por hora (hoy desde ahora / mañana completo) y semana.
+const DIAS_C = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const ClimaPronostico = ({ d, vista }) => {
+  const h = d.h, dd = d.dd || {};
+  if (vista === "semana") {
+    if (!dd.time) return null;
+    return (
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {dd.time.map((t, i) => {
+          const cl = climaDe(dd.weather_code ? dd.weather_code[i] : 0, true);
+          const fecha = new Date(t + "T12:00:00");
+          return (
+            <div key={t} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: i ? `0.5px solid ${P.line}` : "none" }}>
+              <div style={{ width: 54, fontSize: 15, fontWeight: 700, textTransform: "capitalize" }}>{i === 0 ? "hoy" : DIAS_C[fecha.getDay()] + " " + fecha.getDate()}</div>
+              <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
+              <div className="num" style={{ width: 44, fontSize: 13, color: "#3B82F6", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
+              <span style={{ flex: 1 }} />
+              <div className="num" style={{ fontSize: 15, color: P.faint, fontWeight: 600 }}>{Math.round(dd.temperature_2m_min[i])}°</div>
+              <div className="num" style={{ width: 38, textAlign: "right", fontSize: 15, fontWeight: 800 }}>{Math.round(dd.temperature_2m_max[i])}°</div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (!h || !h.time) return null;
+  const ahora = (d.c.time || "").slice(0, 13);
+  let i0 = vista === "hoy" ? Math.max(0, h.time.findIndex((t) => t.slice(0, 13) === ahora)) : 0;
+  if (vista === "manana") { const m = dd.time && dd.time[1]; i0 = m ? Math.max(0, h.time.findIndex((t) => t.slice(0, 10) === m)) : 24; }
+  const fin = vista === "hoy" ? i0 + 24 : i0 + 24;
+  const idx = []; for (let i = i0; i < Math.min(fin, h.time.length); i++) idx.push(i);
+  return (
+    <div style={{ display: "flex", gap: 2, overflowX: "auto", margin: "0 -16px", padding: "0 16px", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+      {idx.map((i, k) => {
+        const cl = climaDe(h.weather_code[i], h.is_day[i] === 1);
+        const hora = +h.time[i].slice(11, 13);
+        const pp = h.precipitation_probability ? h.precipitation_probability[i] : 0;
+        return (
+          <div key={h.time[i]} style={{ flex: "0 0 auto", width: 52, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+            <div className="num" style={{ fontSize: 12.5, color: P.faint, fontWeight: 600 }}>{vista === "hoy" && k === 0 ? "ahora" : String(hora).padStart(2, "0")}</div>
+            <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
+            <div className="num" style={{ fontSize: 15, fontWeight: 800 }}>{Math.round(h.temperature_2m[i])}°</div>
+            <div className="num" style={{ fontSize: 11.5, color: "#3B82F6", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+// Ficha de Hoy: clima ahora mismo + pronóstico (hoy por hora, mañana, semana);
+// sin ubicación guardada ofrece activarla.
 const ClimaCard = ({ onAbrir }) => {
   const { pos, activar, msg, cargando } = usePosicion();
   const { d, err } = useClima(pos);
+  const [vista, setVista] = useState("hoy");
+  const vistas = [["hoy", "Hoy"], ["manana", "Mañana"], ["semana", "Semana"]];
   return (
     <Card style={{ padding: "14px 16px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 500, color: P.faint, marginBottom: 10 }}>
-        <MapPin size={14} /> Clima ahora
+        <MapPin size={14} /> Clima
         <span style={{ flex: 1 }} />
-        {d && <span>actualizado {new Date(d.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</span>}
+        {d && <span>{new Date(d.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</span>}
       </div>
       {d ? (
-        <button onClick={onAbrir} aria-label="Ver mapa de gimnasios cerca" style={{ width: "100%", textAlign: "left", color: P.text }}><ClimaDetalle d={d} /></button>
+        <>
+          <button onClick={onAbrir} aria-label="Ver mapa de gimnasios cerca" style={{ width: "100%", textAlign: "left", color: P.text }}><ClimaDetalle d={d} /></button>
+          <div style={{ display: "flex", gap: 6, margin: "14px 0 12px" }}>
+            {vistas.map(([id, l]) => <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id}
+              style={{ flex: 1, height: 34, borderRadius: 17, fontSize: 13.5, fontWeight: 700, background: vista === id ? PLATE_GRAD : P.s2, color: vista === id ? PLATE_FG : P.text }}>{l}</button>)}
+          </div>
+          <ClimaPronostico d={d} vista={vista} />
+        </>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
           <div style={{ fontSize: 14.5, color: P.dim }}>{err || msg || (pos ? "Cargando el clima…" : "Activa tu ubicación para ver el clima y los gimnasios cerca de ti.")}</div>
@@ -15842,6 +15902,9 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
   );
 };
 
+const WIDGETS_KEY = "forja-home-widgets";
+const leerWidgets = () => { try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [] } : { orden: [], ocultos: [] }; } catch { return { orden: [], ocultos: [] }; } };
+const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
 const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenMapa, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
   const [showInstr, setShowInstr] = useState(false);
   // Reordenar los paneles del Inicio con mantener-pulsado, igual que el Centro
@@ -15853,6 +15916,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const [dayDetail, setDayDetail] = useState(null);   // día de la franja semanal tocado (variante panel)
   // Día que se está mirando en la página principal (ISO). null = hoy.
   const [fechaVista, setFechaVista] = useState(null);
+  const [wCfg, setWCfg] = useState(leerWidgets);
+  const [wOpen, setWOpen] = useState(false);
   const [diaSheet, setDiaSheet] = useState(null);   // "plan" | "sesion" | null
   const [diaIso, setDiaIso] = useState(null);        // día abierto en el detalle completo del calendario
   const dirDia = useRef(1);
@@ -16128,12 +16193,92 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     </Card>
   );
 
+  const tilesHoy = (() => {
+    const rec = serieDe(history.physio, "recovery").filter((x) => x.v > 0);
+    const last = (a) => (a && a.length ? a[a.length - 1] : null);
+    const bw = serieDe(history.bodyweight, "kg"), sl = serieDe(history.sleep, "hours"), st = serieDe(history.steps, "count");
+    const vs = volumenSemanal(history.sessions, 8), ss = sesionesSemanales(history.sessions, 8);
+    const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+    const dBw = bw.length > 1 ? bw[bw.length - 1].v - bw[bw.length - 2].v : null;
+    const tiles = [
+      { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
+      { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
+      { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
+      rec.length > 0 && { k: "recup", Icon: HeartPulse, label: "Recuperación", value: String(Math.round(last(rec).v)), unit: "%", spark: rec.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("recup") },
+      { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
+      { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
+      mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
+    ].filter(Boolean);
+    return tiles;
+      })();
+
+  const WID = {
+    entreno: { Icon: Zap, label: "Entreno", full: true, nodo: workout ? (
+      <HeroCard Icon={active ? Play : Zap} eyebrow={workout.eyebrow} title={workout.title}
+        label={active ? "Continuar sesión" : "Entrenar ahora"}
+        meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
+        onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
+    ) : emptyCard },
+    calendario: { Icon: Calendar, label: "Calendario", full: true, nodo: (
+      <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
+        onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda} />
+    ) },
+    clima: { Icon: Cloud, label: "Clima", full: true, nodo: <ClimaCard onAbrir={onOpenMapa} /> },
+  };
+  tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
+  const idsTodos = Object.keys(WID);
+  const idsOrden = [...wCfg.orden.filter((k) => WID[k]), ...idsTodos.filter((k) => !wCfg.orden.includes(k))];
+  const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
+  const setW = (orden, ocultos) => { const n = { orden, ocultos }; setWCfg(n); guardarWidgets(n); };
+  const mover = (k, dlt) => { const o = [...idsOrden], i = o.indexOf(k), j = i + dlt; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setW(o, wCfg.ocultos); };
+  const alternar = (k) => setW(idsOrden, wCfg.ocultos.includes(k) ? wCfg.ocultos.filter((x) => x !== k) : [...wCfg.ocultos, k]);
+  const widgetsNodo = (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      {idsVisibles.map((k, i) => {
+        const w = WID[k];
+        if (w.full) return <div key={k} style={{ gridColumn: "1 / -1", minWidth: 0 }}>{w.nodo}</div>;
+        let ini = i; while (ini > 0 && WID[idsVisibles[ini - 1]].tile) ini--;
+        let fin = i; while (fin < idsVisibles.length - 1 && WID[idsVisibles[fin + 1]].tile) fin++;
+        const solo = (fin - ini + 1) % 2 === 1 && i === fin;
+        return <MetricCard key={k} {...w.tile} onClick={w.tile.on} wide={solo} />;
+      })}
+    </div>
+  );
+  const widgetsSheet = (
+    <Sheet open={wOpen} onClose={() => setWOpen(false)} title="Widgets">
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {idsOrden.map((k, i) => {
+          const w = WID[k], on = !wCfg.ocultos.includes(k);
+          const bt = (dis) => ({ width: 40, height: 40, borderRadius: 20, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", opacity: dis ? 0.3 : 1, flexShrink: 0 });
+          return (
+            <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: i ? `0.5px solid ${P.line}` : "none", opacity: on ? 1 : 0.5 }}>
+              <button onClick={() => alternar(k)} aria-label={on ? `Ocultar ${w.label}` : `Mostrar ${w.label}`} aria-pressed={on}
+                style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: on ? PLATE_GRAD : P.s2, color: on ? PLATE_FG : P.faint }}>
+                {on ? <Check size={20} strokeWidth={2.8} /> : <w.Icon size={18} />}
+              </button>
+              <w.Icon size={18} color={P.faint} />
+              <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600 }}>{w.label}</div>
+              <button onClick={() => mover(k, -1)} disabled={i === 0} aria-label="Subir" style={bt(i === 0)}><ChevronUp size={20} /></button>
+              <button onClick={() => mover(k, 1)} disabled={i === idsOrden.length - 1} aria-label="Bajar" style={bt(i === idsOrden.length - 1)}><ChevronDown size={20} /></button>
+            </div>
+          );
+        })}
+        <button onClick={() => setW([], [])} aria-label="Restablecer" title="Restablecer"
+          style={{ alignSelf: "flex-start", marginTop: 12, height: 42, padding: "0 16px", borderRadius: 21, background: P.s2, color: P.text, display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600 }}><RotateCcw size={16} /> Restablecer</button>
+      </div>
+    </Sheet>
+  );
+
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 16 }}>
       {/* Sin avatar acá: ya está en la cabecera de la app (arriba de todo),
           repetirlo en cada pestaña era ruido sin función — no abría nada. */}
       <ScreenTitle title="Hoy" right={(onOpenAgenda || onOpenMapa) ? (
         <>
+          <button onClick={() => setWOpen(true)} aria-label="Editar widgets" title="Editar widgets"
+            style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <LayoutGrid size={20} />
+          </button>
           {onOpenMapa && (
             <button onClick={onOpenMapa} aria-label="Gimnasios cerca y clima" title="Gimnasios cerca y clima"
               style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -16165,20 +16310,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           que se miran a diario. Todo lo demás (comidas, mensajes, Coach IA,
           check-in, racha, volumen…) ya tiene su pestaña o su botón de arriba;
           repetirlo acá era lo que volvía la pantalla un enredo. */}
-      {!fechaVista && (workout ? (
-        <HeroCard Icon={active ? Play : Zap} eyebrow={workout.eyebrow} title={workout.title}
-          label={active ? "Continuar sesión" : "Entrenar ahora"}
-          meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
-          onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
-      ) : emptyCard)}
 
-      {/* Calendario del mes: reemplaza la franja semanal; cada día con su color. */}
-      <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
-        onDia={(k) => setDiaIso(k)}
-        onAbrir={onOpenAgenda} />
       <DiaDetalleSheet iso={diaIso} onClose={() => setDiaIso(null)} plan={plan} history={history}
         onMover={(delta) => { const dt = new Date(diaIso + "T12:00:00"); dt.setDate(dt.getDate() + delta); setDiaIso(isoDate(dt)); }} />
-      {!fechaVista && <ClimaCard onAbrir={onOpenMapa} />}
 
       {fechaVista && (() => {
         const moverDia = (delta) => {
@@ -16241,28 +16375,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         );
       })()}
 
-      {!fechaVista && (() => {
-        const rec = serieDe(history.physio, "recovery").filter((x) => x.v > 0);
-        const last = (a) => (a && a.length ? a[a.length - 1] : null);
-        const bw = serieDe(history.bodyweight, "kg"), sl = serieDe(history.sleep, "hours"), st = serieDe(history.steps, "count");
-        const vs = volumenSemanal(history.sessions, 8), ss = sesionesSemanales(history.sessions, 8);
-        const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
-        const dBw = bw.length > 1 ? bw[bw.length - 1].v - bw[bw.length - 2].v : null;
-        const tiles = [
-          { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
-          { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
-          { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
-          rec.length > 0 && { k: "recup", Icon: HeartPulse, label: "Recuperación", value: String(Math.round(last(rec).v)), unit: "%", spark: rec.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("recup") },
-          { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
-          { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
-          mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
-        ].filter(Boolean);
-        return (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {tiles.map((t, i) => <MetricCard key={t.k} {...t} onClick={t.on} wide={tiles.length % 2 === 1 && i === tiles.length - 1} />)}
-          </div>
-        );
-      })()}
+      {!fechaVista && widgetsNodo}
 
       {/* Solo cuando hay algo que atender: el check-in del día y la nota del coach. */}
       {!fechaVista && ciDoneCount === 0 && (
@@ -16274,6 +16387,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       )}
       <OrderDoneBar show={modoOrden === claveHome} onDone={() => setModoOrden(null)} />
       {instrSheet}
+      {widgetsSheet}
 
       {/* Detalle de un día de la franja semanal: qué toca, si ya se
           entrenó, y — solo si es HOY y todavía no hay sesión — el atajo
