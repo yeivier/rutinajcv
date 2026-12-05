@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v474";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v475";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6295,6 +6295,8 @@ const GlobalStyle = () => {
        plano (más chicos, finos, sin mayúsculas). */
     .fj .num[style], .fj .num { font-weight: 800 !important; letter-spacing: -.02em; }
     .fj .num[style*="font-weight: 500"] { font-weight: 500 !important; }
+    .fj .num[style*="font-weight: 400"] { font-weight: 400 !important; }
+    .fj .num[style*="font-weight: 600"] { font-weight: 600 !important; }
     /* Calm (v458, 2.ª pasada): nada llama la atención solo. Se apagan las
        animaciones en bucle que "piden mirar", el arranque es un fundido
        simple y los títulos relajan su tracking. */
@@ -6532,7 +6534,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const [txt, setTxt] = useState(valor);
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
-  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? 27 : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 800 : 500) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap",
+  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? 24 : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap",
     color: txt ? SES.ink : SES.faint, background: fondo || (grande ? sesCellFill() : SES.campo), border: grande ? "none" : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
@@ -11545,6 +11547,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   // sueltos en la tarjeta y ahora se junta en una sola hoja chica.
   // Índice del bloque cuyo comentario general (del ejercicio) está abierto.
   const [exCmtFor, setExCmtFor] = useState(null);
+  // Bloque cuyo menú «···» (acciones secundarias del ejercicio) está abierto.
+  const [masBi, setMasBi] = useState(null);
   const [calcOpen, setCalcOpen] = useState(false);
   // Conversor kg↔lb, disponible en CADA ejercicio (no solo el toggle global
   // de unidad de la sesión). Bidireccional: escribir en un lado calcula el otro.
@@ -12004,9 +12008,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const histBlock = (ei, key) => {
     const ex = exs[ei];
     const en = exEntries(history, ex);
-    if (!en.length) return (
-      <div key={key} style={{ marginTop: 12, fontSize: 13, color: SES.faint }}>{ex.name ? `${ex.name}: ` : ""}Primera vez que registras este ejercicio</div>
-    );
+    if (!en.length) return null;
     const u = unitFor(ei);
     const last = en[en.length - 1];
     const pr = progresoEj(en);
@@ -12054,19 +12056,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
 
   // Peso y reps a buscar hoy (progresión automática) o, si el ejercicio no
   // tiene historial, el acceso para anotar la última vez.
-  const sugLinea = (ei, conNombre) => {
-    const ex = exs[ei], sg = ex.sug;
-    if (!sg) {
-      if (puedeEditar && saveHistory && exEntries(history, ex).length === 0) return (
-        <button onClick={() => setUltimaVezEi(ei)} aria-label={`Anotar la última vez de ${ex.name}`}
-          style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, color: SES.dim, textAlign: "left", padding: "2px 0" }}>
-          <History size={15} style={{ flexShrink: 0 }} />{conNombre ? `${ex.name}: ` : ""}Sin historial · anota la última vez para calcular tu meta
-        </button>
-      );
-      return null;
-    }
-    return null; // la meta de cada serie va en su propia fila
-  };
+  const sugLinea = () => null; // la meta va en cada fila; «Anotar la última vez» vive en el menú «···»
   const guardarUltimaVez = (ei, rows, dias) => {
     const ex = exs[ei];
     const u = unitFor(ei);
@@ -12156,7 +12146,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     }
 
     return (
-      <div style={{ background: sesCardFill(), border: "none", borderRadius: 28, padding: "20px 14px 8px" }}>
+      <div style={{ background: sesCardFill(), border: "none", borderRadius: 24, padding: "18px 14px 6px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* El nombre se puede editar EN VIVO (renombrar o poner nombre a un
@@ -12170,7 +12160,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 style={{ width: "100%", boxSizing: "border-box", fontSize: 15.5, fontWeight: 700, color: SES.ink,
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
-              <span style={{ display: "block", fontSize: 21, fontWeight: 650, color: SES.ink, lineHeight: 1.2, letterSpacing: "-.045em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+              <span style={{ display: "block", fontSize: 20, fontWeight: 600, color: SES.ink, lineHeight: 1.2, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
                 que ya está en cada fila (reps/RIR objetivo) y en el propio
@@ -12181,8 +12171,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 estructura sí se mantiene, porque no está en ningún otro
                 lado de la tarjeta. */}
             {block.group && (
-              <div className="mono" style={{ fontSize: 11, color: SES.faint, marginTop: 3 }}>
-                {GROUP_KINDS[block.kind].label.toLowerCase()} · {block.rounds} rondas
+              <div style={{ fontSize: 13, color: SES.faint, marginTop: 3 }}>
+                {GROUP_KINDS[block.kind].label} · {block.rounds} rondas
               </div>
             )}
           </div>
@@ -12190,19 +12180,18 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {accionesDe(block, bi)}
         {comentarioEx(block, bi)}
 
-        {(indicaciones || tempo || (block.group ? block.members : [block.ei]).some((mi) => !exs[mi].sug && puedeEditar && saveHistory && exEntries(history, exs[mi]).length === 0)) && (
+        {(indicaciones || tempo) && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-            {(block.group ? block.members : [block.ei]).map((mi) => <React.Fragment key={mi}>{sugLinea(mi, block.group)}</React.Fragment>)}
-            {indicaciones && <div style={{ fontSize: 13, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
+            {indicaciones && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
             {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} big /></div>}
           </div>
         )}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "14px 0 8px", fontSize: 11.5, fontWeight: 500, letterSpacing: ".02em", color: SES.faint }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 6px", fontSize: 12, fontWeight: 500, color: SES.faint }}>
           <span style={{ width: 24, flexShrink: 0, textAlign: "center" }}>#</span>
-          <span style={{ width: 58, flexShrink: 0, textAlign: "center" }}>ANTES</span>
-          <span style={{ flex: 1, textAlign: "center" }}>{unitFor(block.group ? block.members[0] : block.ei).toUpperCase()}</span>
-          <span style={{ flex: 1, textAlign: "center" }}>REPS</span>
+          <span style={{ width: 58, flexShrink: 0, textAlign: "center" }}>Antes</span>
+          <span style={{ flex: 1, textAlign: "center", textTransform: "capitalize" }}>{unitFor(block.group ? block.members[0] : block.ei)}</span>
+          <span style={{ flex: 1, textAlign: "center" }}>Reps</span>
           <span style={{ flex: 1, textAlign: "center" }}>RIR</span>
           <span style={{ width: 42, flexShrink: 0 }} />
           <span style={{ width: 26, flexShrink: 0 }} />
@@ -12230,7 +12219,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // para quien navega por voz o lector de pantalla.
           const dónde = `${block.group ? `ronda ${(r.round || 0) + 1}` : isWarm ? `aproximación ${meta.no}` : `serie ${meta.no}`} de ${exx.name}`;
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
-          const celda = { flex: true, alto: 10, altoMin: 56, radio: 16, grande: true };
+          const celda = { flex: true, alto: 8, altoMin: 52, radio: 14, grande: true };
           return (
             <React.Fragment key={`${r.ei}-${r.si}`}>
             <div data-set-row data-set-ei={r.ei} data-set-si={r.si}
@@ -12275,7 +12264,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: sesCardFill(), transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : "transform .18s ease" }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
-                style={{ width: 24, flexShrink: 0, textAlign: "center", fontSize: 18, fontWeight: 400, color: abierta2 ? SES.ink : SES.dim, padding: 0 }}>
+                style={{ width: 24, flexShrink: 0, textAlign: "center", fontSize: 16, fontWeight: 500, color: abierta2 ? SES.ink : SES.dim, padding: 0 }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "A" : meta.no}
               </button>
               {antesDe(r, st)}
@@ -12306,7 +12295,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </button>
               <button onClick={() => clearSet(r.ei, r.si)} disabled={!tieneDatos(st)}
                 aria-label={`Borrar todo lo anotado en la ${dónde}`} title="Borrar todo lo anotado en esta serie"
-                style={{ width: 26, height: 50, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint, opacity: tieneDatos(st) ? 1 : .28 }}>
+                style={{ width: 26, height: 50, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint, opacity: tieneDatos(st) ? 1 : 0, pointerEvents: tieneDatos(st) ? "auto" : "none" }}>
                 <Trash2 size={18} strokeWidth={1.8} />
               </button>
             </div>
@@ -12314,22 +12303,21 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               );
             })()}
             {renderLegs(st, r.ei, r.si, dónde)}
-            {consigna && <div style={{ fontSize: 13, color: SES.faint, padding: "6px 0 0 44px", lineHeight: 1.35 }}>{consigna}</div>}
+            {consigna && <div style={{ fontSize: 13, color: SES.faint, padding: "4px 0 0 36px", lineHeight: 1.35 }}>{consigna}</div>}
             {(() => {
-              // Todo lo de la serie, sin tocar nada: qué tipo es (top, back-off,
-              // drop…) y cómo se hace, el objetivo, lo de la última vez y el
-              // comentario que dejó.
+              // Una sola línea por serie, siempre con el mismo estilo: el tipo
+              // (top set, back-off…) y lo que hay que hacer. Sin definiciones
+              // ni repetir lo que ya dice la propia celda (reps/RIR objetivo).
               const pv = previaDe(r, st);
               const esEspecial = !isWarm && st.type && st.type !== "normal" && SET_TYPES[st.type];
-              const tl = esEspecial ? String(SET_TYPES[st.type].label).split(" (")[0] : "";
-              const gl = esEspecial ? GLOSSARY.find((g) => g.id === SET_TYPES[st.type].g) : null;
-              const como = gl ? (gl.def.split(/(?<=[.!?])\s/)[0] || "") : "";
+              // El tipo se dice una vez por tanda: «FST-7» en la primera de siete
+              // series iguales, no en las siete.
+              const prevSt = i > 0 ? exs[block.rows[i - 1].ei].sets[block.rows[i - 1].si] : null;
+              const repiteTipo = !!prevSt && prevSt.type === st.type;
+              const tl = esEspecial && !repiteTipo ? String(SET_TYPES[st.type].label).split(" (")[0] : "";
               const u = unitDeSerie(st, r.ei);
-              const antes = pv && ((pv.weight !== "" && pv.weight != null) || (pv.reps !== "" && pv.reps != null))
-                ? `antes ${pv.weight !== "" && pv.weight != null ? `${String(pesoMostrado(pv.weight, u)).replace(".", ",")} ${u} × ` : ""}${pv.reps !== "" && pv.reps != null ? pv.reps : "?"}${pv.rir !== "" && pv.rir != null ? ` · RIR ${pv.rir}` : ""}` : "";
               const pesoSug = st.sugW !== "" && st.sugW != null ? `${String(pesoMostrado(st.sugW, u)).replace(".", ",")} ${u}` : "";
               const rirTxt = st.rirT !== "" && st.rirT != null ? `RIR ${st.rirT}` : "";
-              // Qué hacer en ESTA serie: cuántas reps y con qué peso.
               const hacerCalent = (() => {
                 if (!isWarm) return "";
                 const ws = exs[r.ei].sets.find((x) => x.type !== "warmup");
@@ -12338,23 +12326,22 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 if (!(base > 0 && pct > 0)) return "";
                 const paso = u === "lb" ? 5 : 2.5;
                 const w = Math.round(+pesoMostrado(base * pct / 100, u) / paso) * paso;
-                return `Hacer ${String(w).replace(".", ",")} ${u}${st.repsT ? ` × ${String(st.repsT).replace(/-/g, "–")}` : ""} (${pct} % del peso de trabajo)`;
+                return `${String(w).replace(".", ",")} ${u}${st.repsT ? ` × ${String(st.repsT).replace(/-/g, "–")}` : ""} (${pct} %)`;
               })();
               const hacer = isWarm ? hacerCalent : st.sugReps != null
-                ? [`Hacer ${st.sugReps} reps`, pesoSug, rirTxt].filter(Boolean).join(" · ")
-                : (consigna ? "" : detalle);
-              if (!tl && !hacer && !antes && !(pv && pv.comment)) return null;
+                ? [`${st.sugReps} reps`, pesoSug, rirTxt].filter(Boolean).join(" · ")
+                : "";
+              const partes = [tl, hacer].filter(Boolean).join(" · ");
+              if (!partes && !(pv && pv.comment)) return null;
               return (
-                <div style={{ padding: "3px 0 0 36px", fontSize: 12.5, color: SES.dim, lineHeight: 1.4 }}>
-                  {(tl || hacer) && <div style={{ color: SES.ink }}>{tl && <b>{tl}</b>}{tl && hacer ? " · " : ""}{hacer && <b style={{ fontWeight: 650 }}>{hacer}</b>}</div>}
-                  {antes && <div>{antes}</div>}
-                  {como && <div style={{ color: SES.faint }}>{como}</div>}
+                <div style={{ padding: "4px 0 0 36px", fontSize: 13, color: SES.faint, lineHeight: 1.4 }}>
+                  {partes && <div>{partes}</div>}
                   {pv && pv.comment && <div style={{ display: "flex", gap: 5 }}><MessageSquare size={12} style={{ marginTop: 3, flexShrink: 0 }} /><span style={{ whiteSpace: "pre-wrap" }}>{pv.comment}</span></div>}
                 </div>
               );
             })()}
             {!isWarm && st.sugLegs && st.sugLegs.length > 0 && (
-              <div style={{ fontSize: 12.5, color: SES.dim, padding: "4px 0 0 44px", lineHeight: 1.35 }}>
+              <div style={{ fontSize: 13, color: SES.faint, padding: "4px 0 0 36px", lineHeight: 1.35 }}>
                 {(MULTI_LEG_TYPES[st.type] || { leg: "parte" }).leg}s sugeridas: {st.sugLegs.map((l) => `${l.w !== "" ? String(pesoMostrado(l.w, unitDeSerie(st, r.ei))).replace(".", ",") + "×" : ""}${l.reps}`).join(" → ")}
               </div>
             )}
@@ -12422,8 +12409,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {puedeEditar && !block.group && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 2 }}>
             <button onClick={() => onAddSet(block.ei)} aria-label="Añadir serie" title="Añadir serie"
-              style={{ display: "inline-flex", alignItems: "center", gap: 10, height: 46, padding: "0 12px", color: SES.ink, fontSize: 18, fontWeight: 400 }}>
-              <Plus size={21} strokeWidth={1.6} /> Serie
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 44, padding: "0 12px", color: SES.dim, fontSize: 15, fontWeight: 500 }}>
+              <Plus size={19} strokeWidth={1.8} /> Serie
             </button>
           </div>
         )}
@@ -12489,12 +12476,18 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     const tieneNotas = (block.group ? block.members : [block.ei]).some((mi) => !!exs[mi].notes);
     const editable = puedeEditar && !block.group;
     const cardio = !block.group && esCardio(exs[block.ei]);
-    const items = [
-      ["Comentario del ejercicio", MessageSquare, () => setExCmtFor(cmtAbierto ? null : bi), tieneCmt || cmtAbierto, tieneCmt],
-      ["Preguntar a la IA", Sparkles, () => onOpenAIChat && onOpenAIChat(), false, false, !!onOpenAIChat],
+    const sinHistorial = !block.group && puedeEditar && saveHistory && exEntries(history, exs[block.ei]).length === 0;
+    // Principales: lo que se usa en pleno entrenamiento. Van en UNA fila.
+    const principales = [
       ["Historial del ejercicio", History, () => setHistAbiertos((prev) => { const n = new Set(prev); if (histAbierto) claves.forEach((k) => n.delete(k)); else claves.forEach((k) => n.add(k)); return n; }), histAbierto, false],
-      ["Indicaciones del coach", FileText, () => setCoachNotesOpen(bi), tieneNotas, false, tieneNotas],
       ["Técnica del ejercicio", Play, () => setFicha(primero), false, false],
+      ["Indicaciones del coach", FileText, () => setCoachNotesOpen(bi), tieneNotas, false, tieneNotas],
+      ["Comentario del ejercicio", MessageSquare, () => setExCmtFor(cmtAbierto ? null : bi), tieneCmt || cmtAbierto, tieneCmt],
+    ].filter((it) => it[5] === undefined || it[5]);
+    // Secundarias: gestión del ejercicio. Detrás de «···», con su nombre.
+    const secundarias = [
+      ["Preguntar a la IA", Sparkles, () => onOpenAIChat && onOpenAIChat(), false, false, !!onOpenAIChat],
+      ["Anotar la última vez", History, () => setUltimaVezEi(block.ei), false, false, sinHistorial],
       ["Reemplazar ejercicio", RefreshCw, () => setReemplazoEi(block.ei), false, false, editable && !!onReplaceEx],
       ["Convertir kg ↔ lb", ArrowUpDown, () => setConvOpen(true), false, false, !cardio],
       ["Calcular RM", Calculator, () => setCalcOpen(true), false, false, !cardio],
@@ -12502,14 +12495,34 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       ["Quitar la última serie", Minus, () => onRemoveSet(block.ei), false, false, editable && !cardio && block.rows.length > 1],
       ["Eliminar ejercicio de la sesión", Trash2, () => onRemoveEx(block.ei), false, false, editable],
     ].filter((it) => it[5] === undefined || it[5]);
+    const abierto = masBi === bi;
+    const btn = { width: 40, height: 40, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center" };
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", justifyItems: "center", gap: 2, margin: "8px -4px 0" }}>
-        {items.map(([lbl, Icon, onClick, marcado, relleno]) => (
-          <button key={lbl} onClick={onClick} aria-label={`${lbl} — ${nombre}${marcado ? " (activo)" : ""}`} title={lbl}
-            style={{ width: 42, height: 42, borderRadius: 21, display: "flex", alignItems: "center", justifyContent: "center", background: marcado ? SES.campo : "transparent", color: marcado ? SES.ink : SES.faint }}>
-            <Icon size={19} strokeWidth={1.9} fill={relleno ? "currentColor" : "none"} />
-          </button>
-        ))}
+      <div style={{ marginTop: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 2, margin: "0 -8px" }}>
+          {principales.map(([lbl, Icon, onClick, marcado, relleno]) => (
+            <button key={lbl} onClick={onClick} aria-label={`${lbl} — ${nombre}${marcado ? " (activo)" : ""}`} title={lbl}
+              style={{ ...btn, background: marcado ? SES.campo : "transparent", color: marcado ? SES.ink : SES.faint }}>
+              <Icon size={19} strokeWidth={1.8} fill={relleno ? "currentColor" : "none"} />
+            </button>
+          ))}
+          {secundarias.length > 0 && (
+            <button onClick={() => setMasBi(abierto ? null : bi)} aria-expanded={abierto} aria-label={`Más acciones — ${nombre}`} title="Más"
+              style={{ ...btn, marginLeft: "auto", background: abierto ? SES.campo : "transparent", color: abierto ? SES.ink : SES.faint }}>
+              <MoreHorizontal size={21} strokeWidth={1.8} />
+            </button>
+          )}
+        </div>
+        {abierto && (
+          <div className="deployIn" style={{ marginTop: 4, background: sesCellFill(), borderRadius: 16, padding: "4px 0", overflow: "hidden" }}>
+            {secundarias.map(([lbl, Icon, onClick]) => (
+              <button key={lbl} onClick={() => { setMasBi(null); onClick(); }} aria-label={`${lbl} — ${nombre}`}
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", textAlign: "left", fontSize: 15, fontWeight: 500, color: lbl.startsWith("Eliminar") ? SES.dim : SES.ink }}>
+                <Icon size={18} strokeWidth={1.8} style={{ color: SES.faint, flexShrink: 0 }} />{lbl}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
