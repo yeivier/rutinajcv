@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v484";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v485";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -22953,7 +22953,7 @@ const SesionesMesSemana = ({ sesiones, onOpen }) => {
 const AUD_KIND = {
   in: [LogIn, "Entrada"], out: [LogOut, "Salida"], nav: [ArrowRight, "Pantalla"], tap: [Pencil, "Toque"],
   ent_ini: [Play, "Inicio de entreno"], ent_retoma: [Play, "Retomó entreno"], ent_fin: [Check, "Fin de entreno"],
-  serie: [Dumbbell, "Serie"], serie_edit: [PencilLine, "Serie editada"], serie_des: [Undo2, "Serie desmarcada"],
+  serie: [Dumbbell, "Serie"], acceso: [Smartphone, "Acceso"], serie_edit: [PencilLine, "Serie editada"], serie_des: [Undo2, "Serie desmarcada"],
 };
 const audHora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 const AuditoriaDia = ({ sid }) => {
@@ -30898,6 +30898,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   // para que pasara sin avisar. Ahora es un botón aparte, con su propia
   // confirmación: nadie sale de la cuenta sin querer.
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [segOpen, setSegOpen] = useState(false);
   const [confirmBorrar, setConfirmBorrar] = useState(false);
   return (
     <Sheet open={open} onClose={onClose} title="Configuración" tall>
@@ -30970,6 +30971,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
 
       <SettingGroup label="Cuenta">
         {<SettingRow Icon={Watch} label="Dispositivos" hint="Relojes, básculas y apps de salud" onClick={onOpenDevices} />}
+        {!isDelegate && !!lsGetRaw("forja-owner-device") && <SettingRow Icon={Lock} label="Seguridad" hint="Accesos, dispositivos y alertas" onClick={() => setSegOpen(true)} />}
         {!isDelegate && onSwitchAccount && (
           <SettingRow Icon={Users} label="Cambiar de cuenta" hint="Entrar con otro usuario en este teléfono, sin cerrar esta sesión del todo" onClick={onSwitchAccount} />
         )}
@@ -31011,6 +31013,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
         body="Se borran de forma definitiva tu rutina, historial de entrenos, medidas, fotos, memoria de la IA y la conexión con tus dispositivos, y tu acceso deja de existir. Esto no se puede deshacer."
         onOk={() => { setConfirmBorrar(false); onDeleteAccount(); }}
         onCancel={() => setConfirmBorrar(false)} />
+      <SeguridadSheet open={segOpen} onClose={() => setSegOpen(false)} />
       <Confirm open={confirmLogout} title="Cerrar sesión"
         body={`Vas a salir de este dispositivo. La próxima vez vas a necesitar tu usuario y clave${faceOn ? " (o Face ID)" : ""} para volver a entrar.`}
         okLabel="Cerrar sesión" danger
@@ -35542,6 +35545,149 @@ const Gate = ({ roster, team, onEnter, onEnterTeam, onAdd, onLogin, startLogin }
 
 /* Gestión de perfiles con acceso — el dueño crea/borra los usuarios a los
    que les delega la app. Ver hashClave/loadAccess arriba. */
+
+/* ============================================================
+   Seguridad de accesos: dispositivo + alerta de "otro dispositivo"
+   Cada entrada a una cuenta (dueño, equipo o atleta con acceso) se
+   reporta al servidor (forja-acceso), que compara con los dispositivos
+   conocidos de esa cuenta, anota IP y ubicación aproximada en el
+   registro de auditoría y, si es nuevo o revocado, crea una alerta y
+   manda un push al celular del dueño. Solo el dueño la ve.
+   ============================================================ */
+function deviceId() {
+  let v = lsGetRaw("forja-dev-id");
+  if (!v) { v = uid() + uid(); lsSetRaw("forja-dev-id", v); }
+  return v;
+}
+function deviceLabel() {
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  const so = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Dispositivo";
+  const nav = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "navegador";
+  const pwa = (typeof window !== "undefined" && ((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone)) ? " (app instalada)" : "";
+  return `${so} · ${nav}${pwa}`;
+}
+async function reportAccess(identity, name) {
+  try {
+    const last = lsGetRaw(`forja-acc-last:${identity}`);
+    if (last && Date.now() - last < 4 * 60000) return;
+    lsSetRaw(`forja-acc-last:${identity}`, Date.now());
+    await fetch(`${SB_PROJECT}/functions/v1/forja-acceso`, {
+      method: "POST", headers: SB_H, keepalive: true,
+      body: JSON.stringify({ identity, name, deviceId: deviceId(), label: deviceLabel(), tz: new Date().getTimezoneOffset() }),
+    });
+  } catch {}
+}
+const ALERTAS_KEY = "forja-security-alerts";
+const hace = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+const cuentaNombre = (id, nombres) => (id === "owner" ? "Javier (dueño)" : String(id).startsWith("team:") ? "Equipo" : (nombres[id] || id));
+
+// Banner del dueño: aparece cuando hay alertas sin leer; abre el centro de seguridad.
+const AlertaAccesoBanner = ({ onOpen }) => {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    const leer = async () => {
+      if (document.visibilityState === "hidden") return;
+      const a = await sGetFresh(ALERTAS_KEY);
+      if (vivo) setN(((a && a.items) || []).filter((x) => !x.leida).length);
+    };
+    leer(); const t = setInterval(leer, 45000);
+    return () => { vivo = false; clearInterval(t); };
+  }, []);
+  if (!n) return null;
+  return (
+    <button onClick={onOpen} aria-label="Alertas de acceso" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", margin: "0 0 10px", borderRadius: 14,
+      background: `${P.red}22`, border: `1px solid ${P.red}`, color: P.text, textAlign: "left" }}>
+      <AlertTriangle size={18} color={P.red} />
+      <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{n} acceso{n > 1 ? "s" : ""} desde otro dispositivo</span>
+      <ChevronRight size={16} color={P.faint} />
+    </button>
+  );
+};
+
+const SeguridadSheet = ({ open, onClose, toast }) => {
+  const [al, setAl] = useState(null);       // alertas
+  const [cuentas, setCuentas] = useState([]); // { id, name, devices }
+  const [push, setPush] = useState(notifyState());
+  const cargar = useCallback(async () => {
+    const a = await sGetFresh(ALERTAS_KEY);
+    setAl((a && a.items) || []);
+    const acc = await loadAccess(); const ro = await sGetFresh("forja-roster");
+    const nombres = {}; (acc.profiles || []).forEach((x) => { nombres[x.id] = x.name; }); ((ro && ro.students) || []).forEach((x) => { nombres[x.id] = x.name; });
+    const ids = ["owner", ...new Set([...(acc.profiles || []).filter((x) => x.role !== "owner").map((x) => x.id), ...((ro && ro.students) || []).map((x) => x.id)])];
+    const out = await mapaEnParalelo(ids, async (id) => { const r = await sGetFresh(`forja-devices:${id}`); return { id, name: cuentaNombre(id, nombres), devices: (r && r.devices) || [] }; });
+    setCuentas(out.filter((c) => c.devices.length));
+  }, []);
+  useEffect(() => { if (open) cargar(); }, [open, cargar]);
+  const guardarDisp = async (cid, fn) => {
+    const r = (await sGetFresh(`forja-devices:${cid}`)) || { devices: [] };
+    await sSet(`forja-devices:${cid}`, { devices: (r.devices || []).map(fn) });
+    cargar();
+  };
+  const marcarLeidas = async () => {
+    const a = (await sGetFresh(ALERTAS_KEY)) || { items: [] };
+    await sSet(ALERTAS_KEY, { items: (a.items || []).map((x) => ({ ...x, leida: true })) }); cargar();
+  };
+  const activarPush = async () => {
+    try {
+      const r = await Notification.requestPermission(); setPush(r);
+      if (r === "granted") { const ok = await subscribeToPush("owner"); toast && toast(ok ? "Avisos activados" : "No se pudo activar"); }
+    } catch { toast && toast("Este navegador no permite avisos"); }
+  };
+  const noLeidas = (al || []).filter((x) => !x.leida);
+  const btn = (txt, fn, col) => (<button onClick={fn} style={{ padding: "7px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, background: col || P.s3, color: P.text }}>{txt}</button>);
+  return (
+    <Sheet open={open} onClose={onClose} title="Seguridad" tall>
+      <div style={{ padding: "0 4px 24px" }}>
+        {push !== "granted" && (
+          <button onClick={activarPush} aria-label="Activar avisos al celular" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 12, borderRadius: 14, background: P.s3, color: P.text, textAlign: "left" }}>
+            <Bell size={18} /><span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>Recibir alerta en este celular</span><ChevronRight size={16} color={P.faint} />
+          </button>
+        )}
+        {al === null ? <LoadingBlock label="Cargando…" /> : (<>
+          <SeccionPlegable titulo="Alertas" resumen={noLeidas.length ? `${noLeidas.length} nuevas` : (al || []).length} abierta={noLeidas.length > 0}>
+            {(al || []).length === 0 ? <div style={{ color: P.faint2, fontSize: 13.5, padding: "6px 0" }}>Sin alertas</div> : (<>
+              {noLeidas.length > 0 && <div style={{ marginBottom: 8 }}>{btn("Marcar leídas", marcarLeidas)}</div>}
+              <ListaPlegable items={[...(al || [])].reverse()} n={8} render={(x, i) => (
+                <div key={x.id} style={{ padding: "10px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <AlertTriangle size={14} color={x.leida ? P.faint2 : P.red} />
+                    <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{x.name} · {x.label}</span>
+                    <span style={{ fontSize: 12, color: P.faint2 }}>{hace(x.ts)}</span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: P.faint, marginTop: 3 }}>{x.lugar}{x.ip ? ` · IP ${x.ip}` : ""}{x.red ? ` · ${x.red}` : ""}{x.revocado ? " · dispositivo revocado" : ""}</div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                    {btn("Fui yo", async () => { await guardarDisp(x.identity, (d) => (d.id === x.deviceId ? { ...d, trusted: true, revoked: false } : d)); marcarLeidas(); })}
+                    {btn("No fui yo", async () => { await guardarDisp(x.identity, (d) => (d.id === x.deviceId ? { ...d, trusted: false, revoked: true } : d)); marcarLeidas(); toast && toast("Revocado: cambia la clave de esa cuenta"); }, `${P.red}33`)}
+                  </div>
+                </div>
+              )} />
+            </>)}
+          </SeccionPlegable>
+          {cuentas.map((c) => (
+            <SeccionPlegable key={c.id} titulo={c.name} resumen={`${c.devices.length} disp.`}>
+              {[...c.devices].sort((a, b) => b.last - a.last).map((d, i) => (
+                <div key={d.id} style={{ padding: "10px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Smartphone size={15} color={d.revoked ? P.red : d.trusted ? SES.acc : P.faint2} />
+                    <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{d.label}{d.id === deviceId() ? " · este" : ""}</span>
+                    <span style={{ fontSize: 12, color: P.faint2 }}>{hace(d.last)}</span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: P.faint, marginTop: 3 }}>{d.lugar}{d.ip ? ` · IP ${d.ip}` : ""} · {d.count} entradas · {d.revoked ? "revocado" : d.trusted ? "confiable" : "sin confirmar"}</div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                    {!d.trusted && !d.revoked && btn("Fui yo", () => guardarDisp(c.id, (x) => (x.id === d.id ? { ...x, trusted: true } : x)))}
+                    {!d.revoked && d.id !== deviceId() && btn("Revocar", () => guardarDisp(c.id, (x) => (x.id === d.id ? { ...x, revoked: true, trusted: false } : x)), `${P.red}33`)}
+                  </div>
+                </div>
+              ))}
+            </SeccionPlegable>
+          ))}
+        </>)}
+      </div>
+    </Sheet>
+  );
+};
+
 const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
   const [profiles, setProfiles] = useState([]);   // solo alumnos
   const [ownerProf, setOwnerProf] = useState(null); // perfil dueño guardado (o null = usa la constante)
@@ -36528,6 +36674,7 @@ const App = () => {
   // del alumno). Se muestra por encima de la pestaña actual con una
   // cabecera de "volver", en vez de ocupar un lugar en la barra.
   const [utility, setUtility] = useState(null);
+  const [segAppOpen, setSegAppOpen] = useState(false);
   // Id del día que "Entrenar ahora" (desde Hoy) le pide a TrainTab que
   // arranque directo en focus mode, sin pasar por el selector de rutinas.
   // Vive acá (no dentro de TrainTab) porque el gesto nace en Hoy, una
@@ -36824,6 +36971,7 @@ const App = () => {
     // de duración de esta apertura puntual.
     delegateRef.current = prof;
     delegateSessionStartRef.current = Date.now();
+    reportAccess(prof.id, prof.name);
     const h2 = await logActivityFor(prof.id, "Entró a la app", "login");
     if (h2 && sidRef.current === prof.id) setHistory(h2);
   };
@@ -36863,6 +37011,8 @@ const App = () => {
     lsDelRaw("forja-team-device");
     lsSetRaw("forja-owner-device", "1");
     rememberDeviceIdentity("owner");
+    reportAccess("owner", "Javier (dueño)");
+    if (notifyState() === "granted") subscribeToPush("owner");
     await openIdentity("alumno", rr.students[0]?.id, rr, null);
   };
   // Entrar como miembro del EQUIPO: igual que el dueño, la app completa
@@ -36881,6 +37031,7 @@ const App = () => {
     lsDelRaw("forja-owner-device");
     lsSetRaw("forja-team-device", member.id);
     rememberDeviceIdentity(`team:${member.id}`);
+    reportAccess(`team:${member.id}`, member.name || "Equipo");
     await openIdentity("coach", rr.students[0]?.id, rr, member.id);
   };
   const onLogin = async (user, clave) => {
@@ -37808,6 +37959,8 @@ const App = () => {
             onAI={() => setAiChatOpenSignal((n) => n + 1)} onChat={() => setUtility("chat")} onProfile={onAvatarTap} />
         )}
         {!enSesion && <StorageBanner />}
+        {!enSesion && esDueno && !!lsGetRaw("forja-owner-device") && <AlertaAccesoBanner onOpen={() => setSegAppOpen(true)} />}
+        {esDueno && <SeguridadSheet open={segAppOpen} onClose={() => setSegAppOpen(false)} toast={toast} />}
 
         {/* key={tab}: al cambiar de pestaña, React desmonta el bloque anterior
             y monta uno nuevo con esta key — eso dispara la animación de
