@@ -1,0 +1,1 @@
+// Fuente desplegada en Supabase (edge function forja-acceso): registra accesos por dispositivo, geolocaliza la IP y alerta al dueño por push cuando entra un dispositivo nuevo o revocado. Ver docs/PLATAFORMA.md.
