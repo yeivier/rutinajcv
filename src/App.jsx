@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v482";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v483";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -3412,7 +3412,7 @@ const fmtDateFull = (iso) => {
   return d.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const kg = (n) => (n % 1 === 0 ? String(n) : n.toFixed(1).replace(".", ","));
+const kg = (v) => { const n = parseFloat(String(v).replace(",", ".")); if (!isFinite(n)) return String(v ?? ""); return n % 1 === 0 ? String(n) : n.toFixed(1).replace(".", ","); };
 // Etiqueta cualitativa para las horas de sueño — no hay un "objetivo" de
 // sueño configurable en la app (a diferencia de pasos/agua, donde 12.000 y
 // 5 L son metas redondas de sistema), así que en vez de una meta numérica
@@ -5058,6 +5058,66 @@ async function logActivityFor(studentId, label, type = "action") {
     return h2;
   } catch { return null; }
 }
+
+/* ============================================================
+   Auditoría fina de atletas con acceso (solo la ve el dueño)
+   Guarda, por día, cada evento de la persona: entrada/salida de la app,
+   pantalla a pantalla, cada toque (qué botón y en qué pantalla), inicio
+   y fin del entreno y cada serie con su hora exacta. Vive en claves
+   `forja-audit:<id>:<yyyy-mm-dd>` APARTE del historial del atleta: su
+   app nunca las lee ni las muestra. Es un candado de interfaz (la clave
+   de Supabase es pública), no seguridad de servidor. No se registra el
+   texto que se escribe en campos — solo qué se tocó.
+   ============================================================ */
+const AUD = { sid: null, q: [], timer: null, busy: false, on: false, screen: "" };
+const audDia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function auditEv(k, d) {
+  if (!AUD.sid) return;
+  AUD.q.push({ t: Date.now(), k, d: String(d || "").slice(0, 140) });
+  if (AUD.q.length >= 15) auditFlush();
+  else if (!AUD.timer) AUD.timer = setTimeout(auditFlush, 12000);
+}
+async function auditFlush() {
+  clearTimeout(AUD.timer); AUD.timer = null;
+  if (!AUD.sid || !AUD.q.length || AUD.busy) return;
+  AUD.busy = true;
+  const sid = AUD.sid, batch = AUD.q.splice(0);
+  try {
+    const dias = {};
+    batch.forEach((e) => { (dias[audDia(e.t)] = dias[audDia(e.t)] || []).push(e); });
+    for (const [dia, evs] of Object.entries(dias)) {
+      const key = `forja-audit:${sid}:${dia}`;
+      const cur = await sGetFresh(key);
+      await sSet(key, { ev: [...((cur && cur.ev) || []), ...evs].slice(-3000) });
+    }
+  } catch { AUD.q.unshift(...batch); }
+  AUD.busy = false;
+  if (AUD.q.length && !AUD.timer) AUD.timer = setTimeout(auditFlush, 5000);
+}
+function auditStart(sid) {
+  AUD.sid = sid;
+  if (AUD.on || typeof document === "undefined") return;
+  AUD.on = true;
+  document.addEventListener("click", (e) => {
+    if (!AUD.sid) return;
+    const el = e.target && e.target.closest ? e.target.closest("button,a,[role=button],[role=tab],input,select,textarea,label,summary") : null;
+    if (!el) return;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "input" && el.type === "password") return;
+    let lab = el.getAttribute("aria-label") || el.getAttribute("title") || "";
+    if (!lab && tag !== "input" && tag !== "textarea") lab = (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 50);
+    if (!lab) lab = el.getAttribute("placeholder") || el.getAttribute("name") || tag;
+    auditEv("tap", `${AUD.screen ? AUD.screen + " · " : ""}${lab}`);
+  }, true);
+  document.addEventListener("visibilitychange", () => {
+    if (!AUD.sid) return;
+    if (document.visibilityState === "hidden") { auditEv("out", "Salió o minimizó la app"); auditFlush(); }
+    else auditEv("in", "Volvió a la app");
+  });
+  window.addEventListener("pagehide", () => { auditEv("out", "Cerró la app"); auditFlush(); });
+}
+function auditStop() { auditFlush(); AUD.sid = null; }
+
 // Formatea la duración de una sesión en "Xh Ym" / "Xm" / "<1 min".
 const fmtDuracion = (ms) => {
   const min = Math.round(ms / 60000);
@@ -22739,7 +22799,7 @@ const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
         {/* El coach también puede corregir la sede de una sesión del
             alumno: se escribe en el historial de ESE alumno, que es de
             donde se leyó. */}
-        {openStudent && <ActivityTab plan={openStudent.plan} history={openStudent.history}
+        {openStudent && <ActivityTab verRegistro auditSid={openStudent.id} plan={openStudent.plan} history={openStudent.history}
           saveHistory={(h) => { setOpenStudent((st) => (st ? { ...st, history: h } : st)); sSet(`forja-history:${openStudent.id}`, h); }} />}
       </Sheet>
     </div>
@@ -22889,7 +22949,72 @@ const SesionesMesSemana = ({ sesiones, onOpen }) => {
 /* ============================================================
    MODO COACH — actividad del alumno
    ============================================================ */
-const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
+
+const AUD_KIND = {
+  in: [LogIn, "Entrada"], out: [LogOut, "Salida"], nav: [ArrowRight, "Pantalla"], tap: [Pencil, "Toque"],
+  ent_ini: [Play, "Inicio de entreno"], ent_retoma: [Play, "Retomó entreno"], ent_fin: [Check, "Fin de entreno"],
+  serie: [Dumbbell, "Serie"], serie_edit: [PencilLine, "Serie editada"], serie_des: [Undo2, "Serie desmarcada"],
+};
+const audHora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const AuditoriaDia = ({ sid }) => {
+  const [dia, setDia] = useState(isoDate(new Date()));
+  const [ev, setEv] = useState(null);
+  const [hitos, setHitos] = useState(false);
+  useEffect(() => {
+    let c = false; setEv(null);
+    sGetFresh(`forja-audit:${sid}:${dia}`).then((v) => { if (!c) setEv((v && v.ev) || []); });
+    return () => { c = true; };
+  }, [sid, dia]);
+  const mover = (n) => { const d = new Date(dia + "T12:00:00"); d.setDate(d.getDate() + n); setDia(isoDate(d)); };
+  const lista = (ev || []).filter((e) => !hitos || e.k !== "tap");
+  const first = (k) => (ev || []).find((e) => e.k === k);
+  const last = (k) => [...(ev || [])].reverse().find((e) => e.k === k);
+  const ini = first("ent_ini") || first("ent_retoma"), fin = last("ent_fin"), nSeries = (ev || []).filter((e) => e.k === "serie").length;
+  const nav = { width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  const stat = (v, l) => (<div style={{ flex: 1, minWidth: 0 }}><div className="num" style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.03em" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
+  const d = new Date(dia + "T12:00:00");
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+        <button onClick={() => mover(-1)} aria-label="Día anterior" style={nav}><ChevronLeft size={18} /></button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 15, fontWeight: 700 }}>{d.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })}</div>
+        <button onClick={() => mover(1)} aria-label="Día siguiente" style={nav}><ChevronRight size={18} /></button>
+      </div>
+      {ev === null ? <LoadingBlock label="Cargando…" /> : ev.length === 0 ? (
+        <div style={{ textAlign: "center", color: P.faint2, fontSize: 13.5, padding: "14px 0" }}>Sin actividad este día</div>
+      ) : (<>
+        <Card style={{ padding: "14px 16px", marginBottom: 10 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            {stat(audHora(ev[0].t).slice(0, 5), "entró")}
+            {stat(ini ? audHora(ini.t).slice(0, 5) : "—", "inicio")}
+            {stat(fin ? audHora(fin.t).slice(0, 5) : "—", "fin")}
+            {stat(nSeries, "series")}
+          </div>
+        </Card>
+        <SeccionPlegable titulo="Detalle" resumen={lista.length} plano>
+          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+            {[[false, "Todo"], [true, "Hitos"]].map(([v, l]) => (
+              <button key={l} onClick={() => setHitos(v)} style={{ padding: "6px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, background: hitos === v ? PLATE_GRAD : P.s3, color: hitos === v ? PLATE_FG : P.text }}>{l}</button>
+            ))}
+          </div>
+          <ListaPlegable items={lista} n={30} render={(e, i) => {
+            const [Ic, nom] = AUD_KIND[e.k] || [History, e.k];
+            return (
+              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                <span style={{ width: 24, height: 24, borderRadius: 12, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ic size={12} color={e.k === "tap" ? P.faint2 : SES.acc} /></span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.k === "tap" || e.k === "serie" || e.k === "nav" ? e.d : `${nom}${e.d ? " · " + e.d : ""}`}</span>
+                <span className="num" style={{ fontSize: 12, color: P.faint2, flexShrink: 0, marginTop: 2 }}>{audHora(e.t)}</span>
+              </div>
+            );
+          }} />
+        </SeccionPlegable>
+      </>)}
+    </div>
+  );
+};
+
+const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar, verRegistro, auditSid }) => {
+  const puedeLog = !!verRegistro && !!lsGetRaw("forja-owner-device");
   const [sub, setSub] = useState("ses");
   const [gymAbierto, setGymAbierto] = useState(null);
   const [sesModo, setSesModo] = useState("semana"); // "semana" | "sede"
@@ -22981,7 +23106,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
         <div style={{ marginBottom: 16 }}>
           <SectionSwitch value={sub} onChange={setSub}
             items={[{ id: "resumen", label: "Resumen", Icon: BarChart3 }, { id: "ses", label: "Por sesión", Icon: Calendar },
-                    { id: "ex", label: "Por ejercicio", Icon: Dumbbell }, { id: "log", label: "Registro", Icon: FileText }]} />
+                    { id: "ex", label: "Por ejercicio", Icon: Dumbbell }, ...(puedeLog ? [{ id: "log", label: "Registro", Icon: FileText }] : [])]} />
         </div>
       )}
       {sub === "resumen" && <ProgressSummaryPanel history={history} />}
@@ -23042,8 +23167,9 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
             )}
         </div>
       )}
-      {sub === "log" && (
-        logGroups.length === 0 ? (
+      {sub === "log" && puedeLog && (<>
+        {auditSid && <AuditoriaDia sid={auditSid} />}
+        {logGroups.length === 0 ? (
           <Empty icon={History} title="Sin registro todavía" body="Acá vas a ver cada vez que el alumno entra o sale de la app, qué carga o cambia (comidas marcadas, opciones elegidas, peso, sueño, pasos y más) y cada notificación que le llega al celular, con lo que decía." />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -23070,8 +23196,8 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar }) => {
               </div>
             ))}
           </div>
-        )
-      )}
+        )}
+      </>)}
       <SessionDetailSheet session={openSession} onClose={() => setOpenSession(null)} history={history} onOpenImg={setViewImg}
         onCambiarGym={puedeEditarGym ? (s) => setAsignar({ sesiones: [s], gym: (s.gym || "").trim() }) : null}
         onSaveSets={saveHistory ? guardarSets : null}
@@ -35648,7 +35774,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
         )}
       </div>
       <Sheet open={!!openActivity} onClose={() => setOpenActivity(null)} title={openActivity ? openActivity.name : "Actividad"} tall>
-        {openActivity && <ActivityTab plan={openActivity.plan} history={openActivity.history}
+        {openActivity && <ActivityTab verRegistro auditSid={openActivity.id} plan={openActivity.plan} history={openActivity.history}
           saveHistory={(h) => { setOpenActivity((a) => (a ? { ...a, history: h } : a)); sSet(`forja-history:${openActivity.id}`, h); }} />}
       </Sheet>
     </Sheet>
@@ -36440,6 +36566,35 @@ const App = () => {
   // vigente desde manejadores que no se vuelven a montar (pagehide).
   const delegateRef = useRef(null);
   const delegateSessionStartRef = useRef(null);
+  // Auditoría fina (solo perfiles con acceso): ver AUD.
+  useEffect(() => {
+    if (!delegate || !delegate.id) return undefined;
+    auditStart(delegate.id); auditEv("in", "Entró a la app");
+    return () => auditStop();
+  }, [delegate && delegate.id]);
+  useEffect(() => {
+    AUD.screen = `${tab}${section && section[tab] ? "/" + section[tab] : ""}${utility ? "/" + (typeof utility === "string" ? utility : "util") : ""}`;
+    auditEv("nav", AUD.screen);
+  }, [tab, section, utility]);
+  const audPrevRef = useRef(null);
+  useEffect(() => {
+    const prev = audPrevRef.current; audPrevRef.current = active;
+    if (!AUD.sid) return;
+    if (active && !prev) auditEv(Date.now() - new Date(active.startedAt).getTime() < 30000 ? "ent_ini" : "ent_retoma", active.dayName || "Entrenamiento");
+    else if (!active && prev) auditEv("ent_fin", `${prev.dayName || "Entrenamiento"} · ${(prev.exs || []).reduce((a, e) => a + e.sets.filter((q) => q.done).length, 0)} series hechas`);
+    else if (active && prev) {
+      (active.exs || []).forEach((ex, i) => {
+        const pe = prev.exs && prev.exs[i]; if (!pe || pe.id !== ex.id) return;
+        ex.sets.forEach((q, j) => {
+          const pq = pe.sets[j]; if (!pq) return;
+          const det = `${ex.name} · serie ${j + 1}: ${q.weight || 0} kg × ${q.reps || 0}${q.rir !== "" && q.rir != null ? ` · RIR ${q.rir}` : ""}`;
+          if (q.done && !pq.done) auditEv("serie", det);
+          else if (q.done && pq.done && (q.weight !== pq.weight || q.reps !== pq.reps || q.rir !== pq.rir)) auditEv("serie_edit", det);
+          else if (!q.done && pq.done) auditEv("serie_des", det);
+        });
+      });
+    }
+  }, [active]);
 
   const loadStudent = async (id, name) => {
     let p = await sGet(`forja-plan:${id}`); if (!p) p = emptyPlan();
