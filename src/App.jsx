@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v486";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v487";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -23009,6 +23009,11 @@ const AuditoriaDia = ({ sid }) => {
       {ev === null ? <LoadingBlock label="Cargando…" /> : ev.length === 0 ? (
         <div style={{ textAlign: "center", color: P.faint2, fontSize: 13.5, padding: "14px 0" }}>Sin actividad este día</div>
       ) : (<>
+        {(ev || []).some((e) => e.w === "otro") && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", marginBottom: 10, borderRadius: 14, background: `${P.red}22`, border: `1px solid ${P.red}`, fontSize: 13.5, fontWeight: 700 }}>
+            <AlertTriangle size={16} color={P.red} />Acceso desde otro dispositivo este día
+          </div>
+        )}
         <Card style={{ padding: "14px 16px", marginBottom: 10 }}>
           <div style={{ display: "flex", gap: 8 }}>
             {stat(audHora(ev[0].t, false), "entró")}
@@ -23027,8 +23032,8 @@ const AuditoriaDia = ({ sid }) => {
             const [Ic, nom] = AUD_KIND[e.k] || [History, e.k];
             return (
               <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
-                <span style={{ width: 24, height: 24, borderRadius: 12, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ic size={12} color={e.k === "tap" ? P.faint2 : SES.acc} /></span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.k === "tap" || e.k === "serie" || e.k === "nav" ? e.d : `${nom}${e.d ? " · " + e.d : ""}`}</span>
+                <span style={{ width: 24, height: 24, borderRadius: 12, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Ic size={12} color={e.w === "otro" ? P.red : e.k === "tap" ? P.faint2 : SES.acc} /></span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.k === "tap" || e.k === "serie" || e.k === "nav" || e.k === "acceso" ? e.d : `${nom}${e.d ? " · " + e.d : ""}`}</span>
                 <span className="num" style={{ fontSize: 12, color: P.faint2, flexShrink: 0, marginTop: 2 }}>{audHora(e.t)}</span>
               </div>
             );
@@ -35577,14 +35582,15 @@ function deviceLabel() {
   const pwa = (typeof window !== "undefined" && ((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone)) ? " (app instalada)" : "";
   return `${so} · ${nav}${pwa}`;
 }
-async function reportAccess(identity, name) {
+async function reportAccess(identity, name, actor) {
   try {
-    const last = lsGetRaw(`forja-acc-last:${identity}`);
+    const lk = `forja-acc-last:${identity}:${actor || "atleta"}`;
+    const last = lsGetRaw(lk);
     if (last && Date.now() - last < 4 * 60000) return;
-    lsSetRaw(`forja-acc-last:${identity}`, Date.now());
+    lsSetRaw(lk, Date.now());
     await fetch(`${SB_PROJECT}/functions/v1/forja-acceso`, {
       method: "POST", headers: SB_H, keepalive: true,
-      body: JSON.stringify({ identity, name, deviceId: deviceId(), label: deviceLabel(), tz: new Date().getTimezoneOffset() }),
+      body: JSON.stringify({ identity, name, actor: actor || "atleta", deviceId: deviceId(), label: deviceLabel(), tz: new Date().getTimezoneOffset() }),
     });
   } catch {}
 }
@@ -36734,6 +36740,15 @@ const App = () => {
     AUD.screen = `${tab}${section && section[tab] ? "/" + section[tab] : ""}${utility ? "/" + (typeof utility === "string" ? utility : "util") : ""}`;
     auditEv("nav", AUD.screen);
   }, [tab, section, utility]);
+  // Dueño que abre el espacio de un atleta: queda constancia de que fue ÉL
+  // (y desde qué dispositivo), para distinguirlo del propio atleta.
+  useEffect(() => {
+    if (delegate || !sid || !lsGetRaw("forja-owner-device")) return;
+    const propio = roster && roster.students && roster.students[0] && roster.students[0].id;
+    if (sid === propio) return;
+    const nm = ((roster && roster.students) || []).find((x) => x.id === sid);
+    reportAccess(sid, (nm && nm.name) || sid, "dueno");
+  }, [sid, delegate]);
   const audPrevRef = useRef(null);
   useEffect(() => {
     const prev = audPrevRef.current; audPrevRef.current = active;
