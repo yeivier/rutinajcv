@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v485";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v486";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -3016,6 +3016,25 @@ function stepNumeric(raw, dir) {
 
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
 const todayISO = () => new Date().toISOString();
+// Horas SIEMPRE en Chile (America/Santiago), en 24 h con AM/PM al lado
+// ("14:35 PM"), sin importar la zona del teléfono de quien mira o registra.
+const TZ_CL = "America/Santiago";
+function horaCL(ms, seg) {
+  const d = new Date(ms); if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("es-CL", { timeZone: TZ_CL, hour: "2-digit", minute: "2-digit", second: seg ? "2-digit" : undefined, hourCycle: "h23" }).formatToParts(d);
+  const g = (t) => (parts.find((x) => x.type === t) || {}).value || "";
+  return `${g("hour")}:${g("minute")}${seg ? ":" + g("second") : ""} ${+g("hour") >= 12 ? "PM" : "AM"}`;
+}
+const diaCL = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ_CL }).format(new Date(ms));
+// Inicio/fin de una sesión: lo guardado (startedAt/endedAt) o, en sesiones
+// viejas, el fin = hora de guardado y el inicio = fin − duración.
+function sesTiempos(s) {
+  if (!s) return null;
+  const endRaw = s.endedAt || (typeof s.date === "string" && s.date.length > 10 ? new Date(s.date).getTime() : null);
+  if (!endRaw || Number.isNaN(endRaw)) return null;
+  const ini = s.startedAt ? new Date(s.startedAt).getTime() : endRaw - (s.durationMin || 0) * 60000;
+  return { ini, fin: endRaw, exacto: !!(s.startedAt && s.endedAt) };
+}
 
 /* Perfiles con acceso (usuario + clave) que el dueño crea para delegarle
    la app a otra persona. Es un candado A NIVEL DE INTERFAZ: no hay
@@ -5070,7 +5089,7 @@ async function logActivityFor(studentId, label, type = "action") {
    texto que se escribe en campos — solo qué se tocó.
    ============================================================ */
 const AUD = { sid: null, q: [], timer: null, busy: false, on: false, screen: "" };
-const audDia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const audDia = (ms) => diaCL(ms);
 function auditEv(k, d) {
   if (!AUD.sid) return;
   AUD.q.push({ t: Date.now(), k, d: String(d || "").slice(0, 140) });
@@ -8030,9 +8049,7 @@ const SectionNotes = ({ value, onChange, toast, label = "Comentarios y observaci
 const CHAT_POLL_MS = 6000;
 
 function fmtChatTime(ts) {
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return horaCL(new Date(ts).getTime());
 }
 function fmtChatDay(ts) {
   const d = new Date(ts);
@@ -17186,6 +17203,14 @@ const SessionDetailSheet = ({ session, onClose, history, onOpenImg, onCambiarGym
           <div style={{ fontSize: 14, color: P.dim, marginBottom: 12 }}>
             {fmtDateFull(session.date)} · {session.durationMin} min · {Math.round(session.volume).toLocaleString("es-CL")} kg totales
           </div>
+          {(() => {
+            const t = sesTiempos(session); if (!t) return null;
+            const ent = ((history && history.activityLog) || []).filter((e) => e.type === "login" && new Date(e.ts).getTime() <= t.ini + 300000 && diaCL(new Date(e.ts).getTime()) === diaCL(t.ini)).slice(-1)[0];
+            const f = (k, v) => (<span key={k} style={{ display: "inline-flex", gap: 5, alignItems: "baseline" }}><span style={{ color: P.faint2 }}>{k}</span><span className="num" style={{ color: P.text, fontWeight: 700 }}>{v}</span></span>);
+            return (<div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13.5, marginBottom: 12 }}>
+              {ent && f("Entró", horaCL(new Date(ent.ts).getTime()))}{f("Inició", horaCL(t.ini))}{f("Terminó", horaCL(t.fin))}
+            </div>);
+          })()}
 
           {(!!onSaveSets || !!onDelete) && (
             <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
@@ -22882,6 +22907,7 @@ const SesionFila = ({ s, onOpen }) => {
         <div style={{ fontSize: 13.5, color: P.faint, marginTop: 2, fontWeight: 600 }}>
           {s.setsDone}/{s.setsTotal} series · {Math.round(s.volume).toLocaleString("es-CL")} kg{(s.gym || "").trim() ? ` · ${s.gym}` : ""}
         </div>
+        {(() => { const t = sesTiempos(s); return t ? (<div className="num" style={{ fontSize: 12.5, color: P.faint2, marginTop: 2, fontWeight: 600 }}>{horaCL(t.ini)} → {horaCL(t.fin)}</div>) : null; })()}
       </div>
       {s.hasComments && <MessageSquare size={15} color={P.faint} />}
       {(s.prs || []).length > 0 && <Award size={15} color={P.faint} />}
@@ -22955,9 +22981,9 @@ const AUD_KIND = {
   ent_ini: [Play, "Inicio de entreno"], ent_retoma: [Play, "Retomó entreno"], ent_fin: [Check, "Fin de entreno"],
   serie: [Dumbbell, "Serie"], acceso: [Smartphone, "Acceso"], serie_edit: [PencilLine, "Serie editada"], serie_des: [Undo2, "Serie desmarcada"],
 };
-const audHora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const audHora = (t, seg = true) => horaCL(t, seg);
 const AuditoriaDia = ({ sid }) => {
-  const [dia, setDia] = useState(isoDate(new Date()));
+  const [dia, setDia] = useState(diaCL(Date.now()));
   const [ev, setEv] = useState(null);
   const [hitos, setHitos] = useState(false);
   useEffect(() => {
@@ -22971,7 +22997,7 @@ const AuditoriaDia = ({ sid }) => {
   const last = (k) => [...(ev || [])].reverse().find((e) => e.k === k);
   const ini = first("ent_ini") || first("ent_retoma"), fin = last("ent_fin"), nSeries = (ev || []).filter((e) => e.k === "serie").length;
   const nav = { width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
-  const stat = (v, l) => (<div style={{ flex: 1, minWidth: 0 }}><div className="num" style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.03em" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
+  const stat = (v, l) => (<div style={{ flex: 1, minWidth: 0 }}><div className="num" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
   const d = new Date(dia + "T12:00:00");
   return (
     <div style={{ marginBottom: 18 }}>
@@ -22985,9 +23011,9 @@ const AuditoriaDia = ({ sid }) => {
       ) : (<>
         <Card style={{ padding: "14px 16px", marginBottom: 10 }}>
           <div style={{ display: "flex", gap: 8 }}>
-            {stat(audHora(ev[0].t).slice(0, 5), "entró")}
-            {stat(ini ? audHora(ini.t).slice(0, 5) : "—", "inicio")}
-            {stat(fin ? audHora(fin.t).slice(0, 5) : "—", "fin")}
+            {stat(audHora(ev[0].t, false), "entró")}
+            {stat(ini ? audHora(ini.t, false) : "—", "inicio")}
+            {stat(fin ? audHora(fin.t, false) : "—", "fin")}
             {stat(nSeries, "series")}
           </div>
         </Card>
@@ -30954,21 +30980,6 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
         <SettingRow Icon={Bell} label="Avisar al terminar" hint={avisoActivos === 0 ? "Solo el cronómetro en pantalla" : `${avisoActivos} aviso${avisoActivos === 1 ? "" : "s"} activo${avisoActivos === 1 ? "" : "s"}`} onClick={() => setAvisoOpen(true)}  last />
       </SettingGroup>
 
-      {(
-        <SettingGroup label="Privacidad">
-          <SettingRow Icon={Bell} label="Notificaciones visibles para tu coach" last
-            hint={plan?.notifyLogConsent
-              ? "Tu coach ve, en tu Actividad, qué avisos te llegan al celular y qué decían"
-              : "Desactivado — tu coach no ve el contenido de tus avisos"}
-            right={<Toggle on={!!plan?.notifyLogConsent} onChange={(v) => {
-              if (!savePlan) return;
-              const p = structuredClone(plan);
-              p.notifyLogConsent = v;
-              savePlan(p);
-            }} label="Notificaciones visibles para tu coach" />} />
-        </SettingGroup>
-      )}
-
       <SettingGroup label="Cuenta">
         {<SettingRow Icon={Watch} label="Dispositivos" hint="Relojes, básculas y apps de salud" onClick={onOpenDevices} />}
         {!isDelegate && !!lsGetRaw("forja-owner-device") && <SettingRow Icon={Lock} label="Seguridad" hint="Accesos, dispositivos y alertas" onClick={() => setSegOpen(true)} />}
@@ -37451,7 +37462,7 @@ const App = () => {
       recordedExs.push({ exId: ex.id, name: ex.name });
     });
     if ((a.attachIds || []).length > 0) hasComments = true;
-    h.sessions.push({ id: a.id, date, dayId: a.dayId, dayName: a.dayName, gym: a.gym || "", durationMin, volume, setsDone, setsTotal, prs, hasComments, exs: recordedExs, attachIds: a.attachIds || [] });
+    h.sessions.push({ id: a.id, date, startedAt: a.startedAt, endedAt: new Date().toISOString(), dayId: a.dayId, dayName: a.dayName, gym: a.gym || "", durationMin, volume, setsDone, setsTotal, prs, hasComments, exs: recordedExs, attachIds: a.attachIds || [] });
     setHistory(h);
     sSet(`forja-history:${sidRef.current}`, h).then(() => force((x) => x + 1));
     activeRef.current = null; setActive(null); setSavedAt("");
