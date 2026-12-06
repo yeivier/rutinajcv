@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v487";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v488";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -30972,6 +30972,13 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           defecto, Avisar al terminar) abre su propia hoja de detalle al
           tocarla — nada de lo que ya había se perdió, solo quedó un nivel
           más adentro para que esta pantalla se pueda leer de un vistazo. */}
+      {!isDelegate && !!lsGetRaw("forja-owner-device") && (
+        <SettingGroup label="Cuenta y seguridad · solo tú">
+          <SettingRow Icon={Lock} label="Usuarios y claves" hint="Tu usuario y clave, y los de cada atleta" onClick={onManageAccess} />
+          <SettingRow Icon={AlertTriangle} label="Accesos y alertas" hint="Dispositivos, ubicación y avisos de otro dispositivo" onClick={() => setSegOpen(true)} last />
+        </SettingGroup>
+      )}
+
       <SettingGroup label="Interfaz">
         <SettingRow Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Tema"
           hint={bg ? "Personalizado" : theme === "auto" ? "Automático (según tu teléfono)" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
@@ -30987,7 +30994,6 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
 
       <SettingGroup label="Cuenta">
         {<SettingRow Icon={Watch} label="Dispositivos" hint="Relojes, básculas y apps de salud" onClick={onOpenDevices} />}
-        {!isDelegate && !!lsGetRaw("forja-owner-device") && <SettingRow Icon={Lock} label="Seguridad" hint="Accesos, dispositivos y alertas" onClick={() => setSegOpen(true)} />}
         {!isDelegate && onSwitchAccount && (
           <SettingRow Icon={Users} label="Cambiar de cuenta" hint="Entrar con otro usuario en este teléfono, sin cerrar esta sesión del todo" onClick={onSwitchAccount} />
         )}
@@ -31005,8 +31011,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       {!isDelegate && (
         <SettingGroup label="Gestión">
           <SettingRow Icon={Users} label="Alumnos" hint="Elegir, agregar o renombrar" onClick={onOpenRoster} />
-          <SettingRow Icon={RotateCcw} label="Recuperar alumnos" hint="Buscar rutinas guardadas que no aparecen en tu lista" onClick={onRecoverStudents} />
-          <SettingRow Icon={Lock} label="Perfiles con acceso" hint="Dar acceso a otra persona con usuario y clave" onClick={onManageAccess} last={!canManageTeam} />
+          <SettingRow Icon={RotateCcw} label="Recuperar alumnos" hint="Buscar rutinas guardadas que no aparecen en tu lista" onClick={onRecoverStudents} last={!canManageTeam} />
           {canManageTeam && <SettingRow Icon={Award} label="Equipo" hint="Coaches, nutricionistas y sus permisos" onClick={onOpenTeam} last />}
         </SettingGroup>
       )}
@@ -35774,6 +35779,22 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
   // Cambiar la clave de un alumno (target = id) o la propia del dueño
   // (target = "owner"). La del dueño se guarda como un perfil role "owner" en
   // forja-access que, si existe, pisa a la constante del código.
+  const [generada, setGenerada] = useState(null); // { target, clave } — se muestra una sola vez
+  const claveAzar = async (target) => {
+    const alf = "abcdefghjkmnpqrstuvwxyz23456789";
+    const buf = new Uint32Array(8); crypto.getRandomValues(buf);
+    const clave = [...buf].map((n) => alf[n % alf.length]).join("");
+    setBusy(true); setErr("");
+    const a = await loadAccess();
+    const passHash = await hashClave(clave);
+    if (target === "owner") {
+      const op = a.profiles.find((x) => x.role === "owner");
+      if (op) op.passHash = passHash;
+      else a.profiles = [{ id: "owner_root", user: OWNER_USER, name: "Javier", role: "owner", createdAt: todayISO(), passHash }, ...a.profiles];
+    } else { const q = a.profiles.find((x) => x.id === target); if (q) q.passHash = passHash; }
+    await saveAccess(a);
+    setBusy(false); setGenerada({ target, clave }); refresh();
+  };
   const cambiarClave = async (target) => {
     if (newClave.length < 4) { setErr("La clave nueva necesita al menos 4 caracteres."); return; }
     setBusy(true); setErr("");
@@ -35829,6 +35850,11 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
       </button>
     )
   );
+  const claveAzarUI = (target) => (
+    <button onClick={() => claveAzar(target)} disabled={busy} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: P.dim, flexShrink: 0 }}>
+      <RotateCcw size={13} /> Clave nueva al azar
+    </button>
+  );
   const cambiaClaveUI = (target) => (
     editId === target ? (
       <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
@@ -35854,9 +35880,19 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
           a su <b>modo alumno</b> — no ve tus datos ni los de otros alumnos, no puede pasar a coach
           ni gestionar nada. Podés <b>cambiar el usuario y la clave</b> de cualquiera (y los tuyos)
           cuando quieras, y <b>entrar directo</b> a cualquier perfil para ver exactamente lo que esa
-          persona ve, sin necesitar su clave. Es un candado de la app, no de nivel bancario.
+          persona ve, sin necesitar su clave. Las claves se guardan cifradas: no se pueden ver, pero sí puedes crear una nueva al azar y copiarla. Es un candado de la app, no de nivel bancario.
         </div>
 
+        {generada && (
+          <Card style={{ padding: 14, borderColor: SES.acc }}>
+            <div style={{ fontSize: 13, color: P.faint, marginBottom: 6 }}>Clave nueva de {generada.target === "owner" ? "tu cuenta" : ((profiles.find((x) => x.id === generada.target) || {}).name || "atleta")} — cópiala ahora, no se vuelve a mostrar</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="num" style={{ flex: 1, fontSize: 22, fontWeight: 800, letterSpacing: ".06em", overflowWrap: "anywhere" }}>{generada.clave}</span>
+              <button onClick={() => { try { navigator.clipboard.writeText(generada.clave); } catch {} }} aria-label="Copiar clave" style={{ width: 40, height: 40, borderRadius: 20, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}><Copy size={17} /></button>
+              <button onClick={() => setGenerada(null)} aria-label="Cerrar" style={{ width: 40, height: 40, borderRadius: 20, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={17} /></button>
+            </div>
+          </Card>
+        )}
         {/* Tu propia cuenta de dueño: cambiar tu clave sin tocar código.
             Fila propia para avatar+nombre, fila propia para la acción —
             así nunca se solapan por poco ancho (le pasaba antes: el texto
@@ -35876,6 +35912,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {cambiaUsuarioUI("owner", ownerUser)}
                 {cambiaClaveUI("owner")}
+                {claveAzarUI("owner")}
               </div>
             )}
           </Card>
@@ -35923,6 +35960,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
                     </button>
                     {cambiaUsuarioUI(p.id, p.user)}
                     {cambiaClaveUI(p.id)}
+                    {claveAzarUI(p.id)}
                     <button onClick={() => borrar(p.id)} aria-label={`Borrar el perfil de ${p.name}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: P.red, marginLeft: "auto" }}>
                       <Trash2 size={13} /> Eliminar
                     </button>
