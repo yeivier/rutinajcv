@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v483";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v484";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -36827,6 +36827,26 @@ const App = () => {
     const h2 = await logActivityFor(prof.id, "Entró a la app", "login");
     if (h2 && sidRef.current === prof.id) setHistory(h2);
   };
+  // Al entrar como dueño o equipo SIEMPRE se lee el roster real: si antes
+  // se usó un perfil con acceso en este mismo dispositivo, el estado
+  // `roster` quedó con la lista sintética de esa persona (solo ella) y
+  // el dueño terminaba dentro del espacio de otra persona.
+  const cargarMundoReal = async (rosterArg) => {
+    if (rosterArg) return rosterArg;
+    try {
+      const got = await sGetKnown("forja-roster");
+      const r = got.value;
+      if (r && r.v === ROSTER_VERSION && Array.isArray(r.students) && r.students.length > 0) {
+        setRoster(r);
+        const t = await sGet("forja-team"); if (t && Array.isArray(t.members)) setTeam(t);
+        const lib = await sGet("forja-library"); if (lib && Array.isArray(lib.exercises)) setLibrary(lib.exercises);
+        const bk = await sGet("forja-bookings"); if (bk && Array.isArray(bk.slots)) setBookings({ slots: bk.slots });
+        const av = await sGet("forja-availability"); if (av) setAvailability((a) => ({ ...a, ...av }));
+        return r;
+      }
+    } catch {}
+    return roster;
+  };
   // Entrar como DUEÑO: la app completa con el roster y los datos reales
   // (no un espacio aislado). Se recuerda en el dispositivo para no volver a
   // pedir la clave hasta cerrar sesión. Por defecto entra en modo ALUMNO
@@ -36834,7 +36854,7 @@ const App = () => {
   // lo primero que quiere ver al abrir la app. Cambiar a coach sigue
   // siendo un toque, como siempre.
   const enterOwner = async (rosterArg) => {
-    const rr = rosterArg || roster;
+    const rr = await cargarMundoReal(rosterArg);
     setDelegate(null);
     delegateRef.current = null;
     delegateSessionStartRef.current = null;
@@ -36852,7 +36872,7 @@ const App = () => {
   // pedir la clave hasta cerrar sesión, igual que el dueño.
   const enterTeamMember = async (member, teamArg, rosterArg) => {
     if (teamArg) setTeam(teamArg);
-    const rr = rosterArg || roster;
+    const rr = await cargarMundoReal(rosterArg);
     setDelegate(null);
     delegateRef.current = null;
     delegateSessionStartRef.current = null;
