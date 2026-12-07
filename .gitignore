@@ -2,3 +2,7 @@ node_modules/
 config.js
 ios-wrapper/www/
 ios-wrapper/node_modules/
+
+.claude/settings.local.json
+
+.claude/settings.local.json
