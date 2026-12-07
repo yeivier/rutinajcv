@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v494";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v495";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -129,8 +129,10 @@ const LIGHT_THEME = {
 };
 const DARK_THEME = {
   P: {
-    bg: "#000000", s1: "#0F0F0F", s2: "#141414", s3: "#1C1C1C", s4: "#262626",
-    line: "#383838", text: "#FFFFFF", dim: "#EDEDED", faint: "#D2D2D2", faint2: "#BEBEBE",
+    // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
+    // #000 fondo · #0F0F0F fichas · #080808 pozos (celdas, chips, campos).
+    bg: "#000000", s1: "#0F0F0F", s2: "#0F0F0F", s3: "#080808", s4: "#0B0B0B",
+    line: "#1C1C1C", text: "#FFFFFF", dim: "#EDEDED", faint: "#D2D2D2", faint2: "#BEBEBE",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -140,11 +142,11 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#A1A1AA", red: "#E27D75",
     prog: "#FFFFFF",
     accent2: "#5B9CFF",
-    frame: "#383838", bgGrad: "#000000",
+    frame: "#1C1C1C", bgGrad: "#000000",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#1C1C1C", separatorStrong: "#4A4A4A",
-    textQuaternary: "#A8A8A8", chevron: "#9A9A9A", dotInactive: "#3A3A3A",
+    fillTertiary: "#080808", separatorStrong: "#262626",
+    textQuaternary: "#A8A8A8", chevron: "#9A9A9A", dotInactive: "#262626",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
   // tinta blanca (la del tema oscuro) con texto negro encima.
@@ -206,7 +208,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#000000", card: "#0F0F0F", campo: "#1C1C1C", line: "#383838",
+  bg: "#000000", card: "#0F0F0F", campo: "#080808", line: "#1C1C1C",
   ink: "#FFFFFF", dim: "#E0E0E0", faint: "#B4B4B4",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -6511,14 +6513,14 @@ const _lum = (hex) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{
 const _mezcla = (hex, t) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return hex; const n = parseInt(h, 16); const c = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, "0"); return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`; };
 const _oscuro = () => _lum(P.s1) < 0.35;
 const cardFill = () => {
-  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.05)} 0%, ${_mezcla(P.s1, 0.015)} 100%)`;
+  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.025)} 0%, ${P.s1} 100%)`;
   const base = /^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1;
   return `linear-gradient(180deg, ${_mezcla(base, 0.35)} 0%, ${base} 100%)`;
 };
 // Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
-const pozo = () => (_oscuro() ? "#0B0B0B" : P.s3);
+const pozo = () => P.s3;
 const cardRelief = () => (_oscuro()
-  ? "inset 0 1px 0 rgba(255,255,255,.075), 0 1px 2px rgba(0,0,0,.8), 0 10px 22px -14px rgba(0,0,0,.95)"
+  ? "inset 0 1px 0 rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.8), 0 10px 22px -14px rgba(0,0,0,.95)"
   : "inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.07), 0 10px 22px -14px rgba(16,16,18,.26)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
@@ -16031,7 +16033,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
             <button key={k} onClick={() => onDia(k)} aria-pressed={sel}
               aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
               style={{ aspectRatio: "1 / 1", borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: lleno || esHoy ? 800 : 500,
-                background: lleno ? CAL_COL[e] : e === "falta" ? (_oscuro() ? "#170C0C" : `${CAL_COL.falta}26`) : pozo(),
+                background: lleno ? CAL_COL[e] : e === "falta" ? (_oscuro() ? "#150B0B" : `${CAL_COL.falta}26`) : pozo(),
                 color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : (_oscuro() ? "#CFCFCF" : P.dim),
                 boxShadow: sel ? `0 0 0 2.5px ${P.text}` : esHoy ? `inset 0 0 0 2px ${P.text}` : "none" }}>
               {d.getDate()}
