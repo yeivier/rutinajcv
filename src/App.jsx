@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v495";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v496";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -2553,6 +2553,28 @@ const SB_URL = FJ_CFG.sbUrl || "https://vzenlmcbftopyjzcltxa.supabase.co/rest/v1
 const SB_KEY = FJ_CFG.sbKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6ZW5sbWNiZnRvcHlqemNsdHhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2NjQ5NDksImV4cCI6MjA5ODI0MDk0OX0.CWCrsDVuFEsq3QiAYHRYmsRrD6AI2M7o6ofRUQJXUyY";
 const SB_H = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" };
 const LS_PREFIX = FJ_CFG.lsPrefix || "fjkv:";
+/* ---------- Puerta autenticada (forja-gw) ----------
+   La base ya NO se toca con la clave pública: todo pasa por la función
+   `forja-gw`, que exige un token firmado que se obtiene con usuario y clave
+   (verificados en el servidor) y decide qué claves puede leer/escribir cada
+   rol (dueño, equipo, atleta). */
+const GW_URL = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-gw";
+const TOK_LS = "forja-gw-tok";
+function gwTok() {
+  try { const t = JSON.parse(window.localStorage.getItem(TOK_LS) || "null"); return t && t.token && t.exp > Date.now() ? t : null; } catch { return null; }
+}
+function gwSetTok(t) { try { if (t) window.localStorage.setItem(TOK_LS, JSON.stringify(t)); else window.localStorage.removeItem(TOK_LS); } catch {} }
+const fnHeaders = () => ({ ...SB_H, "x-forja-token": (gwTok() || {}).token || "" });
+function gwAuthLost() {
+  if (!gwTok()) return;
+  gwSetTok(null);
+  try { window.dispatchEvent(new Event("forja-auth-lost")); } catch {}
+}
+async function gw(op, body = {}, ms = 12000) {
+  const r = await fetchWithTimeout(GW_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, "x-forja-token": (gwTok() || {}).token || "" }, body: JSON.stringify({ op, ...body }) }, ms);
+  if (r.status === 401) gwAuthLost();
+  return r;
+}
 const PENDING_KEY = "forja-pending-writes";
 
 const localCache = new Map();   // shared=false → solo esta pestaña (no persiste al recargar)
@@ -2611,10 +2633,9 @@ async function sGet(key, shared = true) {
   if (!shared) return localCache.get(key) ?? null;
   if (remoteCache.has(key)) return remoteCache.get(key);
   try {
-    const r = await fetchWithTimeout(`${SB_URL}?key=eq.${encodeURIComponent(key)}&select=value`, { headers: SB_H });
+    const r = await gw("get", { key });
     if (!r.ok) throw new Error(r.statusText);
-    const rows = await r.json();
-    const val = rows.length ? rows[0].value : null;
+    const val = (await r.json()).value ?? null;
     if (val !== null) { remoteCache.set(key, val); lsSetRaw(key, val); }
     storageOK = true;
     return val;
@@ -2633,11 +2654,8 @@ async function sSet(key, value, shared = true) {
   remoteCache.set(key, value);
   lsSetRaw(key, value); // optimista: el dato queda a salvo en el dispositivo pase lo que pase con la red
   try {
-    const r = await fetchWithTimeout(SB_URL, {
-      method: "POST",
-      headers: { ...SB_H, Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ key, value }),
-    });
+    const r = await gw("set", { key, value }, 20000);
+    if (r.status === 401 || r.status === 403) return false;   // sin permiso o sin sesión: no se reintenta
     if (!r.ok) throw new Error(r.statusText);
     storageOK = true;
     const q = readPendingQueue();
@@ -2692,10 +2710,9 @@ async function mapaEnParalelo(items, fn, limite = 8) {
 
 async function sGetKnown(key) {
   try {
-    const r = await fetchWithTimeout(`${SB_URL}?key=eq.${encodeURIComponent(key)}&select=value`, { headers: SB_H });
+    const r = await gw("get", { key });
     if (!r.ok) throw new Error(r.statusText);
-    const rows = await r.json();
-    const val = rows.length ? rows[0].value : null;
+    const val = (await r.json()).value ?? null;
     if (val !== null) { remoteCache.set(key, val); lsSetRaw(key, val); }
     storageOK = true;
     return { ok: true, value: val };
@@ -2718,10 +2735,9 @@ async function sGetKnown(key) {
 // sGet normal, sin tocar su comportamiento.
 async function sGetFresh(key) {
   try {
-    const r = await fetchWithTimeout(`${SB_URL}?key=eq.${encodeURIComponent(key)}&select=value`, { headers: SB_H });
+    const r = await gw("get", { key });
     if (!r.ok) throw new Error(r.statusText);
-    const rows = await r.json();
-    const val = rows.length ? rows[0].value : null;
+    const val = (await r.json()).value ?? null;
     if (val !== null) { remoteCache.set(key, val); lsSetRaw(key, val); }
     storageOK = true;
     return val;
@@ -2746,16 +2762,9 @@ async function flushPendingWrites() {
   try {
     for (const entry of q) {
       try {
-        if (entry.del) {
-          await fetchWithTimeout(`${SB_URL}?key=eq.${encodeURIComponent(entry.key)}`, { method: "DELETE", headers: SB_H });
-        } else {
-          const r = await fetchWithTimeout(SB_URL, {
-            method: "POST",
-            headers: { ...SB_H, Prefer: "resolution=merge-duplicates,return=minimal" },
-            body: JSON.stringify({ key: entry.key, value: entry.value }),
-          });
-          if (!r.ok) throw new Error(r.statusText);
-        }
+        if (!gwTok()) break;   // sin sesión no hay a quién escribirle: se espera al login
+        const r = entry.del ? await gw("del", { key: entry.key }) : await gw("set", { key: entry.key, value: entry.value }, 20000);
+        if (!r.ok && r.status !== 403 && r.status !== 401) throw new Error(r.statusText);
         storageOK = true;
         writePendingQueue(readPendingQueue().filter((e) => e.key !== entry.key));
       } catch {
@@ -2776,7 +2785,8 @@ async function sDel(key, shared = true) {
   remoteCache.delete(key);
   lsDelRaw(key);
   try {
-    await fetchWithTimeout(`${SB_URL}?key=eq.${encodeURIComponent(key)}`, { method: "DELETE", headers: SB_H });
+    const r = await gw("del", { key });
+    if (!r.ok && r.status !== 403 && r.status !== 401) throw new Error(r.statusText);
     storageOK = true;
     const q = readPendingQueue();
     if (q.some((e) => e.key === key)) writePendingQueue(q.filter((e) => e.key !== key));
@@ -2797,9 +2807,9 @@ async function sDel(key, shared = true) {
 // saber de antemano su id.
 async function sbListKeysLike(prefix) {
   try {
-    const r = await fetchWithTimeout(`${SB_URL}?key=like.${encodeURIComponent(prefix)}*&select=key`, { headers: SB_H });
+    const r = await gw("like", { pattern: `${prefix}*`, limit: 5000 });
     if (!r.ok) throw new Error(r.statusText);
-    const rows = await r.json();
+    const rows = (await r.json()).rows || [];
     return { ok: true, keys: rows.map((x) => x.key) };
   } catch (e) {
     return { ok: false, keys: [] };
@@ -2870,7 +2880,7 @@ async function callClaudeAPI(apiKey, body, { idleMs = 120000, retries = 1 } = {}
       const payload = JSON.stringify({ model: FREE_AI_MODEL, messages, max_tokens: Math.min(body.max_tokens || 2000, 8000), tier: body.tier, ragQuery: body.ragQuery });
       let r;
       try {
-        r = await fetch(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", signal: ctrl.signal, headers: SB_H, body: payload });
+        r = await fetch(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", signal: ctrl.signal, headers: fnHeaders(), body: payload });
         if (!r.ok && r.status !== 429 && r.status !== 503) throw new TypeError("servidor de IA no disponible");
       } catch (e0) {
         if (e0 && e0.name === "AbortError") throw e0;
@@ -3066,6 +3076,8 @@ const saveAccess = (a) => sSet(ACCESS_KEY, a);
 // conexión WHOOP y el perfil de acceso (requisito de las tiendas de apps: borrar datos desde la app).
 async function borrarCuentaDePerfil(id) {
   try { await whoopLlamar("disconnect", { studentId: id }); } catch {}
+  const tk = gwTok();
+  if (tk && tk.role === "athlete") { await gw("delaccount"); return; }
   for (const k of [`forja-plan:${id}`, `forja-history:${id}`, `forja-active:${id}`, `forja-aimem:${id}`, `forja-proposals:${id}`, `forja-whoop:${id}`]) { try { await sDel(k); } catch {} }
   const a = await loadAccess();
   await saveAccess({ ...a, profiles: (a.profiles || []).filter((x) => x.id !== id) });
@@ -7678,12 +7690,10 @@ async function uploadToBucket(file) {
   const ext = (file.name && file.name.includes(".") ? file.name.split(".").pop() : "")
     .toLowerCase().replace(/[^a-z0-9]/g, "") || (file.type === "video/quicktime" ? "mov" : "mp4");
   const path = `${new Date().toISOString().slice(0, 10)}/${uid()}.${ext}`;
-  const r = await fetch(`${SB_PROJECT}/storage/v1/object/${SB_BUCKET}/${path}`, {
-    method: "POST",
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "x-upsert": "true",
-               "Content-Type": file.type || "application/octet-stream" },
-    body: file,
-  });
+  const sg = await gw("signupload", { path }, 20000);
+  const sj = await sg.json().catch(() => ({}));
+  if (!sg.ok || !sj.url) throw new Error(`storage firma ${sg.status}`);
+  const r = await fetch(sj.url, { method: "PUT", headers: { "x-upsert": "true", "Content-Type": file.type || "application/octet-stream" }, body: file });
   if (!r.ok) throw new Error(`storage ${r.status}`);
   return `${SB_PROJECT}/storage/v1/object/public/${SB_BUCKET}/${path}`;
 }
@@ -7728,11 +7738,7 @@ async function subscribeToPush(studentId) {
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
     }
     const j = sub.toJSON();
-    const r = await fetch(`${SB_PROJECT}/rest/v1/forja_push_subs`, {
-      method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ student_id: studentId, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz_offset_minutes: new Date().getTimezoneOffset() }),
-    });
+    const r = await gw("pushsub", { studentId, sub: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz: new Date().getTimezoneOffset() } });
     return r.ok;
   } catch { return false; }
 }
@@ -7741,9 +7747,7 @@ async function unsubscribeFromPush() {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (!sub) return;
-    await fetch(`${SB_PROJECT}/rest/v1/forja_push_subs?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, {
-      method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-    }).catch(() => {});
+    await gw("pushunsub", { endpoint: sub.endpoint }).catch(() => {});
     await sub.unsubscribe();
   } catch {}
 }
@@ -7765,7 +7769,7 @@ async function scheduleRestPush(studentId, seconds, texto) {
   try {
     await fetch(`${SB_PROJECT}/functions/v1/forja-rest-push`, {
       method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+      headers: fnHeaders(),
       body: JSON.stringify({ studentId, token, seconds: Math.ceil(seconds), title: "Descanso terminado", message: texto || "Volvé a la barra." }),
     });
   } catch {}
@@ -7779,7 +7783,7 @@ async function cancelRestPush(studentId) {
   try {
     await fetch(`${SB_PROJECT}/functions/v1/forja-rest-push`, {
       method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+      headers: fnHeaders(),
       body: JSON.stringify({ studentId, action: "cancel" }),
     });
   } catch {}
@@ -29787,7 +29791,7 @@ function buildWatchPayload(plan, history, nombre) {
    recuperación/HRV/esfuerzo → physio, sueño → sleep, entrenos → activities. */
 async function whoopLlamar(action, extra) {
   try {
-    const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/whoop`, { method: "POST", headers: SB_H, body: JSON.stringify({ action, ...extra }) }, 40000);
+    const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/whoop`, { method: "POST", headers: fnHeaders(), body: JSON.stringify({ action, ...extra }) }, 40000);
     const j = await r.json().catch(() => ({}));
     return r.ok ? j : { error: j.error || `Error ${r.status}` };
   } catch { return { error: "Sin conexión con el servidor." }; }
@@ -30293,9 +30297,9 @@ const socSlug = (s) => String(s || "atleta").toLowerCase().normalize("NFD").repl
 const socDia = (p) => (p.fecha || p.ts || "").slice(0, 10);
 async function socFilas(patron, limite = 400) {
   try {
-    const r = await fetchWithTimeout(`${SB_URL}?key=like.${encodeURIComponent(patron)}&select=key,value&order=key.desc&limit=${limite}`, { headers: SB_H });
+    const r = await gw("like", { pattern: patron, values: true, order: "desc", limit: limite }, 20000);
     if (!r.ok) throw new Error(r.statusText);
-    const rows = await r.json();
+    const rows = (await r.json()).rows || [];
     return rows.map((x) => ({ ...(x.value || {}), _k: x.key }));
   } catch { return []; }
 }
@@ -35626,7 +35630,7 @@ async function reportAccess(identity, name, actor) {
     if (last && Date.now() - last < 4 * 60000) return;
     lsSetRaw(lk, Date.now());
     await fetch(`${SB_PROJECT}/functions/v1/forja-acceso`, {
-      method: "POST", headers: SB_H, keepalive: true,
+      method: "POST", headers: fnHeaders(), keepalive: true,
       body: JSON.stringify({ identity, name, actor: actor || "atleta", deviceId: deviceId(), label: deviceLabel(), tz: new Date().getTimezoneOffset() }),
     });
   } catch {}
@@ -35932,7 +35936,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
     await sSet("forja-access-revoked", nuevo);                 // primero la lista, luego el perfil
     const a = await loadAccess();
     await saveAccess({ ...a, profiles: a.profiles.filter((x) => x.id !== pf.id) });
-    try { await fetch(`${SB_PROJECT}/rest/v1/forja_push_subs?student_id=eq.${encodeURIComponent(pf.id)}`, { method: "DELETE", headers: SB_H }); } catch {}
+    try { await gw("pushdel", { studentId: pf.id }); } catch {}
     setConfRev(null); setBusy(false); setRevocados(nuevo.items); refresh();
   };
   const restaurar = async (it) => {
@@ -36973,15 +36977,18 @@ const App = () => {
     let vivo = true;
     const chk = async () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      const g = await sGetKnown(ACCESS_KEY);
-      if (!vivo || !g.ok) return;
-      const sigue = !!(g.value && (g.value.profiles || []).some((x) => x.id === delegate.id));
-      if (!sigue) { vivo = false; logout(); }
+      try { await gw("me", {}, 8000); } catch { /* sin señal: no se cierra */ }   // un 401 dispara forja-auth-lost
     };
     chk(); const t = setInterval(chk, 40000);
     document.addEventListener("visibilitychange", chk);
     return () => { vivo = false; clearInterval(t); document.removeEventListener("visibilitychange", chk); };
   }, [delegate && delegate.id]);
+  // Sesión perdida (token vencido, perfil revocado o borrado): vuelve al login.
+  useEffect(() => {
+    const fn = () => { try { logout(); } catch {} };
+    window.addEventListener("forja-auth-lost", fn);
+    return () => window.removeEventListener("forja-auth-lost", fn);
+  }, []);
   const audPrevRef = useRef(null);
   useEffect(() => {
     const prev = audPrevRef.current; audPrevRef.current = active;
@@ -37293,39 +37300,43 @@ const App = () => {
     reportAccess(`team:${member.id}`, member.name || "Equipo");
     await openIdentity("coach", rr.students[0]?.id, rr, member.id);
   };
+  // Purga lo cacheado en el teléfono cuando entra OTRA persona (el caché local
+  // guarda planes/historiales de quien entró antes).
+  const purgarSiOtraCuenta = (sub) => {
+    try {
+      const last = window.localStorage.getItem("forja-last-sub");
+      if (last && last !== sub) {
+        const keep = new Set([LS_PREFIX + "forja-dev-id"]);
+        Object.keys(window.localStorage).filter((k) => k.startsWith(LS_PREFIX) && !keep.has(k)).forEach((k) => window.localStorage.removeItem(k));
+        remoteCache.clear();
+      }
+      window.localStorage.setItem("forja-last-sub", sub);
+    } catch {}
+  };
+  // Inicio de sesión: usuario y clave se verifican en el SERVIDOR (forja-gw), que
+  // devuelve un token firmado. Ya no se compara nada en el teléfono.
   const onLogin = async (user, clave) => {
-    const u = String(user).trim().toLowerCase();
-    const h = await hashClave(clave);
-    // Siempre se lee lo último del servidor: si la clave se cambió desde otro
-    // teléfono, una copia guardada en este dispositivo/pestaña quedaba vieja
-    // y rechazaba la clave nueva. Solo sin señal se usa la copia local.
-    const fa = await sGetFresh(ACCESS_KEY);
-    const a = (fa && Array.isArray(fa.profiles)) ? fa : await loadAccess();
-    // Dueño: si cambió su clave desde la app hay un perfil role "owner" en
-    // forja-access que MANDA sobre la constante del código; si no, se usa la
-    // constante integrada (funciona sin conexión desde el primer arranque).
-    const ownerProf = a.profiles.find((p) => p.role === "owner");
-    const ownerUser = ownerProf ? ownerProf.user : OWNER_USER;
-    const ownerHash = ownerProf ? ownerProf.passHash : OWNER_HASH;
-    if (u === ownerUser && h === ownerHash) { await enterOwner(); maybeOfferFaceId("owner", "Tú"); return null; }
-    // Equipo: coach con acceso a todo el roster real, según su rol — se
-    // lee `forja-team` fresco acá (no del estado, que puede no estar
-    // cargado todavía si este es el primer login en este dispositivo).
-    const t = await sGetFresh("forja-team");
-    const teamMember = t && Array.isArray(t.members) ? t.members.find((m) => m.user && m.user === u) : null;
-    if (teamMember) {
-      if (h !== teamMember.passHash) return "Usuario o clave incorrectos.";
-      await enterTeamMember(teamMember, t);
-      maybeOfferFaceId(`team:${teamMember.id}`, teamMember.name);
+    let r;
+    try {
+      r = await fetchWithTimeout(GW_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY },
+        body: JSON.stringify({ op: "login", user, pass: clave }) }, 15000);
+    } catch { return "Sin conexión. Revisa tu internet e inténtalo de nuevo."; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) return j.error || "Usuario o clave incorrectos.";
+    purgarSiOtraCuenta(j.sub);
+    gwSetTok({ token: j.token, exp: j.exp, role: j.role, sub: j.sub });
+    if (j.role === "owner") { await enterOwner(); maybeOfferFaceId("owner", "Tú"); return null; }
+    if (j.role === "team") {
+      const t = await sGetFresh("forja-team");
+      const m = t && Array.isArray(t.members) ? t.members.find((x) => `team:${x.id}` === j.sub) : null;
+      if (!m) { gwSetTok(null); return "Usuario o clave incorrectos."; }
+      await enterTeamMember(m, t);
+      maybeOfferFaceId(`team:${m.id}`, m.name);
       return null;
     }
-    // Alumno: perfil con acceso creado por el dueño → espacio aislado.
-    const prof = a.profiles.find((p) => p.user === u && p.role !== "owner");
-    if (!prof || h !== prof.passHash) return "Usuario o clave incorrectos.";
-    const rv = await sGetFresh("forja-access-revoked");
-    if (rv && (rv.ids || []).includes(prof.id)) return "Acceso revocado.";
-    await enterDelegate(prof);
-    maybeOfferFaceId(prof.id, prof.name);
+    lsSetRaw("forja-delegate-profile", j.profile);
+    await enterDelegate(j.profile);
+    maybeOfferFaceId(j.profile.id, j.profile.name);
     return null;
   };
   // Lo que comparten "Cerrar sesión" y "Cambiar de cuenta": terminar la
@@ -37334,6 +37345,7 @@ const App = () => {
   // las dos vive en lo que cada una decide sobre lo recordado en el
   // dispositivo — eso lo hace quien llama, después de esto.
   const closeCurrentSession = () => {
+    gwSetTok(null);
     if (delegateRef.current && delegateSessionStartRef.current) {
       const dur = Date.now() - delegateSessionStartRef.current;
       logActivityFor(delegateRef.current.id, `Cerró sesión (estuvo ${fmtDuracion(dur)})`, "logout");
@@ -37416,7 +37428,27 @@ const App = () => {
         // entrar sin recargar nada). Con 0 o 1 recordada (cualquier otra
         // persona en su propio teléfono) esto no hace nada y sigue el
         // flujo de siempre, sin selector de por medio.
-        const idents = deviceIdentities();
+        // Sin sesión válida (token firmado por el servidor) no se entra a nada: login.
+        const tk = gwTok();
+        if (!tk) {
+          forgetDeviceIdentities();
+          ["forja-owner-device", "forja-delegate-device", "forja-team-device"].forEach(lsDelRaw);
+          setShowLogin(true); setLoading(false); aSalvo(); return;
+        }
+        try {
+          const rr = await gw("refresh", {}, 10000);
+          if (rr.ok) { const jr = await rr.json(); gwSetTok({ token: jr.token, exp: jr.exp, role: jr.role, sub: jr.sub }); }
+        } catch { /* sin señal: se sigue con el token local */ }
+        if (!gwTok()) {
+          forgetDeviceIdentities();
+          ["forja-owner-device", "forja-delegate-device", "forja-team-device"].forEach(lsDelRaw);
+          setShowLogin(true); setLoading(false); aSalvo(); return;
+        }
+        // Las marcas del dispositivo siguen a la sesión (no al revés).
+        if (tk.role === "owner") { lsSetRaw("forja-owner-device", "1"); lsDelRaw("forja-delegate-device"); lsDelRaw("forja-team-device"); }
+        else if (tk.role === "team") { lsSetRaw("forja-team-device", tk.sub.replace(/^team:/, "")); lsDelRaw("forja-delegate-device"); lsDelRaw("forja-owner-device"); }
+        else { lsSetRaw("forja-delegate-device", tk.sub); lsDelRaw("forja-owner-device"); lsDelRaw("forja-team-device"); }
+        const idents = [];
         if (idents.length >= 2) {
           const a = await loadAccess();
           // El dueño y cualquier miembro del EQUIPO ven el roster real (a
@@ -37457,9 +37489,11 @@ const App = () => {
         // ese espacio aislado — nunca ve el roster del dueño.
         const delId = lsGetRaw("forja-delegate-device");
         if (delId) {
-          const a = await loadAccess();
-          const prof = a.profiles.find((p) => p.id === delId);
+          let prof = null;
+          try { const rm = await gw("me"); if (rm.ok) prof = (await rm.json()).profile || null; } catch {}
+          if (!prof && gwTok()) { const pc = lsGetRaw("forja-delegate-profile"); if (pc && pc.id === delId) prof = pc; }  // sin señal
           if (prof) {
+            lsSetRaw("forja-delegate-profile", prof);
             // Face ID activado en este teléfono para este perfil: traba
             // extra antes de mostrar sus datos, aparte de la clave (que
             // ya no se pide en este dispositivo recordado — sin Face ID
@@ -37745,9 +37779,9 @@ const App = () => {
     // así nunca pisa a otra y no tiene que leer antes de escribir.
     let filas = [];
     try {
-      const r = await fetchWithTimeout(`${SB_URL}?key=like.${encodeURIComponent(`forja-watchlog:${id}:`)}*&select=key,value`, { headers: SB_H });
+      const r = await gw("like", { pattern: `forja-watchlog:${id}:*`, values: true });
       if (!r.ok) return;
-      filas = await r.json();
+      filas = (await r.json()).rows || [];
     } catch { return; }
     if (!Array.isArray(filas) || !filas.length) return;
     const res = aplicarLogsReloj(historyRef.current, filas.map((f) => f.value));
