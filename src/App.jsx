@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v491";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v492";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -3384,8 +3384,12 @@ async function seedAccessProfiles() {
   const got = await sGetKnown(ACCESS_KEY);
   const a = (got.value && Array.isArray(got.value.profiles)) ? got.value : { profiles: [] };
   let changed = false;
-  if (got.ok) {
+  // Perfiles REVOCADOS por el dueño: nunca se vuelven a sembrar.
+  const rvg = await sGetKnown("forja-access-revoked");
+  const revocados = new Set(((rvg.value && rvg.value.ids) || []));
+  if (got.ok && rvg.ok) {
     for (const s of SEED_ACCESS) {
+      if (revocados.has(s.id)) continue;
       if (!a.profiles.some((p) => p.user === s.user || p.id === s.id)) {
         a.profiles = [...a.profiles, { id: s.id, user: s.user, passHash: s.passHash, name: s.name, role: s.role, createdAt: s.createdAt }];
         changed = true;
@@ -35914,6 +35918,29 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
   // Cambiar la clave de un alumno (target = id) o la propia del dueño
   // (target = "owner"). La del dueño se guarda como un perfil role "owner" en
   // forja-access que, si existe, pisa a la constante del código.
+  const [revocados, setRevocados] = useState([]);
+  const [confRev, setConfRev] = useState(null);
+  useEffect(() => { if (open) sGetFresh("forja-access-revoked").then((r) => setRevocados((r && r.items) || [])); }, [open, profiles]);
+  const revocar = async (pf) => {
+    setBusy(true);
+    const rv = (await sGetFresh("forja-access-revoked")) || { ids: [], items: [] };
+    const nuevo = { ids: [...new Set([...(rv.ids || []), pf.id])], items: [...(rv.items || []).filter((x) => x.id !== pf.id), { ...pf, revokedAt: new Date().toISOString() }] };
+    await sSet("forja-access-revoked", nuevo);                 // primero la lista, luego el perfil
+    const a = await loadAccess();
+    await saveAccess({ ...a, profiles: a.profiles.filter((x) => x.id !== pf.id) });
+    try { await fetch(`${SB_PROJECT}/rest/v1/forja_push_subs?student_id=eq.${encodeURIComponent(pf.id)}`, { method: "DELETE", headers: SB_H }); } catch {}
+    setConfRev(null); setBusy(false); setRevocados(nuevo.items); refresh();
+  };
+  const restaurar = async (it) => {
+    setBusy(true);
+    const rv = (await sGetFresh("forja-access-revoked")) || { ids: [], items: [] };
+    const nuevo = { ids: (rv.ids || []).filter((x) => x !== it.id), items: (rv.items || []).filter((x) => x.id !== it.id) };
+    await sSet("forja-access-revoked", nuevo);
+    const a = await loadAccess();
+    const { revokedAt, ...pf } = it;
+    await saveAccess({ ...a, profiles: [...a.profiles.filter((x) => x.id !== pf.id), pf] });
+    setBusy(false); setRevocados(nuevo.items); refresh();
+  };
   const [generada, setGenerada] = useState(null); // { target, clave } — se muestra una sola vez
   const claveAzar = async (target) => {
     const alf = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -36096,6 +36123,9 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
                     {cambiaUsuarioUI(p.id, p.user)}
                     {cambiaClaveUI(p.id)}
                     {claveAzarUI(p.id)}
+                    <button onClick={() => (confRev === p.id ? revocar(p) : setConfRev(p.id))} disabled={busy} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 700, color: P.red }}>
+                      <Lock size={13} /> {confRev === p.id ? "¿Confirmar? Toca otra vez" : "Revocar acceso"}
+                    </button>
                     <button onClick={() => borrar(p.id)} aria-label={`Borrar el perfil de ${p.name}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: P.red, marginLeft: "auto" }}>
                       <Trash2 size={13} /> Eliminar
                     </button>
@@ -36103,8 +36133,19 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
                 )}
               </Card>
             ))}
+            {revocados.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: P.faint2, paddingLeft: 4 }}>Accesos revocados</div>
+                {revocados.map((it) => (
+                  <Card key={it.id} style={{ padding: "12px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>{it.name}</span>
+                    <button onClick={() => restaurar(it)} disabled={busy} style={{ fontSize: 13, fontWeight: 700, color: P.dim }}>Restaurar</button>
+                  </Card>
+                ))}
+              </div>
+            )}
             <div style={{ fontSize: 12, color: P.faint2, lineHeight: 1.5, paddingLeft: 4 }}>
-              Borrar un perfil le quita el acceso. Sus datos guardados quedan, pero ya no puede entrar.
+              Revocar corta el acceso al instante y conserva sus datos (se puede restaurar). Borrar un perfil le quita el acceso. Sus datos guardados quedan, pero ya no puede entrar.
             </div>
           </div>
         )}
@@ -36922,6 +36963,21 @@ const App = () => {
     const nm = ((roster && roster.students) || []).find((x) => x.id === sid);
     reportAccess(sid, (nm && nm.name) || sid, "dueno");
   }, [sid, delegate]);
+  // Acceso revocado: si el dueño quita el perfil, la sesión abierta se cierra sola.
+  useEffect(() => {
+    if (!delegate || !delegate.id) return undefined;
+    let vivo = true;
+    const chk = async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const g = await sGetKnown(ACCESS_KEY);
+      if (!vivo || !g.ok) return;
+      const sigue = !!(g.value && (g.value.profiles || []).some((x) => x.id === delegate.id));
+      if (!sigue) { vivo = false; logout(); }
+    };
+    chk(); const t = setInterval(chk, 40000);
+    document.addEventListener("visibilitychange", chk);
+    return () => { vivo = false; clearInterval(t); document.removeEventListener("visibilitychange", chk); };
+  }, [delegate && delegate.id]);
   const audPrevRef = useRef(null);
   useEffect(() => {
     const prev = audPrevRef.current; audPrevRef.current = active;
@@ -37262,6 +37318,8 @@ const App = () => {
     // Alumno: perfil con acceso creado por el dueño → espacio aislado.
     const prof = a.profiles.find((p) => p.user === u && p.role !== "owner");
     if (!prof || h !== prof.passHash) return "Usuario o clave incorrectos.";
+    const rv = await sGetFresh("forja-access-revoked");
+    if (rv && (rv.ids || []).includes(prof.id)) return "Acceso revocado.";
     await enterDelegate(prof);
     maybeOfferFaceId(prof.id, prof.name);
     return null;
