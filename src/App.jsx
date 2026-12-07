@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v490";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v491";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -14053,11 +14053,21 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
     else setPidiendoGym(d);
   };
   if (listMode) {
-    // Día que toca: el siguiente al último que se entrenó dentro de su misma
+    // Día que toca: 1) el que el cronograma semanal marca para HOY (si ya no
+    // se entrenó hoy); 2) si no, el siguiente al último que se entrenó (el
+    // más reciente POR FECHA, no por orden de guardado) dentro de su misma
     // rutina (cíclico); sin historial, el primero de la primera rutina.
     const proximo = (() => {
       if (!routineGroups.length) return null;
-      const ult = [...history.sessions].reverse().find((x) => routineGroups.some((g) => g.days.some((d) => d.id === x.dayId)));
+      const hoyIso = isoDate(new Date());
+      const prog = scheduledDayFor(plan, new Date());
+      if (prog) {
+        const g = routineGroups.find((gg) => gg.days.some((d) => d.id === prog.id));
+        const hecho = (history.sessions || []).some((x) => sesIso(x) === hoyIso && x.dayId === prog.id);
+        if (g && !hecho) { const d = g.days.find((x) => x.id === prog.id); if (d) return { ...d, _rutina: g.label, _hoy: true }; }
+      }
+      const ult = [...(history.sessions || [])].filter((x) => routineGroups.some((g) => g.days.some((d) => d.id === x.dayId)))
+        .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
       let g0 = routineGroups[0], i0 = 0;
       if (ult) {
         const g = routineGroups.find((gg) => gg.days.some((d) => d.id === ult.dayId));
@@ -14111,7 +14121,7 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
         {/* Lo siguiente, a un toque: el día que toca, con su botón de empezar. */}
         {!active && proximo && (
           <Card style={{ padding: "18px 18px 16px", marginBottom: 16 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: P.faint2 }}>Siguiente · {proximo._rutina}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: P.faint2 }}>{proximo._hoy ? "Hoy toca" : "Siguiente"} · {proximo._rutina}</div>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{proximo.name}</div>
             <div style={{ fontSize: 14, color: P.faint2, marginTop: 4 }}>
               {proximo.exs.length} ejercicio{proximo.exs.length !== 1 ? "s" : ""} · {proximo.exs.reduce((t, e) => t + e.sets.length, 0)} series
