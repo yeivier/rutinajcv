@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v488";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v489";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -35627,7 +35627,114 @@ const AlertaAccesoBanner = ({ onOpen }) => {
   );
 };
 
+
+/* Historial de TODOS los accesos (dueño, equipo y atletas): día, hora de
+   Chile, cuenta, quién, dispositivo (este / otro), ubicación aproximada e
+   IP. Viene del historial mensual `forja-access-log:YYYY-MM` que escribe el
+   servidor, más —para lo anterior a que existiera ese registro— las
+   entradas "Entró a la app" que cada atleta ya tenía en su Registro. */
+const HistorialAccesosSheet = ({ open, onClose }) => {
+  const hoy = diaCL(Date.now());
+  const restaDias = (n) => diaCL(Date.now() - n * 86400000);
+  const [desde, setDesde] = useState(restaDias(6));
+  const [hasta, setHasta] = useState(hoy);
+  const [quien, setQuien] = useState("todos");   // todos | este | otros
+  const [cuenta, setCuenta] = useState("todas");
+  const [datos, setDatos] = useState(null);
+  const [cuentas, setCuentas] = useState([]);
+  useEffect(() => {
+    if (!open) return undefined;
+    let vivo = true; setDatos(null);
+    (async () => {
+      const acc = await loadAccess(); const ro = await sGetFresh("forja-roster");
+      const nombres = {}; (acc.profiles || []).forEach((x) => { nombres[x.id] = x.name; }); ((ro && ro.students) || []).forEach((x) => { nombres[x.id] = x.name; });
+      const ids = [...new Set([...(acc.profiles || []).filter((x) => x.role !== "owner").map((x) => x.id), ...((ro && ro.students) || []).map((x) => x.id)])];
+      // meses a leer: de `desde` a `hasta`
+      const meses = []; let [y, m] = desde.slice(0, 7).split("-").map(Number); const fin = hasta.slice(0, 7);
+      for (let g = 0; g < 60; g++) { const k = `${y}-${String(m).padStart(2, "0")}`; meses.push(k); if (k >= fin) break; m++; if (m > 12) { m = 1; y++; } }
+      const logs = await mapaEnParalelo(meses, async (k) => { const r = await sGetFresh(`forja-access-log:${k}`); return (r && r.items) || []; });
+      let items = logs.flat();
+      const primero = items.length ? Math.min(...items.map((x) => x.t)) : Infinity;
+      // Lo anterior al registro del servidor: logins de cada atleta (sin dispositivo ni ubicación)
+      const viejos = await mapaEnParalelo(ids, async (id) => {
+        const h = await sGet(`forja-history:${id}`);
+        return ((h && h.activityLog) || []).filter((e) => e.type === "login").map((e) => ({ t: new Date(e.ts).getTime(), id, n: nombres[id] || id, dv: "", lb: "", lg: "", ip: "", rd: "", w: "legacy", q: "Entró a la app (registro anterior: sin dispositivo ni ubicación)", s: false }));
+      });
+      items = [...items, ...viejos.flat().filter((x) => x.t < primero)].sort((a, b) => b.t - a.t);
+      if (!vivo) return;
+      setCuentas([...new Map(items.map((x) => [x.id, x.id === "owner" ? "Javier (dueño)" : (nombres[x.id] || x.n || x.id)])).entries()]);
+      setDatos(items.map((x) => ({ ...x, n: x.id === "owner" ? "Javier (dueño)" : (nombres[x.id] || x.n || x.id) })));
+    })();
+    return () => { vivo = false; };
+  }, [open, desde, hasta]);
+  const mi = deviceId();
+  const esEste = (x) => !!x.dv && x.dv === mi;
+  const filtrados = (datos || []).filter((x) => {
+    const d = diaCL(x.t);
+    if (d < desde || d > hasta) return false;
+    if (cuenta !== "todas" && x.id !== cuenta) return false;
+    if (quien === "este") return esEste(x);
+    if (quien === "otros") return !esEste(x);
+    return true;
+  });
+  const nOtros = (datos || []).filter((x) => { const d = diaCL(x.t); return d >= desde && d <= hasta && !esEste(x); }).length;
+  const dias = [...new Set(filtrados.map((x) => diaCL(x.t)))];
+  const chip = (id, txt, val, set) => (<button key={id} onClick={() => set(id)} style={{ padding: "6px 13px", borderRadius: 16, fontSize: 13, fontWeight: 700, background: val === id ? PLATE_GRAD : P.s3, color: val === id ? PLATE_FG : P.text, flexShrink: 0 }}>{txt}</button>);
+  const rango = (d1, d2) => { setDesde(d1); setHasta(d2); };
+  const inp = { padding: "8px 10px", borderRadius: 10, background: P.s3, color: P.text, fontSize: 14, border: "none", minWidth: 0, flex: 1 };
+  return (
+    <Sheet open={open} onClose={onClose} title="Historial de accesos" tall>
+      <div style={{ padding: "0 4px 24px" }}>
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 10 }}>
+          {[["Hoy", hoy, hoy], ["7 días", restaDias(6), hoy], ["30 días", restaDias(29), hoy], ["Todo", "2026-01-01", hoy]].map(([t, a, z]) => (
+            <button key={t} onClick={() => rango(a, z)} style={{ padding: "6px 13px", borderRadius: 16, fontSize: 13, fontWeight: 700, background: desde === a && hasta === z ? PLATE_GRAD : P.s3, color: desde === a && hasta === z ? PLATE_FG : P.text, flexShrink: 0 }}>{t}</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+          <input type="date" value={desde} max={hasta} aria-label="Desde" onChange={(e) => e.target.value && setDesde(e.target.value)} style={inp} />
+          <input type="date" value={hasta} min={desde} max={hoy} aria-label="Hasta" onChange={(e) => e.target.value && setHasta(e.target.value)} style={inp} />
+        </div>
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 10 }}>
+          {chip("todos", "Todos", quien, setQuien)}{chip("este", "Este dispositivo", quien, setQuien)}{chip("otros", `Otros dispositivos${nOtros ? " · " + nOtros : ""}`, quien, setQuien)}
+        </div>
+        <select value={cuenta} onChange={(e) => setCuenta(e.target.value)} aria-label="Cuenta" style={{ ...inp, width: "100%", flex: "none", marginBottom: 14 }}>
+          <option value="todas">Todas las cuentas</option>
+          {cuentas.map(([id, nm]) => <option key={id} value={id}>{nm}</option>)}
+        </select>
+        {datos === null ? <LoadingBlock label="Cargando accesos…" /> : filtrados.length === 0 ? (
+          <div style={{ textAlign: "center", color: P.faint2, fontSize: 13.5, padding: "20px 0" }}>Sin accesos en este filtro</div>
+        ) : dias.map((d, di) => {
+          const del = filtrados.filter((x) => diaCL(x.t) === d);
+          const f = new Date(d + "T12:00:00");
+          return (
+            <SeccionPlegable key={d} abierta={di === 0} titulo={f.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })} resumen={`${del.length}${del.some((x) => !esEste(x) && x.w !== "legacy") ? " · otro disp." : ""}`}>
+              <ListaPlegable items={del} n={25} render={(x, i) => {
+                const este = esEste(x);
+                return (
+                  <div key={i} style={{ padding: "10px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{horaCL(x.t, true)}</span>
+                      <span style={{ flex: 1 }} />
+                      <span style={{ fontSize: 11.5, fontWeight: 700, padding: "3px 8px", borderRadius: 10, background: este ? `${SES.acc}22` : x.s ? `${P.red}22` : P.s3, color: este ? SES.acc : x.s ? P.red : P.faint }}>
+                        {x.w === "legacy" ? "sin dato" : este ? "este dispositivo" : x.w === "mio" ? "otro tuyo" : "otro dispositivo"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4, overflowWrap: "break-word" }}>{x.n}</div>
+                    <div style={{ fontSize: 12.5, color: P.faint, marginTop: 3, lineHeight: 1.4, overflowWrap: "anywhere" }}>{x.q}</div>
+                    {(x.lb || x.lg) && <div style={{ fontSize: 12.5, color: P.faint2, marginTop: 2, overflowWrap: "anywhere" }}>{[x.lb, x.lg, x.ip && `IP ${x.ip}`, x.rd].filter(Boolean).join(" · ")}</div>}
+                  </div>
+                );
+              }} />
+            </SeccionPlegable>
+          );
+        })}
+      </div>
+    </Sheet>
+  );
+};
+
 const SeguridadSheet = ({ open, onClose, toast }) => {
+  const [histOpen, setHistOpen] = useState(false);
   const [al, setAl] = useState(null);       // alertas
   const [cuentas, setCuentas] = useState([]); // { id, name, devices }
   const [push, setPush] = useState(notifyState());
@@ -35661,6 +35768,10 @@ const SeguridadSheet = ({ open, onClose, toast }) => {
   return (
     <Sheet open={open} onClose={onClose} title="Seguridad" tall>
       <div style={{ padding: "0 4px 24px" }}>
+        <button onClick={() => setHistOpen(true)} aria-label="Historial de accesos" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 12, borderRadius: 14, background: P.s3, color: P.text, textAlign: "left" }}>
+          <History size={18} /><span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>Historial de todos los accesos</span><ChevronRight size={16} color={P.faint} />
+        </button>
+        <HistorialAccesosSheet open={histOpen} onClose={() => setHistOpen(false)} />
         {push !== "granted" && (
           <button onClick={activarPush} aria-label="Activar avisos al celular" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 12, borderRadius: 14, background: P.s3, color: P.text, textAlign: "left" }}>
             <Bell size={18} /><span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>Recibir alerta en este celular</span><ChevronRight size={16} color={P.faint} />
