@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { createPortal } from "react-dom";
 import {
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
-  Camera, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Camera, Keyboard, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
   Undo2, Redo2, Calendar, Sparkles, SlidersHorizontal, Upload, ArrowRight, Zap, Send, Bell, Paperclip, GripVertical, Layers, Search, Library, Mic, MicOff,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v497";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v498";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -11836,6 +11836,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const [exCmtFor, setExCmtFor] = useState(null);
   // Bloque cuyo menú «···» (acciones secundarias del ejercicio) está abierto.
   const [masBi, setMasBi] = useState(null);
+  const [opcPane, setOpcPane] = useState(null);   // null | "orden" | "paso"
   // Ejercicios abiertos/plegados a mano ({ [bloque]: true|false }). Sin tocar nada,
   // solo el ejercicio en curso está abierto; el resto es una fila corta.
   const [ovr, setOvr] = useState({});
@@ -12298,7 +12299,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     const flecha = reto && reto.estado === "mejor" ? ArrowUp : reto && reto.estado === "peor" ? ArrowDown : null;
     return (
       <span aria-label={c ? `La última vez: ${txt.replace("×", " por ")}` : "Sin registro anterior"}
-        style={{ width: 58, flexShrink: 0, textAlign: "center", fontSize: 13, fontWeight: 500, color: c ? SES.dim : SES.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
+        style={{ width: 70, flexShrink: 0, textAlign: "center", fontSize: 15, fontWeight: 500, color: c ? SES.dim : SES.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
         {txt}{flecha && React.createElement(flecha, { size: 11, strokeWidth: 3, color: reto.estado === "peor" ? SES.faint : SES.ink })}
       </span>
     );
@@ -12469,8 +12470,14 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       );
     }
     return (
-      <div style={{ background: sesCardFill(), border: "none", borderRadius: 24, padding: "18px 14px 6px" }}>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+      <div style={{ background: "transparent", border: "none", padding: "14px 0 6px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          {!block.group && (exs[block.ei].catId || exs[block.ei].iconAttachId) && (
+            <button onClick={() => setFicha(block.ei)} aria-label={`Técnica de ${titulo}`}
+              style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", flexShrink: 0, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+              <ExerciseThumb ex={exs[block.ei]} size={60} radius={30} />
+            </button>
+          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* El nombre se puede editar EN VIVO (renombrar o poner nombre a un
                 ejercicio recién agregado en un entrenamiento libre). En
@@ -12483,7 +12490,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 style={{ width: "100%", boxSizing: "border-box", fontSize: 15.5, fontWeight: 700, color: SES.ink,
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
-              <span style={{ display: "block", fontSize: 20, fontWeight: 600, color: SES.ink, lineHeight: 1.2, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+              <span style={{ display: "block", fontSize: 25, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
                 que ya está en cada fila (reps/RIR objetivo) y en el propio
@@ -12499,31 +12506,39 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </div>
             )}
           </div>
-          {plegable && !sinNombre && (
-            <button onClick={() => setOvr((o) => ({ ...o, [bi]: false }))} aria-expanded aria-label={`Plegar ${titulo}`} title="Plegar"
-              style={{ width: 36, height: 36, margin: "-6px -6px 0 0", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}>
-              <ChevronUp size={20} />
-            </button>
-          )}
+          <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`} title="Opciones del ejercicio"
+            style={{ width: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
+            <MoreHorizontal size={28} strokeWidth={2} />
+          </button>
         </div>
-        {accionesDe(block, bi)}
-        {comentarioEx(block, bi)}
-
         {(indicaciones || tempo) && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-            {indicaciones && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
-            {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} big /></div>}
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 16, padding: "16px 18px", borderRadius: 24, background: SES.card, border: `1px solid ${SES.line}` }}>
+            <Sparkles size={24} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: SES.ink }} />
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+              {indicaciones && <div style={{ fontSize: 18, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
+              {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} big /></div>}
+            </div>
           </div>
         )}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 0 6px" }}>
+          <button onClick={() => onStartRest && onStartRest(exs[block.group ? block.members[0] : block.ei].rest || DEFAULT_REST, block.ei, 0)} aria-label="Iniciar el descanso de este ejercicio"
+            style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 21, fontWeight: 500, color: SES.ink, padding: 0 }}>
+            <Timer size={24} strokeWidth={1.8} /> Descanso: {fmtClock(exs[block.group ? block.members[0] : block.ei].rest || DEFAULT_REST)}
+          </button>
+          <button onClick={() => setExCmtFor(exCmtFor === bi ? null : bi)} aria-label="Agregar nota al ejercicio"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 21, color: SES.faint, padding: 0 }}>
+            <Plus size={22} strokeWidth={1.8} /> Nota
+          </button>
+        </div>
+        {comentarioEx(block, bi)}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 6px", fontSize: 12, fontWeight: 500, color: SES.faint }}>
-          <span style={{ width: 24, flexShrink: 0, textAlign: "center" }}>#</span>
-          <span style={{ width: 58, flexShrink: 0, textAlign: "center" }}>Antes</span>
-          <span style={{ flex: 1, textAlign: "center", textTransform: "capitalize" }}>{unitFor(block.group ? block.members[0] : block.ei)}</span>
-          <span style={{ flex: 1, textAlign: "center" }}>Reps</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 10px", fontSize: 15, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: SES.faint }}>
+          <span style={{ width: 44, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Serie</span>
+          <span style={{ width: 70, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Anterior</span>
+          <span style={{ flex: 1, textAlign: "center" }}>{unitFor(block.group ? block.members[0] : block.ei)}</span>
+          <span style={{ flex: 1, textAlign: "center" }}>Repes</span>
           <span style={{ flex: 1, textAlign: "center" }}>RIR</span>
-          <span style={{ width: 42, flexShrink: 0 }} />
-          <span style={{ width: 26, flexShrink: 0 }} />
+          <span style={{ width: 52, flexShrink: 0, display: "flex", justifyContent: "center" }}><Check size={20} strokeWidth={2} /></span>
         </div>
 
         {block.rows.map((r, i) => {
@@ -12548,7 +12563,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // para quien navega por voz o lector de pantalla.
           const dónde = `${block.group ? `ronda ${(r.round || 0) + 1}` : isWarm ? `aproximación ${meta.no}` : `serie ${meta.no}`} de ${exx.name}`;
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
-          const celda = { flex: true, alto: 8, altoMin: 52, radio: 14, grande: true };
+          const celda = { flex: true, alto: 8, altoMin: 56, radio: 16, grande: true };
           return (
             <React.Fragment key={`${r.ei}-${r.si}`}>
             <div data-set-row data-set-ei={r.ei} data-set-si={r.si}
@@ -12590,11 +12605,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   <Trash2 size={22} />
                 </div>
               )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: sesCardFill(), transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : "transform .18s ease" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : "transform .18s ease" }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
-                style={{ width: 24, flexShrink: 0, textAlign: "center", fontSize: 16, fontWeight: 500, color: abierta2 ? SES.ink : SES.dim, padding: 0 }}>
-                {block.group ? (r.round || 0) + 1 : isWarm ? "A" : meta.no}
+                style={{ width: 44, height: 56, borderRadius: 16, background: sesCellFill(), flexShrink: 0, textAlign: "center", fontSize: 24, fontWeight: 800, color: abierta2 || isWarm ? SES.ink : SES.dim, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
               {antesDe(r, st)}
               <NumCell {...celda} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio=""
@@ -12612,20 +12627,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <button onClick={() => toggleHecha(r.ei, r.si)}
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
-                style={{ width: 42, height: 50, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                   background: st.done ? SES.ink : sesCellFill(), color: st.done ? SES.card : SES.faint, border: "none",
                   transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>
                 <Check size={22} strokeWidth={2.2} />
-              </button>
-              <button onClick={() => (cmtKey === restKey(r.ei, r.si) ? setCmtKey(null) : openCmt(restKey(r.ei, r.si)))}
-                aria-label={`${st.comment ? "Editar el comentario de" : "Comentar"} la ${dónde}`} title="Comentar esta serie"
-                style={{ width: 26, height: 50, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: st.comment ? SES.ink : SES.faint }}>
-                <MessageSquare size={19} strokeWidth={1.8} fill={st.comment ? "currentColor" : "none"} />
-              </button>
-              <button onClick={() => clearSet(r.ei, r.si)} disabled={!tieneDatos(st)}
-                aria-label={`Borrar todo lo anotado en la ${dónde}`} title="Borrar todo lo anotado en esta serie"
-                style={{ width: 26, height: 50, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint, opacity: tieneDatos(st) ? 1 : 0, pointerEvents: tieneDatos(st) ? "auto" : "none" }}>
-                <Trash2 size={18} strokeWidth={1.8} />
               </button>
             </div>
             </div>
@@ -12883,43 +12888,46 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           detrás, sin tocar el flujo. */}
       <div aria-hidden style={{ position: "fixed", inset: 0, background: SES.bg, zIndex: -1 }} />
 
-      {/* Cabecera: cuánto llevas, cuánto falta y la salida. Ya no dice
-          "ejercicio 2 de 7" porque no hay una página actual: están todos
-          abajo, en orden. */}
-      <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "4px 0 6px" }}>
-        <button onClick={() => onLeave && onLeave()} aria-label="Volver (la sesión sigue en curso)"
-          style={{ width: 30, height: 44, flexShrink: 0, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
-          <ChevronLeft size={26} strokeWidth={2} />
+      {/* Cabecera de la sesión (misma lógica que la referencia): botón
+          circular para salir sin cerrar, nombre de la rutina + «En curso»,
+          botón circular de herramientas y «Terminar». Debajo, tres cifras
+          grandes y la barra de avance. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0 2px" }}>
+        <button onClick={() => onLeave && onLeave()} aria-label="Volver (la sesión sigue en curso)" title="Volver"
+          style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: SES.card, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <ChevronDown size={26} strokeWidth={2} />
         </button>
-        <div style={{ flex: "1 0 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 16, whiteSpace: "nowrap", fontWeight: 500, color: SES.ink, fontVariantNumeric: "tabular-nums" }}>
-          <span>{sessionClock(elapsed)}</span><span style={{ color: SES.faint }}>·</span><span style={{ whiteSpace: "nowrap" }}>{doneSets}/{totalSets}</span>
-          {hr.connected && hr.bpm != null && (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><HeartPulse size={14} /> {hr.bpm}</span>
-          )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 16, color: SES.faint, marginTop: 1, whiteSpace: "nowrap" }}>
+            <span className="pulse" style={{ width: 9, height: 9, borderRadius: 5, background: SES.ink, flexShrink: 0 }} />
+            En curso
+            {hr.connected && hr.bpm != null && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 6 }}><HeartPulse size={14} /> {hr.bpm}</span>
+            )}
+          </div>
         </div>
-        <button onClick={() => { if (undoStack.length) undo(); }} disabled={!undoStack.length} aria-label="Deshacer el último cambio" title="Deshacer"
-          style={{ width: 32, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink, opacity: undoStack.length ? 1 : .3 }}>
-          <Undo2 size={19} strokeWidth={1.8} />
-        </button>
-        <button onClick={() => { if (redoStack.length) redo(); }} disabled={!redoStack.length} aria-label="Rehacer el cambio deshecho" title="Rehacer"
-          style={{ width: 32, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink, opacity: redoStack.length ? 1 : .3 }}>
-          <Redo2 size={19} strokeWidth={1.8} />
-        </button>
-        {onOpenAIChat && (
-          <button className="fj-hdr-ai" onClick={() => onOpenAIChat()} aria-label="Preguntarle a la IA durante la sesión" title="Preguntar a la IA"
-            style={{ width: 36, height: 44, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
-            <Sparkles size={22} strokeWidth={1.8} />
-          </button>
-        )}
         <button onClick={() => setHerrOpen(true)} aria-label="Herramientas de la sesión" title="Herramientas"
-          style={{ width: 36, height: 44, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
-          <SlidersHorizontal size={22} strokeWidth={1.8} />
+          style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: SES.card, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Timer size={23} strokeWidth={1.8} />
         </button>
-        <button onClick={() => setSalida(true)} aria-label="Finalizar la sesión"
-          style={{ height: 40, padding: "0 16px", borderRadius: 20, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 16, fontWeight: 500 }}>
-          Finalizar
+        <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
+          style={{ height: 46, padding: "0 18px", borderRadius: 23, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 18, fontWeight: 700 }}>
+          Terminar
         </button>
       </div>
+      <div style={{ display: "flex", padding: "8px 0 0" }}>
+        {[["Duración", sessionClock(elapsed)], ["Volumen", `${Math.round(stats.volumen).toLocaleString("es-CL")} kg`], ["Series", `${doneSets} / ${totalSets}`]].map(([lbl, val], i) => (
+          <div key={lbl} style={{ flex: i === 1 ? "1.1 1 0" : "1 1 0", minWidth: 0 }}>
+            <div style={{ fontSize: 17, color: SES.faint }}>{lbl}</div>
+            <div className="num" style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-.03em", color: i === 2 ? SES.faint : SES.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.15, whiteSpace: "nowrap" }}>{val}</div>
+          </div>
+        ))}
+      </div>
+      <div aria-hidden style={{ height: 7, borderRadius: 4, background: SES.card, overflow: "hidden", margin: "2px 0 6px" }}>
+        <div style={{ height: "100%", width: `${totalSets ? Math.round(doneSets / totalSets * 100) : 0}%`, background: SES.ink, borderRadius: 4, transition: "width .3s ease" }} />
+      </div>
+      <div aria-hidden style={{ height: 1, background: SES.line, margin: "0 -16px" }} />
 
       <div>
         {/* Aviso de sesión retroactiva: deja claro que se está registrando un
@@ -13064,7 +13072,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         // OBJETIVO de esta serie con sobrecarga progresiva: peso y reps a buscar.
         // Trabajo: sale de sugerirProgresion (la última sesión + el rango de reps
         // + el RIR). Aproximación: el % del peso de trabajo de ese ejercicio.
-        const pasoW = u === "lb" ? 5 : 2.5;
+        const pasoW = exs[r.ei] && exs[r.ei].step ? (u === "lb" ? Math.round(exs[r.ei].step * 2.2 * 2) / 2 : exs[r.ei].step) : (u === "lb" ? 5 : 2.5);
         let objetivo = null;
         {
           const rirT = st.rirT !== "" && st.rirT != null ? ` · RIR ${st.rirT}` : "";
@@ -13487,6 +13495,114 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       {/* Las cuatro salidas de una sesión en curso, en el orden en que se
           usan: seguir es lo más común y va arriba; descartar es lo que no
           se puede deshacer y va último, separado y en rojo. */}
+      {/* Opciones del ejercicio («···»): mismas secciones que la referencia —
+          orden en la rutina, ejercicio, configuración y quitar. */}
+      {(() => {
+        const bl = masBi != null ? blocks[masBi] : null;
+        const abierto = !!bl && (bl.group || !esCardio(exs[bl.ei]));
+        const ei = bl && !bl.group ? bl.ei : (bl ? bl.members[0] : 0);
+        const ex = bl ? exs[ei] : null;
+        const nombre = bl ? (bl.group ? bl.members.map((m) => exs[m].name).join(" + ") : ex.name) : "";
+        const cerrar = () => { setMasBi(null); setOpcPane(null); };
+        const fila = (Icon, label, onClick, { valor, sub, rojo, chevron = true } = {}) => (
+          <button key={label} onClick={onClick}
+            style={{ width: "100%", display: "flex", alignItems: "center", gap: 18, padding: "18px 20px", textAlign: "left", color: rojo ? P.red : P.text }}>
+            <Icon size={26} strokeWidth={1.7} style={{ flexShrink: 0, color: rojo ? P.red : P.dim }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 19, fontWeight: 400 }}>{label}</span>
+              {sub && <span style={{ display: "block", fontSize: 17, color: P.faint, marginTop: 4 }}>{sub}</span>}
+            </span>
+            {valor != null && <span style={{ fontSize: 18, color: P.faint }}>{valor}</span>}
+            {chevron && !rojo && <ChevronRight size={22} color={P.faint} style={{ flexShrink: 0 }} />}
+          </button>
+        );
+        const grupo = (titulo, filas) => (
+          <div style={{ marginBottom: 22 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: P.faint, margin: "0 6px 10px" }}>{titulo}</div>
+            <div style={{ background: P.s2, borderRadius: 24, overflow: "hidden" }}>
+              {filas.filter(Boolean).map((f, i) => <div key={i} style={{ borderTop: i ? `1px solid ${P.line}` : "none" }}>{f}</div>)}
+            </div>
+          </div>
+        );
+        const mover = (k, d) => patch((a) => {
+          const b = exBlocks(a.exs); const A = b[k], B = b[k + d]; if (!A || !B) return a;
+          const [lo, hi] = d > 0 ? [A, B] : [B, A];
+          const primero = a.exs.slice(lo.start, lo.end), segundo = a.exs.slice(hi.start, hi.end);
+          a.exs.splice(lo.start, hi.end - lo.start, ...segundo, ...primero);
+          return a;
+        });
+        const sig = bl && !bl.group && blocks[masBi + 1] && !blocks[masBi + 1].group && !esCardio(exs[blocks[masBi + 1].ei]) ? exs[blocks[masBi + 1].ei] : null;
+        const stepKg = ex && ex.step ? ex.step : 2.5;
+        const stepTxt = weightUnit === "lb" ? `${String(Math.round(stepKg * 2.2 * 2) / 2).replace(".", ",")} lb` : `${String(stepKg).replace(".", ",")} kg`;
+        const editable = puedeEditar && bl && !bl.group;
+        const titulo = opcPane === "orden" ? "Reordenar ejercicios" : opcPane === "paso" ? "Incremento de peso" : nombre;
+        return (
+          <Sheet open={abierto} onClose={cerrar} title={titulo} tall>
+            {opcPane === "orden" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <button onClick={() => setOpcPane(null)} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 600, color: P.text, alignSelf: "flex-start", marginBottom: 6 }}>
+                  <ChevronLeft size={18} strokeWidth={2.6} /> Atrás
+                </button>
+                {blocks.map((b2, k) => {
+                  const nm = b2.group ? b2.members.map((m) => exs[m].name).join(" + ") : exs[b2.ei].name;
+                  const btn = { width: 44, height: 44, borderRadius: 22, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" };
+                  return (
+                    <div key={k} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 20, background: k === masBi ? P.s3 : P.s2 }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: k === masBi ? 700 : 500, overflowWrap: "anywhere" }}>{nm || "Ejercicio sin nombre"}</span>
+                      <button onClick={() => { mover(k, -1); if (k === masBi) setMasBi(k - 1); else if (k - 1 === masBi) setMasBi(k); }} disabled={k === 0} aria-label={`Subir ${nm}`} style={{ ...btn, opacity: k === 0 ? .3 : 1 }}><ArrowUp size={20} /></button>
+                      <button onClick={() => { mover(k, 1); if (k === masBi) setMasBi(k + 1); else if (k + 1 === masBi) setMasBi(k); }} disabled={k === blocks.length - 1} aria-label={`Bajar ${nm}`} style={{ ...btn, opacity: k === blocks.length - 1 ? .3 : 1 }}><ArrowDown size={20} /></button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : opcPane === "paso" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <button onClick={() => setOpcPane(null)} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 600, color: P.text, alignSelf: "flex-start", marginBottom: 6 }}>
+                  <ChevronLeft size={18} strokeWidth={2.6} /> Atrás
+                </button>
+                {[1, 1.25, 2, 2.5, 5, 10].map((v) => (
+                  <button key={v} onClick={() => { patchEx(ei, { step: v }); setOpcPane(null); }}
+                    style={{ padding: "18px 20px", borderRadius: 20, background: stepKg === v ? P.s3 : P.s2, fontSize: 19, textAlign: "left", fontWeight: stepKg === v ? 700 : 400, display: "flex", justifyContent: "space-between" }}>
+                    {weightUnit === "lb" ? `${String(Math.round(v * 2.2 * 2) / 2).replace(".", ",")} lb` : `${String(v).replace(".", ",")} kg`}
+                    {stepKg === v && <Check size={22} />}
+                  </button>
+                ))}
+              </div>
+            ) : bl && (
+              <div>
+                <div style={{ fontSize: 18, color: P.faint, margin: "-14px 0 22px" }}>Opciones del ejercicio</div>
+                {grupo("Orden en la rutina", [
+                  puedeEditar && blocks.length > 1 && fila(ArrowUpDown, "Reordenar ejercicios", () => setOpcPane("orden")),
+                ])}
+                {grupo("Ejercicio", [
+                  editable && !!onReplaceEx && fila(RefreshCw, "Cambiar ejercicio", () => { cerrar(); setReemplazoEi(ei); }),
+                  editable && sig && fila(Link2, "Crear biserie", () => {
+                    const k = masBi; cerrar();
+                    patch((a) => { const g = uid(); a.exs[ei].group = g; a.exs[ei + 1].group = g; return a; });
+                  }, { sub: `Con ${sig.name}` }),
+                  fila(Play, "Técnica del ejercicio", () => { cerrar(); setFicha(ei); }),
+                  fila(History, "Historial del ejercicio", () => { cerrar(); setHistAbiertos((prev) => { const n = new Set(prev); (bl.group ? bl.members.map((m) => `${masBi}-${m}`) : [`${masBi}`]).forEach((k) => n.add(k)); return n; }); }),
+                  !!(bl.group ? bl.members : [bl.ei]).some((mi) => !!exs[mi].notes) && fila(FileText, "Indicaciones del coach", () => { const b0 = masBi; cerrar(); setCoachNotesOpen(b0); }),
+                  !!onOpenAIChat && fila(Sparkles, "Preguntar a la IA", () => { cerrar(); onOpenAIChat(); }),
+                  editable && fila(PencilLine, "Renombrar ejercicio", () => { cerrar(); setRenameId(ex.id); }),
+                  editable && !esCardio(ex) && fila(Calculator, "Calcular RM", () => { cerrar(); setCalcOpen(true); }),
+                  editable && bl.rows.length > 1 && fila(Minus, "Quitar la última serie", () => { cerrar(); onRemoveSet(ei); }),
+                ])}
+                {editable && grupo("Configuración", [
+                  fila(Dumbbell, "Incremento de peso", () => setOpcPane("paso"), { valor: stepTxt }),
+                  fila(Scale, "Cómo anotas el peso", () => setWeightUnit(weightUnit === "kg" ? "lb" : "kg"), { valor: weightUnit === "kg" ? "Kilos" : "Libras", chevron: false }),
+                ])}
+                {editable && (
+                  <div style={{ margin: "0 0 10px" }}>
+                    {fila(Trash2, "Quitar ejercicio", () => { cerrar(); onRemoveEx(ei); }, { rojo: true })}
+                  </div>
+                )}
+              </div>
+            )}
+          </Sheet>
+        );
+      })()}
+
       <Sheet open={herrOpen} onClose={() => setHerrOpen(false)} title="Herramientas">
         {(() => {
           const isLight = themeMode !== "dark";
@@ -15051,7 +15167,7 @@ const WHEEL_FIELD_CONF = {
   rir: { title: "RIR", options: RIR_WHEEL_OPTIONS, unit: null, nearest: nearestWheelRir, etiqueta: (v) => `RIR ${v}`,
     parseManual: (t) => { const n = Math.round(+String(t).replace(",", ".")); return isNaN(n) ? null : Math.max(0, n); } },
 };
-const NumberWheelSheet = ({ open, field, value, onClose, onPick }) => {
+const NumberWheelSheetBase = ({ open, field, value, onClose, onPick }) => {
   const conf = WHEEL_FIELD_CONF[field] || WHEEL_FIELD_CONF.weight;
   const [sel, setSel] = useState(() => conf.nearest(value));
   const [manual, setManual] = useState(false);
@@ -15099,6 +15215,92 @@ const NumberWheelSheet = ({ open, field, value, onClose, onPick }) => {
     </Sheet>
   );
 };
+
+/* ---------- Selector de RIR (repeticiones en reserva) ----------
+   Mismo gesto que el de esfuerzo de la referencia: panel inferior con la
+   cifra grande, su nombre y su explicación, una regla de colores para
+   saltar a cualquier valor, − / +, teclado y ✓. El «?» abre qué significa. */
+const RIR_NIVELES = {
+  0: { t: "Al fallo", d: "No podías hacer ni una más", c: "#FF6B5E" },
+  1: { t: "Muy duro", d: "Podías hacer 1 repe más", c: "#FF8A3D" },
+  2: { t: "Duro", d: "Podías hacer 2 repes más", c: "#F5C518" },
+  3: { t: "Moderado", d: "Podías hacer 3 repes más", c: "#B5D86A" },
+  4: { t: "Cómodo", d: "Podías hacer 4 o más repes más", c: "#7FD6A4" },
+};
+const rirNivel = (n) => RIR_NIVELES[Math.max(0, Math.min(4, n))];
+const RirPicker = ({ open, value, onClose, onPick }) => {
+  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
+  const [sel, setSel] = useState(2);
+  const [manual, setManual] = useState(false);
+  const [txt, setTxt] = useState("");
+  const [ayuda, setAyuda] = useState(false);
+  useEffect(() => {
+    if (open) { setSel(value === "" || value == null ? 2 : nearestWheelRir(value)); setManual(false); setTxt(""); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const nv = rirNivel(sel);
+  const mover = (d) => setSel((x) => Math.max(0, Math.min(10, x + d)));
+  const confirmar = () => {
+    if (manual) { const n = Math.round(+String(txt).replace(",", ".")); if (isNaN(n)) return; onPick(Math.max(0, Math.min(10, n))); }
+    else onPick(sel);
+    onClose();
+  };
+  const lado = { height: 76, borderRadius: 24, background: SES.card, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center" };
+  return (
+    <>
+      {rendered && (
+        <SheetPortal>
+          <div onClick={onClose} className={closing ? "scrimOut" : "scrimIn"} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.25)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <div onClick={(e) => e.stopPropagation()} className={closing ? "sheetOut" : "sheetIn"}
+              style={{ width: "100%", maxWidth: "var(--fj-w)", background: SES.bg, borderTop: `1px solid ${SES.line}`, padding: "14px 14px calc(14px + env(safe-area-inset-bottom))", display: "flex", gap: 12, boxSizing: "border-box" }}>
+              <div style={{ flex: 1, minWidth: 0, background: SES.card, borderRadius: 28, padding: "14px 12px 14px", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", minHeight: 250 }}>
+                <button onClick={() => setAyuda(true)} aria-label="Qué es el RIR" title="Qué es el RIR"
+                  style={{ position: "absolute", left: 12, top: 12, width: 34, height: 34, borderRadius: 17, background: SES.bg, color: SES.dim, fontSize: 16, fontWeight: 700 }}>?</button>
+                {manual ? (
+                  <input type="text" inputMode="numeric" autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={String(sel)} aria-label="RIR a mano"
+                    style={{ marginTop: 34, width: 120, textAlign: "center", fontSize: 64, fontWeight: 800, color: SES.ink, background: "transparent", border: "none", outline: "none", fontFamily: "inherit" }} />
+                ) : (
+                  <div className="num" style={{ marginTop: 28, fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: nv.c }}>{sel}</div>
+                )}
+                <div style={{ fontSize: 22, fontWeight: 700, color: nv.c, marginTop: 8 }}>{nv.t}</div>
+                <div style={{ fontSize: 17, color: SES.faint, textAlign: "center", marginTop: 2, padding: "0 6px" }}>{nv.d}</div>
+                <div style={{ flex: 1 }} />
+                <div role="radiogroup" aria-label="RIR" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: 999, padding: 3, marginTop: 14, boxSizing: "border-box",
+                  background: `linear-gradient(90deg, ${rirNivel(4).c}, ${rirNivel(3).c}, ${rirNivel(2).c}, ${rirNivel(1).c}, ${rirNivel(0).c})` }}>
+                  {[4, 3, 2, 1, 0].map((n) => (
+                    <button key={n} role="radio" aria-checked={sel === n} aria-label={`RIR ${n}`} onClick={() => { setManual(false); setSel(n); }}
+                      style={{ width: 44, height: 44, borderRadius: 22, fontSize: 18, fontWeight: 700, color: "#000",
+                        background: sel === n ? rirNivel(n).c : "transparent", border: sel === n ? "3px solid #fff" : "3px solid transparent", boxSizing: "border-box" }}>{n}</button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ width: 96, flexShrink: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+                <button onClick={() => mover(-1)} aria-label="Menos" style={lado}><Minus size={26} strokeWidth={2.4} /></button>
+                <button onClick={() => mover(1)} aria-label="Más" style={lado}><Plus size={26} strokeWidth={2.4} /></button>
+                <button onClick={() => { setManual((m) => !m); setTxt(""); }} aria-label="Escribir con el teclado" style={{ ...lado, background: manual ? SES.ink : SES.card, color: manual ? SES.card : SES.ink }}><Keyboard size={26} strokeWidth={1.8} /></button>
+                <button onClick={confirmar} aria-label="Confirmar" style={{ ...lado, background: SES.ink, color: SES.card }}><Check size={30} strokeWidth={2.4} /></button>
+              </div>
+            </div>
+          </div>
+        </SheetPortal>
+      )}
+      <Sheet open={ayuda} onClose={() => setAyuda(false)} title="">
+        <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: ".12em", color: SES.faint }}>¿QUÉ ES ESTO?</div>
+        <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.03em", margin: "10px 0" }}>RIR (repeticiones en reserva)</div>
+        <div style={{ fontSize: 18, color: P.dim, lineHeight: 1.5, marginBottom: 18 }}>Cuántas repeticiones más podías hacer al terminar la serie. 0 es que no podías hacer ni una más; 2 es que te quedaban unas 2.</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {[0, 1, 2, 4].map((n) => { const v = rirNivel(n); return (
+            <div key={n} style={{ display: "flex", alignItems: "center", gap: 16, padding: "12px 14px", borderRadius: 22, background: P.s2 }}>
+              <span className="num" style={{ width: 56, height: 56, borderRadius: 18, background: v.c, color: "#000", fontSize: 26, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{n}</span>
+              <span><div style={{ fontSize: 19, fontWeight: 600 }}>{v.t}</div><div style={{ fontSize: 16, color: P.faint }}>{v.d}</div></span>
+            </div>); })}
+        </div>
+        <button onClick={() => setAyuda(false)} style={{ width: "100%", height: 62, marginTop: 18, borderRadius: 31, background: SES.ink, color: SES.card, fontSize: 20, fontWeight: 700 }}>Entendido</button>
+      </Sheet>
+    </>
+  );
+};
+const NumberWheelSheet = (props) => (props.field === "rir" ? <RirPicker {...props} /> : <NumberWheelSheetBase {...props} />);
 
 /* ═══════════════════════════════════════════════════════════════════════
    REGISTRO DE MÉTRICAS CORPORALES (v277)
