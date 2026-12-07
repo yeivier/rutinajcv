@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v489";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v490";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6499,10 +6499,24 @@ const SHIFT_TRANSITION = "transform .18s cubic-bezier(.2,.8,.3,1)";
 // que las placas blanco pastel que suele contener.
 // Tarjeta modular (v461): sin borde, separada del fondo solo por un relleno
 // suave. En claro el fondo sigue blanco y la tarjeta es un gris casi blanco.
-const cardFill = () => (/^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1);
+// Relieve (v489): las fichas se despegan del fondo con un degradado suave
+// (más claro arriba), un filo de luz en el borde superior y sombra doble.
+// En oscuro el fondo es negro puro, así que el relieve lo da sobre todo la
+// ficha más clara y su borde de luz; en claro, la sombra.
+const _lum = (hex) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h, 16); return (((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; };
+const _mezcla = (hex, t) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return hex; const n = parseInt(h, 16); const c = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, "0"); return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`; };
+const _oscuro = () => _lum(P.s1) < 0.35;
+const cardFill = () => {
+  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.17)} 0%, ${_mezcla(P.s1, 0.07)} 100%)`;
+  const base = /^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1;
+  return `linear-gradient(180deg, ${_mezcla(base, 0.55)} 0%, ${base} 100%)`;
+};
+const cardRelief = () => (_oscuro()
+  ? "inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 0 1px rgba(255,255,255,.045), 0 14px 26px -10px rgba(0,0,0,.95), 0 3px 8px rgba(0,0,0,.7)"
+  : "inset 0 1px 0 rgba(255,255,255,.95), 0 1px 2px rgba(16,16,18,.08), 0 12px 24px -12px rgba(16,16,18,.30)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
-    style={{ background: cardFill(), border: "none", borderRadius: R_CARD, boxShadow: "none", ...style }}>{children}</div>
+    style={{ background: cardFill(), border: "none", borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
 );
 
 // Anillo cónico (logros de A6, cuenta atrás de Competition Prep): SVG en
@@ -16978,7 +16992,7 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
 const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color }) => { const col = color || COL_M[k]; return (
   <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
     style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
-      padding: "18px 18px 16px", borderRadius: R_CARD, background: cardFill(), boxShadow: "none", color: P.text, minHeight: 132 }}>
+      padding: "18px 18px 16px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
     <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}>
       {Icon && <Icon size={15} strokeWidth={2} color={col || undefined} />}{label}
       <span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
@@ -19628,7 +19642,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
       {/* Atajos con número: suplementos, compras y adherencia de la semana. */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <button onClick={onOpenSupplements} disabled={!onOpenSupplements} aria-label={`Suplementos: ${supplements.length ? `${suppDone} de ${supplements.length}` : "sin cargar"}`}
-          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
+          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
           <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><Pill size={15} /> Suplementos</span>
           <span className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{supplements.length ? suppDone : "—"}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}>{supplements.length ? ` / ${supplements.length}` : ""}</span></span>
           <span style={{ display: "block", height: 5, borderRadius: 3, background: P.s4, overflow: "hidden" }}>
@@ -19636,7 +19650,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           </span>
         </button>
         <button onClick={() => setShopOpen(true)} aria-label={`Lista de compras: ${shopping.length ? `${shopPending} pendientes` : "vacía"}`}
-          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
+          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
           <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><ShoppingCart size={15} /> Compras</span>
           <span className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{shopping.length ? shopPending : "—"}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}>{shopping.length ? " por comprar" : ""}</span></span>
           <span style={{ display: "block", height: 5, borderRadius: 3, background: P.s4, overflow: "hidden" }}>
@@ -28008,7 +28022,7 @@ const CalendarGrid = ({ plan, cursor, setCursor, view, setView, selected, setSel
     {view === "month" && (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 12 }}>
         {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
-          <div key={k} style={{ background: cardFill(), borderRadius: 16, padding: "12px 12px 10px" }}>
+          <div key={k} style={{ background: cardFill(), borderRadius: 16, padding: "12px 12px 10px", boxShadow: cardRelief() }}>
             <div className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: CAL_COL[k] }}>{cuenta[k]}</div>
             <div style={{ fontSize: 12, color: P.faint, marginTop: 5, display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: 4, background: CAL_COL[k], flexShrink: 0 }} />{l}
