@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v496";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v497";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6450,8 +6450,8 @@ const CARD_LIFT = "none";
 // Relieve suave y difuso (en vez de marco): el aire alrededor separa las tarjetas.
 const CARD_SHADOW = "0 0 0 1px var(--fj-line, #E2E2E2)";   // borde fino como sombra: sirve en cualquier superficie
 // Radios del sistema: tarjeta / control / fila.
-const R_CARD = 24;
-const R_TILE = 18;
+const R_CARD = 28;
+const R_TILE = 20;
 const R_ROW = 16;
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -7566,25 +7566,56 @@ const SPLASH_SPARKS = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 37 + 11) % 100, dx: ((i * 29) % 41) - 20, s: 3 + ((i * 7) % 5),
   d: ((i * 53) % 100) / 100 * 1.5 + 0.2, t: 2.4 + ((i * 11) % 10) / 10 * 1.8,
 }));
-const SplashScreen = ({ exiting }) => (
-  <div className="fj splashFadeIn" style={{ minHeight: "100vh", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center",
-    color: P.text, background: P.bg, opacity: exiting ? 0 : 1, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
-    <GlobalStyle />
-    {/* Sin efectos: marca plana, negra, y el nombre. */}
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
-      <div data-fjkeep style={{ width: 96, height: 96, borderRadius: 28, display: "flex", alignItems: "center", justifyContent: "center", background: PLATE_GRAD }}>
-        <svg viewBox="0 0 24 24" width={56} height={56} aria-hidden="true" fill={PLATE_FG}>
-          <rect x="8" y="10.6" width="8" height="2.8" rx="1" />
-          <rect x="2.5" y="8.2" width="2" height="7.6" rx="0.7" />
-          <rect x="5" y="6.6" width="2.5" height="10.8" rx="0.9" />
-          <rect x="16.5" y="6.6" width="2.5" height="10.8" rx="0.9" />
-          <rect x="19.5" y="8.2" width="2" height="7.6" rx="0.7" />
-        </svg>
+const SplashScreen = ({ exiting }) => {
+  const fila = [0, 1, 2, 3, 4, 5];
+  return (
+    <div className="fj splashFadeIn" style={{ minHeight: "100vh", minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", padding: "calc(70px + env(safe-area-inset-top)) 22px 30px",
+      color: P.text, background: P.bg, opacity: exiting ? 0 : 1, transition: `opacity ${DUR_ROW}ms ${EASE_STD}`, boxSizing: "border-box" }}>
+      <GlobalStyle />
+      <style>{`
+        .sp-mk { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; }
+        .sp-h { font-size: 33px; line-height: 1.05; font-weight: 800; letter-spacing: -.035em; text-align: center; margin: 22px 0 8px; }
+        .sp-p { height: 22px; position: relative; width: 100%; text-align: center; color: ${P.faint}; font-size: 16px; }
+        .sp-p span { position: absolute; left: 0; right: 0; opacity: 0; animation: spTxt 2.4s ease both; }
+        .sp-list { position: relative; width: 100%; max-width: 420px; margin-top: 26px; }
+        .sp-day { display: flex; align-items: center; gap: 14px; height: 64px; border-radius: 24px; margin: 0 0 12px; padding: 0 18px; background: ${P.s1}; border: 1px solid ${P.line}; opacity: 0; animation: spDay .5s cubic-bezier(.2,.85,.25,1) both; }
+        .sp-day b { font-size: 16px; font-weight: 700; color: ${P.dim}; }
+        .sp-bars { display: flex; flex-direction: column; gap: 7px; margin-left: 6px; flex: 1; }
+        .sp-bars i { display: block; height: 7px; border-radius: 4px; background: ${P.s3}; overflow: hidden; position: relative; }
+        .sp-bars i::after { content: ""; position: absolute; inset: 0; background: ${P.text}; opacity: .55; transform-origin: left; transform: scaleX(0); animation: spFill .6s ease forwards; animation-delay: inherit; }
+        .sp-bars i:last-child { width: 62%; }
+        .sp-rail { position: absolute; left: 6px; top: 20px; bottom: 44px; width: 2px; background: ${P.line}; }
+        .sp-rail::after { content: ""; position: absolute; left: -1px; top: 0; width: 2px; background: ${P.text}; height: 100%; transform-origin: top; transform: scaleY(0); animation: spRail 1.9s ease .2s forwards; }
+        .sp-dot { position: absolute; left: 1px; top: 20px; width: 12px; height: 12px; border-radius: 50%; background: ${P.text}; margin-left: -5px; box-shadow: 0 0 18px ${P.text}; animation: spDot 1.9s ease .2s forwards; }
+        .sp-tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: auto; padding-top: 16px; }
+        .sp-tags span { padding: 11px 17px; border-radius: 999px; background: ${P.s1}; border: 1px solid ${P.line}; font-size: 15px; color: ${P.dim}; }
+        @keyframes spDay { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+        @keyframes spFill { to { transform: scaleX(1); } }
+        @keyframes spRail { to { transform: scaleY(1); } }
+        @keyframes spDot { to { top: calc(100% - 44px); } }
+        @keyframes spTxt { 0% { opacity: 0; transform: translateY(6px); } 15%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+      `}</style>
+      <div className="sp-mk" data-fjkeep>{BRAND.name}</div>
+      <h1 className="sp-h">Tu espacio está<br />tomando forma</h1>
+      <div className="sp-p">
+        <span style={{ animationDuration: "0.9s" }}>Preparando tu programa</span>
+        <span style={{ animationDelay: ".8s", animationDuration: "0.9s" }}>Organizando tus sesiones</span>
+        <span style={{ animationDelay: "1.6s", animationDuration: "1.2s", animationFillMode: "both" }}>Casi listo</span>
       </div>
-      <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: ".14em", paddingLeft: ".14em", lineHeight: 1 }}>{BRAND.name}</div>
+      <div className="sp-list">
+        <div className="sp-rail" /><div className="sp-dot" />
+        {fila.map((i) => (
+          <div key={i} className="sp-day" style={{ animationDelay: `${0.15 + i * 0.22}s`, marginLeft: i * 10 }}>
+            <Dumbbell size={20} color={P.faint} />
+            <b>Día {i + 1}</b>
+            <span className="sp-bars" style={{ animationDelay: `${0.5 + i * 0.22}s` }}><i style={{ animationDelay: `${0.5 + i * 0.22}s` }} /><i style={{ animationDelay: `${0.62 + i * 0.22}s` }} /></span>
+          </div>
+        ))}
+      </div>
+      <div className="sp-tags"><span>Tu rutina</span><span>Tu nutrición</span><span>Tu progreso</span></div>
     </div>
-  </div>
-);
+  );
+};
 
 /* ---------------- Glosario UI ---------------- */
 // Quita tildes y pasa a minúsculas, para que buscar "mev" o "número" encuentre
@@ -35313,144 +35344,210 @@ const LandingFaq = ({ q, a }) => {
   );
 };
 
-const LandingView = ({ onAtleta, onEntrenador, onLogin }) => {
-  const rotulo = { fontSize: 11.5, fontWeight: 700, letterSpacing: ".14em", color: P.ember, textTransform: "uppercase" };
-  const h2 = { className: "fj-display", style: { fontSize: 30, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".01em", color: P.text, margin: "10px 0 0", lineHeight: 1.04 } };
-  const seccion = { maxWidth: 620, margin: "0 auto", padding: "0 20px" };
-  const pilares = [
-    { Icon: Flame, t: "Mesociclos", d: "Bloques con fases de acumulación, intensificación y descarga. RIR objetivo por serie, no fitness genérico." },
-    { Icon: Dumbbell, t: "Ejecución en el gym", d: "Logger a pantalla completa: peso × reps × RIR, historial de la última vez, timer de descanso y PRs al terminar." },
-    { Icon: Camera, t: "Físico medible", d: "e1RM, volumen por grupo muscular y check-ins de físico con fotos F/S/B y comparador antes/después." },
-  ];
-  const pasos = [
-    { n: "1", t: "Elige tu camino", d: "Atleta que entrena solo o entrenador que gestiona atletas. Puedes ser ambos en la misma cuenta." },
-    { n: "2", t: "Arranca tu bloque", d: "Plantilla PPL, Upper/Lower o Full body — o el bloque que te asigne tu coach." },
-    { n: "3", t: "Registra bajo la barra", d: "Cada serie con su RIR. FORJA calcula carga, volumen y progreso mientras entrenas." },
-  ];
+/* ---------------- Landing animada (pantalla completa, sin scroll) ----------------
+   Cuatro escenas con una ficha inclinada que se anima sola (series que se
+   marcan, plan del día, ranking, semana y músculos), puntos de progreso que
+   se llenan y cambio automático cada 5 s (o al tocar / deslizar). Siempre en
+   negro y blanco: la marca FORJA no usa color. */
+const LD_SLIDES = [
+  { id: "anota", t: ["Anota tu entreno.", "Supera tu marca."], d: "Peso, repeticiones y RIR. Siempre ves lo que hiciste la última vez." },
+  { id: "plan", t: ["Tu coach te dice", "cuánto levantar."], d: "Cada día, el peso y las repeticiones justas según cómo vienes." },
+  { id: "equipo", t: ["Entrena con", "tu equipo."], d: "Mira quién entrena, súmate y compite cada mes." },
+  { id: "fisico", t: ["Mira cómo", "cambias."], d: "Tus músculos, récords y fuerza, semana a semana." },
+];
+const LD_MS = 5200;
+const LD_CSS = `
+.ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
+.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #151515 0%, #0b0b0b 52%, #000 100%); }
+.ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
+.ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
+.ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
+.ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
+.ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
+.ld-card { background: #151515; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card.alt { transform: rotate(2deg); }
+.ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ld-ttl { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.ld-side { margin-left: auto; font-size: 13.5px; color: rgba(255,255,255,.62); font-weight: 600; }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 18px; background: rgba(255,255,255,.035); margin-top: 8px; }
+.ld-n { width: 20px; font-weight: 700; color: rgba(255,255,255,.55); }
+.ld-big { font-size: 25px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ld-big small { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.6); margin: 0 3px; }
+.ld-chk { margin-left: auto; width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.35); }
+.ld-set { animation: ldRow .55s ease forwards; }
+.ld-set .ld-chk { animation: ldChk .55s ease forwards; animation-delay: inherit; }
+.ld-chip { font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; margin-left: auto; white-space: nowrap; }
+.ld-chip.mute { background: rgba(255,255,255,.05); color: rgba(255,255,255,.6); }
+.ld-pop { animation: ldPop .6s cubic-bezier(.2,.9,.3,1.2) both; }
+.ld-type { overflow: hidden; white-space: nowrap; width: 0; max-width: 100%; font-size: 13.5px; color: rgba(255,255,255,.6); margin-top: 12px; padding-left: 4px; animation: ldType 2s steps(36) forwards; }
+.ld-lb { position: relative; height: 176px; }
+.ld-lb .ld-row { position: absolute; left: 0; right: 0; margin: 0; height: 54px; }
+.ld-medal { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #000; flex: 0 0 auto; }
+.ld-invite { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.05); font-size: 13.5px; color: rgba(255,255,255,.75); animation: ldPop .6s ease 2.7s both; }
+.ld-ok { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: #fff; color: #000; font-weight: 800; font-size: 13px; }
+.ld-week { display: flex; justify-content: space-between; margin: 4px 4px 12px; }
+.ld-day { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: rgba(255,255,255,.5); font-weight: 600; }
+.ld-day b { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.1); display: block; }
+.ld-day.on b { animation: ldDot .5s ease both; }
+.ld-body { display: flex; justify-content: center; gap: 34px; margin-top: 4px; }
+.ld-muscle { opacity: 0; animation: ldFade .8s ease 1.1s forwards; }
+.ld-text { position: relative; z-index: 2; padding: 6px 28px 0; min-height: 138px; }
+.ld-h { font-size: 38px; line-height: 1.02; font-weight: 800; letter-spacing: -.035em; margin: 0; animation: ldUp .6s ease both; }
+.ld-p { font-size: 16.5px; color: rgba(255,255,255,.62); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldUp .6s ease .12s both; }
+.ld-dots { position: relative; z-index: 2; display: flex; gap: 10px; padding: 18px 28px 0; align-items: center; }
+.ld-root .ld-dot { height: 9px; width: 9px; border-radius: 5px; background: rgba(255,255,255,.22); border: 0; padding: 0; position: relative; overflow: hidden; transition: width .35s ease; }
+.ld-root .ld-dot.on { width: 72px; }
+.ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: ldProg ${LD_MS}ms linear forwards; }
+.ld-cta { position: relative; z-index: 2; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
+.ld-root .ld-btn.main { background: #F5F5F5; color: #000; border-color: #F5F5F5; }
+.ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 16px; font-weight: 600; padding: 0 6px; }
+@keyframes ldFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes ldIn { from { opacity: 0; transform: translateX(46px) rotate(1.5deg) scale(.95); } to { opacity: 1; } }
+@keyframes ldUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ldFade { to { opacity: 1; } }
+@keyframes ldRow { to { background: rgba(255,255,255,.12); } }
+@keyframes ldChk { to { background: #fff; color: #000; } }
+@keyframes ldPop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ldType { to { width: 36ch; } }
+@keyframes ldDot { from { transform: scale(.4); background: rgba(255,255,255,.1); } to { transform: scale(1); background: #fff; } }
+@keyframes ldProg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ldMv { to { transform: translateY(var(--dy)); } }
+@keyframes ldOut { to { opacity: 0; } }
+@keyframes ldInN { to { opacity: 1; } }
+@keyframes ldMedBg { to { background: var(--c2); } }
+@media (prefers-reduced-motion: reduce) { .ld-float, .ld-card, .ld-set, .ld-chk { animation: none !important; } }
+`;
+const LdCheck = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+const LdCuerpo = ({ frente }) => {
+  const base = "#1b1b1b", borde = "rgba(255,255,255,.34)", on = "#fff";
   return (
-    <div className="fj" style={{ minHeight: "100vh", minHeight: "100dvh", background: P.bg, color: P.text, overflowX: "hidden" }}>
+    <svg width="104" height="210" viewBox="0 0 104 210" aria-hidden="true">
+      <g stroke={borde} strokeWidth="1.2" fill={base} strokeLinejoin="round" strokeLinecap="round">
+        <ellipse cx="52" cy="14" rx="9.5" ry="11.5" />
+        <rect x="47" y="24" width="10" height="9" rx="3" />
+        <path d="M30 38 Q52 31 74 38 L71 70 Q69 92 66 104 Q52 110 38 104 Q35 92 33 70 Z" />
+        <rect x="17" y="38" width="13" height="50" rx="6.5" transform="rotate(7 23 38)" />
+        <rect x="74" y="38" width="13" height="50" rx="6.5" transform="rotate(-7 81 38)" />
+        <rect x="12" y="86" width="11" height="52" rx="5.5" transform="rotate(5 17 86)" />
+        <rect x="81" y="86" width="11" height="52" rx="5.5" transform="rotate(-5 87 86)" />
+        <path d="M37 104 H51 L49 150 Q48 178 46 198 Q45 204 39 204 Q33 204 34 197 Q36 170 36 150 Z" />
+        <path d="M67 104 H53 L55 150 Q56 178 58 198 Q59 204 65 204 Q71 204 70 197 Q68 170 68 150 Z" />
+      </g>
+      {frente ? (
+        <g className="ld-muscle" fill={on} stroke="none">
+          <path d="M36 46 Q49 42 51 53 Q50 64 38 63 Q32 56 36 46Z" />
+          <path d="M68 46 Q55 42 53 53 Q54 64 66 63 Q72 56 68 46Z" />
+          <ellipse cx="26" cy="45" rx="7" ry="8" /><ellipse cx="78" cy="45" rx="7" ry="8" />
+        </g>
+      ) : (
+        <g className="ld-muscle" fill={on} stroke="none">
+          <path d="M44 34 L52 38 L60 34 L58 48 L52 52 L46 48Z" />
+          <path d="M35 54 Q49 56 51 62 L50 90 Q39 88 35 70Z" />
+          <path d="M69 54 Q55 56 53 62 L54 90 Q65 88 69 70Z" />
+        </g>
+      )}
+    </svg>
+  );
+};
+const LdEscena = ({ id }) => {
+  const cab = (Icon, t, lado) => (
+    <div className="ld-head"><span className="ld-ico"><Icon size={20} color="#fff" /></span><span className="ld-ttl">{t}</span>{lado && <span className="ld-side">{lado}</span>}</div>
+  );
+  if (id === "anota") {
+    const sets = [["60", "10", ".9s"], ["65", "8", "1.9s"], ["70", "6", "2.9s"]];
+    return (
+      <div className="ld-card">
+        {cab(Dumbbell, "Press de banca")}
+        {sets.map(([kgs, reps, d], i) => (
+          <div key={i} className="ld-row ld-set" style={{ animationDelay: d }}>
+            <span className="ld-n">{i + 1}</span>
+            <span className="ld-big">{kgs}<small>kg ×</small>{reps}</span>
+            <span className="ld-chk" style={{ animationDelay: d }}><LdCheck /></span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (id === "plan") {
+    const filas = [["Press de banca", "62,5", "8", "+2,5 kg", false, ".5s"], ["Remo con barra", "50", "10", "Igual", true, ".9s"], ["Press militar", "32,5", "9", "+1 rep", false, "1.3s"]];
+    return (
+      <div className="ld-card alt">
+        {cab(Sparkles, "Tu plan de hoy")}
+        {filas.map(([n, kgs, reps, chip, mute, d]) => (
+          <div key={n} className="ld-row ld-pop" style={{ animationDelay: d, flexDirection: "column", alignItems: "stretch", gap: 2 }}>
+            <span style={{ fontSize: 13.5, color: "rgba(255,255,255,.6)" }}>{n}</span>
+            <span style={{ display: "flex", alignItems: "center" }}><span className="ld-big">{kgs}<small>kg ×</small>{reps}</span><span className={"ld-chip" + (mute ? " mute" : "")}>{chip}</span></span>
+          </div>
+        ))}
+        <div className="ld-type" style={{ animationDelay: "1.7s" }}>Te sobraron repes: hoy subimos peso.</div>
+      </div>
+    );
+  }
+  if (id === "equipo") {
+    const medalla = (n1, n2, c1, c2) => (
+      <span className="ld-medal" style={{ background: c1, position: "relative", animation: n2 ? `ldMedBg .1s linear 1.5s forwards` : undefined, "--c2": c2 }}>
+        <span style={n2 ? { animation: "ldOut .35s ease 1.5s forwards" } : undefined}>{n1}</span>
+        {n2 && <span style={{ position: "absolute", opacity: 0, animation: "ldInN .35s ease 1.65s forwards" }}>{n2}</span>}
+      </span>
+    );
+    return (
+      <div className="ld-card">
+        {cab(Users, "Tu equipo", "12 ahora")}
+        <div className="ld-lb">
+          <div className="ld-row" style={{ top: 0 }}>{medalla("1", null, "#fff")}<b style={{ fontSize: 17 }}>Laura</b><span className="ld-side">18 días</span></div>
+          <div className="ld-row" style={{ top: 58, "--dy": "58px", animation: "ldMv .7s ease 1.5s forwards" }}>{medalla("2", "3", "#bdbdbd", "#8a8a8a")}<b style={{ fontSize: 17 }}>Andrés</b><span className="ld-side">16 días</span></div>
+          <div className="ld-row" style={{ top: 116, "--dy": "-58px", background: "rgba(255,255,255,.14)", animation: "ldMv .7s ease 1.5s forwards" }}>
+            {medalla("3", "2", "#8a8a8a", "#bdbdbd")}<b style={{ fontSize: 17 }}>Tú</b>
+            <span className="ld-chip" style={{ padding: "4px 9px", opacity: 0, animation: "ldInN .4s ease 2.1s forwards" }}>↑</span>
+            <span className="ld-side" style={{ marginLeft: 8, position: "relative" }}>
+              <span style={{ animation: "ldOut .3s ease 1.6s forwards" }}>15 días</span>
+              <span style={{ position: "absolute", right: 0, opacity: 0, animation: "ldInN .4s ease 1.8s forwards" }}>17 días</span>
+            </span>
+          </div>
+        </div>
+        <div className="ld-invite">Andrés te invita: 6:30 p. m.<span className="ld-ok">✓ Confirmado</span></div>
+      </div>
+    );
+  }
+  const dias = ["L", "M", "X", "J", "V", "S", "D"], on = new Set([0, 2]);
+  return (
+    <div className="ld-card alt">
+      {cab(PersonStanding, "Tu semana", "29 series")}
+      <div className="ld-week">
+        {dias.map((d, i) => <span key={i} className={"ld-day" + (on.has(i) ? " on" : "")}>{d}<b style={on.has(i) ? { animationDelay: `${0.3 + i * 0.25}s` } : undefined} /></span>)}
+      </div>
+      <div className="ld-body"><LdCuerpo frente /><LdCuerpo /></div>
+    </div>
+  );
+};
+const LandingView = ({ onAtleta, onEntrenador, onLogin }) => {
+  const [i, setI] = useState(0);
+  const toque = useRef(null);
+  useEffect(() => { const t = setTimeout(() => setI((x) => (x + 1) % LD_SLIDES.length), LD_MS); return () => clearTimeout(t); }, [i]);
+  const s = LD_SLIDES[i];
+  const ir = (d) => setI((x) => (x + d + LD_SLIDES.length) % LD_SLIDES.length);
+  return (
+    <div className="fj ld-root" style={{ background: "#000" }}
+      onTouchStart={(e) => { toque.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => { if (toque.current == null) return; const dx = e.changedTouches[0].clientX - toque.current; toque.current = null; if (Math.abs(dx) > 50) ir(dx < 0 ? 1 : -1); }}>
       <GlobalStyle />
-      {/* Barra superior */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "calc(12px + env(safe-area-inset-top)) 20px 12px", maxWidth: 620, margin: "0 auto" }}>
-        <div className="fj-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: ".2em", color: P.text }}>{BRAND.name}</div>
-        <button onClick={onLogin} style={{ color: P.faint, fontSize: 14, fontWeight: 600 }}>Ya tengo cuenta</button>
+      <style>{LD_CSS}</style>
+      <div className="ld-bg" />
+      <div className="ld-top"><span className="ld-brand">{BRAND.name}<i /></span></div>
+      <div className="ld-stage"><div className="ld-float" key={s.id}><LdEscena id={s.id} /></div></div>
+      <div className="ld-text" key={"t" + s.id}>
+        <h1 className="ld-h">{s.t[0]}<br />{s.t[1]}</h1>
+        <p className="ld-p">{s.d}</p>
       </div>
-
-      {/* Hero */}
-      <div style={{ ...seccion, paddingTop: 30, paddingBottom: 40, textAlign: "center" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 13px", borderRadius: 999,
-          background: hexRgba(P.ember, 0.12), border: `1px solid ${hexRgba(P.ember, 0.3)}`, marginBottom: 22 }}>
-          <Flame size={13} color={P.ember} /><span style={{ ...rotulo, letterSpacing: ".1em" }}>Culturismo con precisión</span>
-        </div>
-        <h1 className="fj-display" style={{ fontSize: "clamp(38px, 11vw, 60px)", lineHeight: 0.98, textTransform: "uppercase", margin: "0 0 18px", color: P.text }}>
-          La forja del<br />culturismo
-        </h1>
-        <div style={{ fontSize: 17, color: P.faint, lineHeight: 1.5, maxWidth: 480, margin: "0 auto 30px" }}>
-          Entrena solo o con tu coach. Registra series con RIR, sigue mesociclos de hipertrofia y prep,
-          y mide tu físico. Hecha para la barra, no para fitness genérico.
-        </div>
-        <LandingCTAs onAtleta={onAtleta} onEntrenador={onEntrenador} />
-        <button onClick={onLogin} style={{ marginTop: 16, color: P.faint2, fontSize: 14, fontWeight: 600 }}>
-          ¿Ya tienes cuenta? Inicia sesión
-        </button>
+      <div className="ld-dots" role="tablist" aria-label="Escenas">
+        {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => setI(k)} />)}
       </div>
-
-      {/* Dual atleta / entrenador */}
-      <div style={{ ...seccion, paddingBottom: 44 }}>
-        <div style={{ display: "grid", gap: 14 }}>
-          {[
-            { Icon: Dumbbell, r: "Para el atleta", t: "Entrena con método", bullets: ["Mesociclos y plantillas serias (PPL, Upper/Lower, Full body)", "Logger rápido con RIR, historial y timer de descanso", "e1RM, volumen por músculo y check-ins de físico"], cta: onAtleta, ctaTxt: "Empezar como atleta" },
-            { Icon: ClipboardList, r: "Para el entrenador", t: "Gestiona tus atletas", bullets: ["Biblioteca de bloques y 2.200+ ejercicios con demo", "Asigna un bloque a uno o varios atletas en un minuto", "Adherencia, últimas sesiones y check-ins en un panel"], cta: onEntrenador, ctaTxt: "Empezar como entrenador" },
-          ].map((c) => (
-            <div key={c.r} style={{ background: P.s1, border: `1px solid ${P.line}`, borderRadius: R_CARD, padding: 22 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: hexRgba(P.ember, 0.14),
-                display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-                <c.Icon size={22} color={P.ember} />
-              </div>
-              <div style={rotulo}>{c.r}</div>
-              <div className="fj-display" style={{ fontSize: 25, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".01em", margin: "3px 0 14px", color: P.text }}>{c.t}</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 9, marginBottom: 18 }}>
-                {c.bullets.map((b) => (
-                  <div key={b} style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 14.5, color: P.dim, lineHeight: 1.4 }}>
-                    <Check size={16} color={P.ember} style={{ flexShrink: 0, marginTop: 2 }} />{b}
-                  </div>
-                ))}
-              </div>
-              <Btn kind="line" onClick={c.cta} style={{ borderColor: P.ember, color: P.ember }}>{c.ctaTxt} <ChevronRight size={16} /></Btn>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3 pilares */}
-      <div style={{ background: P.s1, borderTop: `1px solid ${P.line}`, borderBottom: `1px solid ${P.line}`, padding: "44px 0" }}>
-        <div style={seccion}>
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <div style={rotulo}>Tres pilares</div>
-            <h2 {...h2}>Planifica. Ejecuta. Mide.</h2>
-          </div>
-          <div style={{ display: "grid", gap: 14 }}>
-            {pilares.map((p) => (
-              <div key={p.t} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                <div style={{ width: 42, height: 42, borderRadius: 11, background: hexRgba(P.ember, 0.14), flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center" }}><p.Icon size={21} color={P.ember} /></div>
-                <div>
-                  <div className="fj-display" style={{ fontSize: 19, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".02em", color: P.text }}>{p.t}</div>
-                  <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.5, marginTop: 3 }}>{p.d}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Cómo funciona en 3 pasos */}
-      <div style={{ ...seccion, padding: "44px 20px" }}>
-        <div style={{ textAlign: "center", marginBottom: 26 }}>
-          <div style={rotulo}>Cómo funciona</div>
-          <h2 {...h2}>De cero a la barra en 3 pasos</h2>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {pasos.map((s) => (
-            <div key={s.n} style={{ display: "flex", gap: 15, alignItems: "flex-start", background: P.s1, border: `1px solid ${P.line}`, borderRadius: R_CARD, padding: 18 }}>
-              <div className="fj-display" style={{ width: 40, height: 40, borderRadius: 11, background: PLATE_GRAD, color: PLATE_FG,
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 21, fontWeight: 700, flexShrink: 0 }}>{s.n}</div>
-              <div>
-                <div className="fj-display" style={{ fontSize: 18, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".02em", color: P.text }}>{s.t}</div>
-                <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.5, marginTop: 2 }}>{s.d}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* FAQ */}
-      <div style={{ ...seccion, paddingBottom: 44 }}>
-        <div style={{ textAlign: "center", marginBottom: 12 }}>
-          <div style={rotulo}>Dudas</div>
-          <h2 {...h2}>Preguntas frecuentes</h2>
-        </div>
-        <LandingFaq q="¿Necesito un coach para usar FORJA?" a="No. Un atleta puede entrenar solo: eliges una plantilla o creas tu bloque, registras tus series y ves tu progreso. Si más adelante vinculas un coach, tu historial no se pierde." />
-        <LandingFaq q="¿Sirve para preparación / definición?" a="Sí. Los mesociclos manejan fases (acumulación, intensificación, descarga) y los check-ins de físico con fotos y medidas están pensados para prep y para seguir el cambio del físico." />
-        <LandingFaq q="¿Puedo ser atleta y entrenador a la vez?" a="Sí. Una misma cuenta alterna entre “Yo entreno” y “Mis atletas”. El coach puede entrenar él mismo sin crear otra cuenta." />
-        <LandingFaq q="¿Funciona en el móvil dentro del gym?" a="Está hecha para eso: logger a pantalla completa, botones grandes, alto contraste y teclado numérico, para usarla con una mano entre series." />
-      </div>
-
-      {/* Cierre CTA */}
-      <div style={{ background: P.s1, borderTop: `1px solid ${P.line}`, padding: "48px 20px 40px", textAlign: "center" }}>
-        <div style={{ maxWidth: 620, margin: "0 auto" }}>
-          <h2 className="fj-display" style={{ fontSize: 34, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".01em", margin: "0 0 10px", color: P.text }}>
-            Empieza a forjar
-          </h2>
-          <div style={{ fontSize: 16, color: P.faint, lineHeight: 1.5, maxWidth: 420, margin: "0 auto 26px" }}>
-            Elige tu camino y empieza tu primer mesociclo hoy.
-          </div>
-          <LandingCTAs onAtleta={onAtleta} onEntrenador={onEntrenador} />
-          <div style={{ marginTop: 34, fontSize: 12.5, color: P.faint2, letterSpacing: ".04em" }}>
-            {BRAND.name} · Culturismo con precisión
-          </div>
-        </div>
+      <div className="ld-cta">
+        <button className="ld-btn main" onClick={onLogin}><Lock size={19} /> Iniciar sesión</button>
+        <button className="ld-btn" onClick={onAtleta}><Dumbbell size={19} /> Soy atleta</button>
+        <button className="ld-link" onClick={onEntrenador}><ClipboardList size={22} /> Soy entrenador</button>
       </div>
     </div>
   );
@@ -35526,9 +35623,9 @@ const Gate = ({ roster, team, onEnter, onEnterTeam, onAdd, onLogin, startLogin }
               <ChevronLeft size={16} /> Volver
             </button>
           )}
-          <div style={{ textAlign: "center", marginBottom: 18 }}><Logo size={34} /></div>
-          <h1 style={{ fontSize: 26, letterSpacing: "-.022em", textAlign: "center", margin: "0 0 6px" }}>Iniciar sesión</h1>
-          <div style={{ fontSize: 14, color: P.faint2, textAlign: "center", marginBottom: 24 }}>Entra con el usuario y la clave que te pasaron.</div>
+          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: ".16em", lineHeight: 1, marginBottom: 38 }}>{BRAND.name}</div>
+          <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.02, margin: "0 0 10px" }}>Inicia sesión</h1>
+          <div style={{ fontSize: 16.5, color: P.faint, lineHeight: 1.4, marginBottom: 30 }}>Entra con el usuario y la clave que te pasaron.</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <Field label="Usuario"><Inp value={lUser} autoCapitalize="none" autoCorrect="off" onChange={(e) => setLUser(e.target.value)} placeholder="usuario"
               onKeyDown={(e) => { if (e.key === "Enter") doLogin(); }} /></Field>
