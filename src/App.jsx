@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v493";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v494";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6515,6 +6515,8 @@ const cardFill = () => {
   const base = /^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1;
   return `linear-gradient(180deg, ${_mezcla(base, 0.35)} 0%, ${base} 100%)`;
 };
+// Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
+const pozo = () => (_oscuro() ? "#0B0B0B" : P.s3);
 const cardRelief = () => (_oscuro()
   ? "inset 0 1px 0 rgba(255,255,255,.075), 0 1px 2px rgba(0,0,0,.8), 0 10px 22px -14px rgba(0,0,0,.95)"
   : "inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.07), 0 10px 22px -14px rgba(16,16,18,.26)");
@@ -16008,7 +16010,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
   celdas.forEach((d) => { if (d) { const e = estadoDe(d); if (cuenta[e] != null) cuenta[e]++; } });
   const t = mes.toLocaleDateString("es-CL", { month: "long" });
   const nombre = `${t.charAt(0).toUpperCase()}${t.slice(1)} ${y}`;
-  const nav = { width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  const nav = { width: 36, height: 36, borderRadius: 18, background: pozo(), color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
   return (
     <Card style={{ padding: "14px 14px 12px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -16029,8 +16031,8 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
             <button key={k} onClick={() => onDia(k)} aria-pressed={sel}
               aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
               style={{ aspectRatio: "1 / 1", borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: lleno || esHoy ? 800 : 500,
-                background: lleno ? CAL_COL[e] : e === "falta" ? `${CAL_COL.falta}26` : P.s3,
-                color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : P.dim,
+                background: lleno ? CAL_COL[e] : e === "falta" ? (_oscuro() ? "#170C0C" : `${CAL_COL.falta}26`) : pozo(),
+                color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : (_oscuro() ? "#CFCFCF" : P.dim),
                 boxShadow: sel ? `0 0 0 2.5px ${P.text}` : esHoy ? `inset 0 0 0 2px ${P.text}` : "none" }}>
               {d.getDate()}
             </button>
@@ -27997,7 +27999,7 @@ const CalendarGrid = ({ plan, cursor, setCursor, view, setView, selected, setSel
       <button key={iso} onClick={() => setSelected(iso)}
         aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[est]}`}
         style={{ position: "relative", aspectRatio: "1", padding: 3, borderRadius: 10,
-          background: lleno ? CAL_COL[est] : est === "falta" ? `${CAL_COL.falta}26` : isSel ? `${P.line}` : isTodayCell ? P.s3 : "transparent",
+          background: lleno ? CAL_COL[est] : est === "falta" ? `${CAL_COL.falta}26` : isSel ? `${P.line}` : isTodayCell ? pozo() : "transparent",
           border: `1.5px solid ${isSel ? P.text : isTodayCell ? P.text + "88" : "transparent"}`,
           opacity: isCurMonth || view === "week" ? 1 : 0.35, display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "flex-start", gap: 2 }}>
