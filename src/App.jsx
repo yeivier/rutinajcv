@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v492";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v493";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6511,13 +6511,13 @@ const _lum = (hex) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{
 const _mezcla = (hex, t) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return hex; const n = parseInt(h, 16); const c = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, "0"); return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`; };
 const _oscuro = () => _lum(P.s1) < 0.35;
 const cardFill = () => {
-  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.17)} 0%, ${_mezcla(P.s1, 0.07)} 100%)`;
+  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.05)} 0%, ${_mezcla(P.s1, 0.015)} 100%)`;
   const base = /^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1;
-  return `linear-gradient(180deg, ${_mezcla(base, 0.55)} 0%, ${base} 100%)`;
+  return `linear-gradient(180deg, ${_mezcla(base, 0.35)} 0%, ${base} 100%)`;
 };
 const cardRelief = () => (_oscuro()
-  ? "inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 0 1px rgba(255,255,255,.045), 0 14px 26px -10px rgba(0,0,0,.95), 0 3px 8px rgba(0,0,0,.7)"
-  : "inset 0 1px 0 rgba(255,255,255,.95), 0 1px 2px rgba(16,16,18,.08), 0 12px 24px -12px rgba(16,16,18,.30)");
+  ? "inset 0 1px 0 rgba(255,255,255,.075), 0 1px 2px rgba(0,0,0,.8), 0 10px 22px -14px rgba(0,0,0,.95)"
+  : "inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.07), 0 10px 22px -14px rgba(16,16,18,.26)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
     style={{ background: cardFill(), border: "none", borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
