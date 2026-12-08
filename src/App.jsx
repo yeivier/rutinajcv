@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v498";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v499";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -35603,6 +35603,7 @@ const LD_CSS = `
 .ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: ldProg ${LD_MS}ms linear forwards; }
 .ld-cta { position: relative; z-index: 2; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 .ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
+.ld-legal { text-align: center; font-size: 13.5px; color: rgba(255,255,255,.5); padding-top: 2px; }
 .ld-root .ld-btn.main { background: #F5F5F5; color: #000; border-color: #F5F5F5; }
 .ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 16px; font-weight: 600; padding: 0 6px; }
 @keyframes ldFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
@@ -35724,7 +35725,7 @@ const LdEscena = ({ id }) => {
     </div>
   );
 };
-const LandingView = ({ onAtleta, onEntrenador, onLogin }) => {
+const LandingView = ({ onStart, onLogin }) => {
   const [i, setI] = useState(0);
   const toque = useRef(null);
   useEffect(() => { const t = setTimeout(() => setI((x) => (x + 1) % LD_SLIDES.length), LD_MS); return () => clearTimeout(t); }, [i]);
@@ -35747,12 +35748,154 @@ const LandingView = ({ onAtleta, onEntrenador, onLogin }) => {
         {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => setI(k)} />)}
       </div>
       <div className="ld-cta">
-        <button className="ld-btn main" onClick={onLogin}><Lock size={19} /> Iniciar sesión</button>
-        <button className="ld-btn" onClick={onAtleta}><Dumbbell size={19} /> Soy atleta</button>
-        <button className="ld-link" onClick={onEntrenador}><ClipboardList size={22} /> Soy entrenador</button>
+        <button className="ld-btn main" onClick={onStart}><Sparkles size={19} /> Comenzar</button>
+        <button className="ld-btn" onClick={onLogin}><Lock size={19} /> Ya tengo cuenta</button>
+        <div className="ld-legal">Al continuar aceptas nuestros términos y privacidad.</div>
       </div>
     </div>
   );
+};
+
+/* ---------------- Cuestionario de entrada (7 pasos) + carga ----------------
+   Después de la landing: el usuario elige sus preferencias paso a paso y ve
+   "Tu programa está tomando forma" con sus elecciones. Las respuestas quedan
+   guardadas en este teléfono (forja-onboarding) y de ahí se pasa al login. */
+const OB_PASOS = [
+  { k: "objetivo", t: "¿Qué buscas?", d: "Así enfocamos FORJA en lo que quieres lograr.", multi: false, ops: [
+    ["Más músculo", "Ganar masa y verte más fuerte", PersonStanding], ["Más fuerza", "Levantar cada vez más peso", Dumbbell],
+    ["Bajar grasa", "Quemar grasa y marcarte", Flame], ["Moverme y estar bien", "Sentirte mejor cada día", Heart]] },
+  { k: "nivel", t: "¿Cuál es tu nivel?", d: "Para ajustar el peso y el volumen de partida.", multi: false, ops: [
+    ["Principiante", "Menos de 6 meses entrenando", Footprints], ["Intermedio", "Entre 6 meses y 2 años", Activity],
+    ["Avanzado", "Más de 2 años con constancia", Zap]] },
+  { k: "dias", t: "¿Cuántos días entrenas?", d: "Armamos la semana según tu tiempo real.", multi: false, ops: [
+    ["2 días/semana", "Lo justo para progresar", Calendar], ["3 días/semana", "Cuerpo completo o mixto", Calendar],
+    ["4 días/semana", "Torso y pierna", Calendar], ["5 días/semana", "Un grupo por día", Calendar], ["6 días/semana", "Alto volumen", Calendar]] },
+  { k: "lugar", t: "¿Dónde entrenas?", d: "Elegimos ejercicios con lo que tienes a mano.", multi: false, ops: [
+    ["Gimnasio grande", "Máquinas, poleas y barras", Dumbbell], ["Gimnasio pequeño", "Mancuernas y lo básico", Layers],
+    ["En casa con equipo", "Mancuernas, bandas o barra", Home], ["En casa sin equipo", "Peso corporal", PersonStanding]] },
+  { k: "foco", t: "¿Qué quieres priorizar?", d: "Puedes elegir hasta dos.", multi: true, max: 2, ops: [
+    ["Pecho", "", Dumbbell], ["Espalda", "", PersonStanding], ["Hombros", "", Dumbbell], ["Brazos", "", Dumbbell],
+    ["Piernas", "", Footprints], ["Glúteos", "", Activity], ["Abdomen", "", Flame], ["Todo equilibrado", "", Layers]] },
+  { k: "tiempo", t: "¿Cuánto dura tu sesión?", d: "Ajustamos las series para que quepan.", multi: false, ops: [
+    ["30 minutos", "Rápida y directa", Timer], ["45 minutos", "Lo más común", Timer], ["60 minutos", "Completa", Timer], ["90 minutos", "Sin apuro", Timer]] },
+  { k: "molestias", t: "¿Alguna molestia?", d: "Evitamos lo que te incomode.", multi: true, max: 5, exclusiva: "Ninguna", ops: [
+    ["Ninguna", "Todo en orden", Check], ["Hombro", "", AlertTriangle], ["Espalda baja", "", AlertTriangle], ["Rodilla", "", AlertTriangle], ["Codo o muñeca", "", AlertTriangle], ["Cuello", "", AlertTriangle]] },
+];
+const OB_CSS = `
+.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #0b0b0b; color: #fff; overflow: hidden; }
+.ob-top { display: flex; align-items: center; gap: 10px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
+.ob-root .ob-back { width: 34px; height: 34px; border-radius: 17px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.08); color: #fff; border: 0; padding: 0; }
+.ob-bars { flex: 1; display: flex; gap: 6px; }
+.ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
+.ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
+.ob-paso { font-size: 15px; color: rgba(255,255,255,.7); white-space: nowrap; }
+.ob-head { padding: 34px 24px 6px; animation: ldUp .5s ease both; }
+.ob-h { font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -.035em; margin: 0; }
+.ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; }
+.ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #161616; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op.sel { border-color: #fff; background: #1d1d1d; }
+.ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ob-tx { flex: 1; min-width: 0; }
+.ob-tx b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.ob-tx span { display: block; font-size: 15.5px; color: rgba(255,255,255,.58); margin-top: 3px; }
+.ob-rd { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #000; }
+.ob-op.sel .ob-rd { background: #fff; border-color: #fff; }
+.ob-foot { padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); }
+.ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
+.ob-root .ob-go:disabled { opacity: .3; }
+.ob-load { align-items: stretch; padding: calc(70px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+.ob-lbrand { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .16em; }
+.ob-lh { text-align: center; font-size: 36px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; margin: 10px 0 0; }
+.ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
+.ob-days { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
+.ob-day { height: 72px; border-radius: 28px; background: #161616; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day.act { border-color: #fff; }
+.ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
+.ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
+.ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #161616; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+@keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes obLine { to { transform: scaleY(1); } }
+`;
+const Onboarding = ({ onDone, onSkip }) => {
+  const [paso, setPaso] = useState(0);
+  const [resp, setResp] = useState({});
+  const [cargando, setCargando] = useState(false);
+  const def = OB_PASOS[paso];
+  const sel = def ? (resp[def.k] || []) : [];
+  const toggle = (nombre) => setResp((r) => {
+    const cur = r[def.k] || [];
+    if (!def.multi) return { ...r, [def.k]: [nombre] };
+    if (def.exclusiva && nombre === def.exclusiva) return { ...r, [def.k]: cur.includes(nombre) ? [] : [nombre] };
+    let nx = cur.filter((x) => x !== def.exclusiva);
+    nx = nx.includes(nombre) ? nx.filter((x) => x !== nombre) : [...nx, nombre];
+    if (def.max && nx.length > def.max) nx = nx.slice(nx.length - def.max);
+    return { ...r, [def.k]: nx };
+  });
+  const seguir = () => { if (paso < OB_PASOS.length - 1) setPaso(paso + 1); else setCargando(true); };
+  useEffect(() => {
+    if (!cargando) return;
+    try { localStorage.setItem("forja-onboarding", JSON.stringify({ ...resp, at: Date.now() })); } catch {}
+    const t = setTimeout(onDone, 5200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargando]);
+  if (cargando) {
+    const n = Math.max(2, Math.min(6, parseInt(((resp.dias || [])[0] || "4"), 10) || 4));
+    const chips = [(resp.objetivo || [])[0], (resp.nivel || [])[0], (resp.dias || [])[0], (resp.lugar || [])[0], (resp.foco || [])[0]].filter(Boolean);
+    const dur = n * 0.55;
+    return (
+      <div className="fj ob-root ob-load" style={{ background: "#0b0b0b" }}>
+        <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
+        <div className="ob-lbrand">{BRAND.name}</div>
+        <h1 className="ob-lh">Tu programa está tomando forma</h1>
+        <div className="ob-ld">Organizando tus sesiones</div>
+        <div className="ob-days" style={{ "--dur": `${dur}s` }}>
+          <div className="ob-line" style={{ height: `calc(100% - 56px)` }} />
+          {Array.from({ length: n }).map((_, i) => (
+            <div key={i} className={"ob-day" + (i === n - 2 ? " act" : "")} style={{ marginLeft: 32 + i * 14, animationDelay: `${0.2 + i * 0.5}s`, opacity: i === n - 1 ? .55 : undefined, animationFillMode: "both" }}>
+              <Dumbbell size={22} color="#fff" /><span className="ob-dl" />
+              <b style={{ fontSize: 19 }}>Día {i + 1}</b>
+              <span className="ob-bar"><i style={{ width: "90%" }} /><i style={{ width: "60%" }} /></span>
+            </div>
+          ))}
+        </div>
+        <div className="ob-chips">{chips.map((c, i) => <span key={c} style={{ animationDelay: `${0.4 + n * 0.5 + i * 0.25}s`, animationFillMode: "both" }}>{c}</span>)}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+      <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
+      <div className="ob-top">
+        <button className="ob-back" aria-label={paso ? "Paso anterior" : "Volver"} onClick={() => (paso ? setPaso(paso - 1) : onSkip())}><ChevronLeft size={20} strokeWidth={2.4} /></button>
+        <div className="ob-bars" aria-hidden>{OB_PASOS.map((_, i) => <i key={i} className={i <= paso ? "on" : ""} />)}</div>
+        <span className="ob-paso">Paso {paso + 1} de {OB_PASOS.length}</span>
+      </div>
+      <div className="ob-head" key={"h" + paso}><h1 className="ob-h">{def.t}</h1><p className="ob-d">{def.d}</p></div>
+      <div className="ob-list" key={"l" + paso} role={def.multi ? "group" : "radiogroup"} aria-label={def.t}>
+        {def.ops.map(([nombre, sub, Icon], i) => {
+          const on = sel.includes(nombre);
+          return (
+            <button key={nombre} className={"ob-op" + (on ? " sel" : "")} style={{ animationDelay: `${i * 0.05}s` }} role={def.multi ? "checkbox" : "radio"} aria-checked={on} onClick={() => toggle(nombre)}>
+              <span className="ob-ico"><Icon size={24} color="#fff" strokeWidth={1.8} /></span>
+              <span className="ob-tx"><b>{nombre}</b>{sub && <span>{sub}</span>}</span>
+              <span className="ob-rd">{on && <Check size={17} strokeWidth={3.2} />}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="ob-foot"><button className="ob-go" disabled={!sel.length} onClick={seguir}>{paso === OB_PASOS.length - 1 ? "Crear mi programa" : "Continuar"}</button></div>
+    </div>
+  );
+};
+const EntradaFlow = ({ onLogin }) => {
+  const [etapa, setEtapa] = useState("landing");
+  if (etapa === "onb") return <Onboarding onDone={onLogin} onSkip={() => setEtapa("landing")} />;
+  return <LandingView onStart={() => setEtapa("onb")} onLogin={onLogin} />;
 };
 
 /* Selector de identidades recordadas en ESTE dispositivo — se muestra
@@ -37088,9 +37231,8 @@ const App = () => {
   const [showLogin, setShowLogin] = useState(true);
   // Landing pública: se muestra una vez por dispositivo, antes del login,
   // para un visitante nuevo. Cualquier CTA la marca vista y entra a la app.
-  const [landingSeen, setLandingSeen] = useState(() => { try { return localStorage.getItem("forja-landing-seen") === "1"; } catch { return false; } });
+  const [landingSeen, setLandingSeen] = useState(false);   // en cada apertura sin sesión: landing → cuestionario → login
   const dismissLanding = (intent) => {
-    try { localStorage.setItem("forja-landing-seen", "1"); if (intent) localStorage.setItem("forja-intent-role", intent); } catch {}
     setLandingSeen(true); setShowLogin(true);
   };
   // Face ID pendiente: este dispositivo ya está recordado (dueño o un
@@ -38451,10 +38593,7 @@ const App = () => {
   }
 
   if (!ready && !landingSeen) {
-    return <LandingView
-      onAtleta={() => dismissLanding("atleta")}
-      onEntrenador={() => dismissLanding("coach")}
-      onLogin={() => dismissLanding()} />;
+    return <EntradaFlow onLogin={() => dismissLanding()} />;
   }
 
   if (!ready) {
