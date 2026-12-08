@@ -49,11 +49,11 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
   <script>
-    /* Menos «zoom» en el móvil: la interfaz se dibuja como en una pantalla ~15 % más ancha
+    /* Menos «zoom» en el móvil: la interfaz se dibuja como en una pantalla ~35 % más ancha
        y se reduce, así entra más contenido sin desplazarse. Solo en teléfonos en vertical;
        tablets, escritorio y horizontal quedan como siempre. */
     (function () {
-      var ESC = 0.87;
+      var ESC = 0.74;
       function ajusta() {
         try {
           var m = document.querySelector('meta[name="viewport"]');
@@ -104,7 +104,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=511"></script>
+  <script type="module" src="/bundle.js?v=512"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
