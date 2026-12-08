@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v500";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v501";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -35896,19 +35896,20 @@ const LD_CSS = `
 .ld-body { display: flex; justify-content: center; gap: 34px; margin-top: 4px; }
 .ld-muscle { opacity: 0; animation: ldFade .8s ease 1.1s forwards; }
 .ld-text { position: relative; z-index: 2; padding: 6px 28px 0; min-height: 138px; }
-.ld-h { font-size: 38px; line-height: 1.02; font-weight: 800; letter-spacing: -.035em; margin: 0; animation: ldUp .6s ease both; }
-.ld-p { font-size: 16.5px; color: rgba(255,255,255,.62); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldUp .6s ease .12s both; }
+.ld-h { font-size: 38px; line-height: 1.02; font-weight: 800; letter-spacing: -.035em; margin: 0; animation: ldSlide .45s ease both; }
+.ld-p { font-size: 16.5px; color: rgba(255,255,255,.62); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldSlide .5s ease .08s both; }
 .ld-dots { position: relative; z-index: 2; display: flex; gap: 10px; padding: 18px 28px 0; align-items: center; }
 .ld-root .ld-dot { height: 9px; width: 9px; border-radius: 5px; background: rgba(255,255,255,.22); border: 0; padding: 0; position: relative; overflow: hidden; transition: width .35s ease; }
 .ld-root .ld-dot.on { width: 72px; }
-.ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: ldProg ${LD_MS}ms linear forwards; }
+.ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; }
 .ld-cta { position: relative; z-index: 2; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 .ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
 .ld-legal { text-align: center; font-size: 13.5px; color: rgba(255,255,255,.5); padding-top: 2px; }
 .ld-root .ld-btn.main { background: #F5F5F5; color: #000; border-color: #F5F5F5; }
 .ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 16px; font-weight: 600; padding: 0 6px; }
 @keyframes ldFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-@keyframes ldIn { from { opacity: 0; transform: translateX(46px) rotate(1.5deg) scale(.95); } to { opacity: 1; } }
+@keyframes ldIn { from { opacity: 0; transform: translateX(var(--ld-from, 46px)) rotate(1.5deg) scale(.95); } to { opacity: 1; } }
+@keyframes ldSlide { from { opacity: 0; transform: translateX(var(--ld-from, 30px)); } to { opacity: 1; transform: none; } }
 @keyframes ldUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes ldFade { to { opacity: 1; } }
 @keyframes ldRow { to { background: rgba(255,255,255,.12); } }
@@ -36029,24 +36030,25 @@ const LdEscena = ({ id }) => {
 const LandingView = ({ onStart, onLogin }) => {
   const [i, setI] = useState(0);
   const toque = useRef(null);
-  useEffect(() => { const t = setTimeout(() => setI((x) => (x + 1) % LD_SLIDES.length), LD_MS); return () => clearTimeout(t); }, [i]);
+  const [dir, setDir] = useState(1);
   const s = LD_SLIDES[i];
-  const ir = (d) => setI((x) => (x + d + LD_SLIDES.length) % LD_SLIDES.length);
+  // Solo avanza el usuario: deslizar a la izquierda = siguiente, a la derecha = anterior. Sin vuelta al inicio.
+  const ir = (d) => setI((x) => { const n = Math.max(0, Math.min(LD_SLIDES.length - 1, x + d)); if (n !== x) setDir(d); return n; });
   return (
-    <div className="fj ld-root" style={{ background: "#000" }}
+    <div className="fj ld-root" style={{ background: "#000", touchAction: "pan-y" }}
       onTouchStart={(e) => { toque.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => { if (toque.current == null) return; const dx = e.changedTouches[0].clientX - toque.current; toque.current = null; if (Math.abs(dx) > 50) ir(dx < 0 ? 1 : -1); }}>
       <GlobalStyle />
       <style>{LD_CSS}</style>
       <div className="ld-bg" />
       <div className="ld-top"><span className="ld-brand">{BRAND.name}<i /></span></div>
-      <div className="ld-stage"><div className="ld-float" key={s.id}><LdEscena id={s.id} /></div></div>
-      <div className="ld-text" key={"t" + s.id}>
+      <div className="ld-stage"><div className="ld-float" key={s.id} style={{ "--ld-from": `${dir * 60}px` }}><LdEscena id={s.id} /></div></div>
+      <div className="ld-text" key={"t" + s.id} style={{ "--ld-from": `${dir * 40}px` }}>
         <h1 className="ld-h">{s.t[0]}<br />{s.t[1]}</h1>
         <p className="ld-p">{s.d}</p>
       </div>
       <div className="ld-dots" role="tablist" aria-label="Escenas">
-        {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => setI(k)} />)}
+        {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => { setDir(k > i ? 1 : -1); setI(k); }} />)}
       </div>
       <div className="ld-cta">
         <button className="ld-btn main" onClick={onStart}><Sparkles size={19} /> Comenzar</button>
