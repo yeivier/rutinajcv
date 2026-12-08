@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v508";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v509";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -12470,7 +12470,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     // (nombre y avance) que se abre al tocarla.
     const plegable = soloRow == null;
     const sinNombre = !block.group && exs[block.ei].name === "";
-    const abiertoB = !plegable || sinNombre || (ovr[bi] !== undefined ? ovr[bi] : bi === activoBi);
+    const abiertoB = true;   // todos los ejercicios desplegados, cada uno con sus tres puntos (como en la referencia)
     if (!abiertoB) {
       const hechas = block.rows.filter((r) => exs[r.ei].sets[r.si].done).length;
       const completo = hechas === block.rows.length && hechas > 0;
