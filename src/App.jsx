@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v501";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v502";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -37509,7 +37509,7 @@ const App = () => {
   // desmonta de verdad — nunca un corte abrupto a la app real.
   const [splashMinDone, setSplashMinDone] = useState(false);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [splashGone, setSplashGone] = useState(false);
+  const [splashGone, setSplashGone] = useState(true);   // pantalla de carga 'tu espacio toma forma' eliminada
   // La animación de entrada se quita al terminar: una animación (aunque acabe
   // en "none") sobre un ancestro puede descolocar los elementos fijos en iOS.
   const [appEntrada, setAppEntrada] = useState(true);
@@ -38880,9 +38880,8 @@ const App = () => {
   // alto que le falta a lo único que importa —la serie que toca—.
   const enSesion = tab === "entrenar" && (!sub || sub === "sesion") && !!active;
 
-  if (!splashGone) {
-    return <SplashScreen exiting={splashExiting} />;
-  }
+  // Sin pantalla de carga: mientras se verifica la sesión solo hay fondo negro (sin destello de la landing).
+  if (loading) return <div style={{ minHeight: "100dvh", background: "#000" }} />;
 
   if (faceLock) {
     return <FaceIdLock label={faceLock.label} verify={() => faceIdVerify(faceLock.who)}
