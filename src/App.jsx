@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v502";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v503";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -36051,51 +36051,68 @@ const LandingView = ({ onStart, onLogin }) => {
         {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => { setDir(k > i ? 1 : -1); setI(k); }} />)}
       </div>
       <div className="ld-cta">
-        <button className="ld-btn main" onClick={onStart}><Sparkles size={19} /> Comenzar</button>
-        <button className="ld-btn" onClick={onLogin}><Lock size={19} /> Ya tengo cuenta</button>
+        <button className="ld-btn main" onClick={onStart}><UserPlus size={19} /> Crear cuenta</button>
+        <button className="ld-btn" onClick={onLogin}><Lock size={19} /> Iniciar sesión</button>
         <div className="ld-legal">Al continuar aceptas nuestros términos y privacidad.</div>
       </div>
     </div>
   );
 };
 
-/* ---------------- Cuestionario de entrada (7 pasos) + carga ----------------
-   Después de la landing: el usuario elige sus preferencias paso a paso y ve
-   "Tu programa está tomando forma" con sus elecciones. Las respuestas quedan
-   guardadas en este teléfono (forja-onboarding) y de ahí se pasa al login. */
-const OB_PASOS = [
-  { k: "objetivo", t: "¿Qué buscas?", d: "Así enfocamos FORJA en lo que quieres lograr.", multi: false, ops: [
-    ["Más músculo", "Ganar masa y verte más fuerte", PersonStanding], ["Más fuerza", "Levantar cada vez más peso", Dumbbell],
-    ["Bajar grasa", "Quemar grasa y marcarte", Flame], ["Moverme y estar bien", "Sentirte mejor cada día", Heart]] },
-  { k: "nivel", t: "¿Cuál es tu nivel?", d: "Para ajustar el peso y el volumen de partida.", multi: false, ops: [
-    ["Principiante", "Menos de 6 meses entrenando", Footprints], ["Intermedio", "Entre 6 meses y 2 años", Activity],
-    ["Avanzado", "Más de 2 años con constancia", Zap]] },
-  { k: "dias", t: "¿Cuántos días entrenas?", d: "Armamos la semana según tu tiempo real.", multi: false, ops: [
-    ["2 días/semana", "Lo justo para progresar", Calendar], ["3 días/semana", "Cuerpo completo o mixto", Calendar],
-    ["4 días/semana", "Torso y pierna", Calendar], ["5 días/semana", "Un grupo por día", Calendar], ["6 días/semana", "Alto volumen", Calendar]] },
-  { k: "lugar", t: "¿Dónde entrenas?", d: "Elegimos ejercicios con lo que tienes a mano.", multi: false, ops: [
-    ["Gimnasio grande", "Máquinas, poleas y barras", Dumbbell], ["Gimnasio pequeño", "Mancuernas y lo básico", Layers],
-    ["En casa con equipo", "Mancuernas, bandas o barra", Home], ["En casa sin equipo", "Peso corporal", PersonStanding]] },
-  { k: "foco", t: "¿Qué quieres priorizar?", d: "Puedes elegir hasta dos.", multi: true, max: 2, ops: [
-    ["Pecho", "", Dumbbell], ["Espalda", "", PersonStanding], ["Hombros", "", Dumbbell], ["Brazos", "", Dumbbell],
-    ["Piernas", "", Footprints], ["Glúteos", "", Activity], ["Abdomen", "", Flame], ["Todo equilibrado", "", Layers]] },
-  { k: "tiempo", t: "¿Cuánto dura tu sesión?", d: "Ajustamos las series para que quepan.", multi: false, ops: [
-    ["30 minutos", "Rápida y directa", Timer], ["45 minutos", "Lo más común", Timer], ["60 minutos", "Completa", Timer], ["90 minutos", "Sin apuro", Timer]] },
-  { k: "molestias", t: "¿Alguna molestia?", d: "Evitamos lo que te incomode.", multi: true, max: 5, exclusiva: "Ninguna", ops: [
-    ["Ninguna", "Todo en orden", Check], ["Hombro", "", AlertTriangle], ["Espalda baja", "", AlertTriangle], ["Rodilla", "", AlertTriangle], ["Codo o muñeca", "", AlertTriangle], ["Cuello", "", AlertTriangle]] },
-];
+/* ---------------- Registro + cuestionario de primera vez (8 pasos) + carga ----------------
+   Un usuario nuevo crea su cuenta (nombre, usuario, clave) y recién entonces
+   responde estas preguntas eligiendo. Las respuestas quedan en su espacio
+   (forja-onboarding:<id>) y la unidad de peso elegida se aplica al instante. */
+const OB_NIVELES = [["Principiante", "Estoy empezando o volviendo", 1], ["Intermedio", "Entreno hace más de 6 meses", 2], ["Avanzado", "Llevo años y conozco mi técnica", 3]];
+const OB_DIAS = ["L", "M", "X", "J", "V", "S", "D"];
+const OB_DIAS_LARGO = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const OB_DIAS_PRE = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
+const OB_NOTA = { 2: "Dos días: cuerpo completo en cada sesión.", 3: "Tres días: el ritmo ideal para empezar.", 4: "Cuatro días: muy buen equilibrio.", 5: "Cinco días: exige buena recuperación.", 6: "Seis días: nivel atleta. Escucha a tu cuerpo." };
+const OB_ZONAS = [["Pecho", "f", "pecho"], ["Espalda", "b", "espalda"], ["Hombros", "f", "hombros"], ["Brazos", "f", "brazos"], ["Abdomen", "f", "abdomen"], ["Glúteos", "b", "gluteos"], ["Piernas", "f", "piernas"]];
+const ObBarras = ({ n }) => (
+  <svg width="30" height="26" viewBox="0 0 30 26" aria-hidden>{[0, 1, 2].map((i) => <rect key={i} x={i * 10} y={18 - i * 8} width="7" height={8 + i * 8} rx="3" fill={i < n ? "#fff" : "rgba(255,255,255,.28)"} />)}</svg>
+);
+const ObEdificio = () => (
+  <svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke="#fff" strokeWidth="1.8" aria-hidden><rect x="3" y="3" width="13" height="22" rx="2" /><rect x="16" y="11" width="7" height="14" rx="2" />{[7, 12, 17].map((y) => <path key={y} d={`M7 ${y}h1M11 ${y}h1`} strokeLinecap="round" />)}<path d="M19 16h1M19 20h1" strokeLinecap="round" /></svg>
+);
+const ObCuerpo = ({ zona, vista, w = 70 }) => {
+  const todo = zona === "todo", on = (z) => todo || zona === z;
+  const base = "#1c1c1c", borde = "rgba(255,255,255,.4)", luz = "#fff";
+  const sup = ["pecho", "hombros", "brazos", "abdomen", "espalda"].includes(zona);
+  const vb = todo ? "0 0 104 210" : sup ? "6 0 92 112" : "16 92 72 118";
+  return (
+    <svg viewBox={vb} width={w} style={{ display: "block", flexShrink: 0 }} aria-hidden>
+      <g stroke={borde} strokeWidth="1.3" fill={base} strokeLinejoin="round" strokeLinecap="round">
+        <ellipse cx="52" cy="14" rx="9.5" ry="11.5" /><rect x="47" y="24" width="10" height="9" rx="3" />
+        <path d="M30 38 Q52 31 74 38 L71 70 Q69 92 66 104 Q52 110 38 104 Q35 92 33 70 Z" />
+        <rect x="17" y="38" width="13" height="50" rx="6.5" transform="rotate(7 23 38)" /><rect x="74" y="38" width="13" height="50" rx="6.5" transform="rotate(-7 81 38)" />
+        <rect x="12" y="86" width="11" height="52" rx="5.5" transform="rotate(5 17 86)" /><rect x="81" y="86" width="11" height="52" rx="5.5" transform="rotate(-5 87 86)" />
+        <path d="M37 104 H51 L49 150 Q48 178 46 198 Q45 204 39 204 Q33 204 34 197 Q36 170 36 150 Z" /><path d="M67 104 H53 L55 150 Q56 178 58 198 Q59 204 65 204 Q71 204 70 197 Q68 170 68 150 Z" />
+      </g>
+      <g fill={luz} stroke="none">
+        {vista === "f" && on("pecho") && <><path d="M36 46 Q49 42 51 53 Q50 66 38 65 Q32 56 36 46Z" /><path d="M68 46 Q55 42 53 53 Q54 66 66 65 Q72 56 68 46Z" /></>}
+        {vista === "f" && on("hombros") && <><ellipse cx="27" cy="44" rx="8" ry="9" /><ellipse cx="77" cy="44" rx="8" ry="9" /></>}
+        {vista === "f" && on("brazos") && <><rect x="17" y="52" width="13" height="38" rx="6" transform="rotate(7 23 52)" /><rect x="74" y="52" width="13" height="38" rx="6" transform="rotate(-7 81 52)" /></>}
+        {vista === "f" && on("abdomen") && <path d="M41 70 H63 L61 100 Q52 104 43 100 Z" />}
+        {vista === "f" && on("piernas") && <><path d="M38 108 H51 L49 150 Q48 170 46 180 H37 Q36 160 38 108Z" /><path d="M66 108 H53 L55 150 Q56 170 58 180 H67 Q68 160 66 108Z" /></>}
+        {(vista === "b" || todo) && on("espalda") && <><path d="M38 52 Q50 54 51 60 L50 92 Q40 90 36 72Z" /><path d="M66 52 Q54 54 53 60 L54 92 Q64 90 68 72Z" /></>}
+        {(vista === "b" || todo) && on("gluteos") && <><ellipse cx="45" cy="108" rx="10" ry="9" /><ellipse cx="59" cy="108" rx="10" ry="9" /></>}
+      </g>
+    </svg>
+  );
+};
 const OB_CSS = `
 .ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #0b0b0b; color: #fff; overflow: hidden; }
-.ob-top { display: flex; align-items: center; gap: 10px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 34px; height: 34px; border-radius: 17px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.08); color: #fff; border: 0; padding: 0; }
+.ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #161616; color: #fff; border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
 .ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
 .ob-paso { font-size: 15px; color: rgba(255,255,255,.7); white-space: nowrap; }
-.ob-head { padding: 34px 24px 6px; animation: ldUp .5s ease both; }
-.ob-h { font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -.035em; margin: 0; }
-.ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; }
-.ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; }
+.ob-head { padding: 30px 24px 4px; animation: ldUp .5s ease both; }
+.ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
+.ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
+.ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
 .ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #161616; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
 .ob-root .ob-op.sel { border-color: #fff; background: #1d1d1d; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -36107,11 +36124,37 @@ const OB_CSS = `
 .ob-foot { padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); }
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
+.ob-tiles { display: flex; gap: 10px; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #161616; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
+.ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
+.ob-days { display: flex; gap: 8px; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #161616; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
+.ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
+.ob-root .ob-dia.hoy { border-color: #fff; }
+.ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
+.ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #161616; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
+.ob-root .ob-zona.sel { border-color: #fff; background: #1d1d1d; }
+.ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
+.ob-sx { display: flex; gap: 10px; }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #161616; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
+.ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #101010; color: #fff; font-size: 20px; }
+.ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
+.ob-caja input::placeholder { color: rgba(255,255,255,.4); }
+.ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
+.ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
+.ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: #161616; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
+.ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
+.ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
 .ob-load { align-items: stretch; padding: calc(70px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
 .ob-lbrand { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .16em; }
 .ob-lh { text-align: center; font-size: 36px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; margin: 10px 0 0; }
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
-.ob-days { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
 .ob-day { height: 72px; border-radius: 28px; background: #161616; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
 .ob-day.act { border-color: #fff; }
@@ -36120,44 +36163,61 @@ const OB_CSS = `
 .ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
 .ob-chips span { padding: 12px 20px; border-radius: 999px; background: #161616; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+.ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes obLine { to { transform: scaleY(1); } }
 `;
-const Onboarding = ({ onDone, onSkip }) => {
+const ObOpcion = ({ icon, titulo, sub, sel, onClick, i }) => (
+  <button className={"ob-op" + (sel ? " sel" : "")} style={{ animationDelay: `${i * 0.05}s` }} role="radio" aria-checked={sel} onClick={onClick}>
+    <span className="ob-ico">{icon}</span>
+    <span className="ob-tx"><b>{titulo}</b>{sub && <span>{sub}</span>}</span>
+    <span className="ob-rd">{sel && <Check size={17} strokeWidth={3.2} />}</span>
+  </button>
+);
+const Onboarding = ({ onSave, onDone, onBack }) => {
+  const hoyIdx = (new Date().getDay() + 6) % 7;
   const [paso, setPaso] = useState(0);
-  const [resp, setResp] = useState({});
+  const [r, setR] = useState({ unidad: "kg", unidadPeso: "kg", diasSel: [] });
   const [cargando, setCargando] = useState(false);
-  const def = OB_PASOS[paso];
-  const sel = def ? (resp[def.k] || []) : [];
-  const toggle = (nombre) => setResp((r) => {
-    const cur = r[def.k] || [];
-    if (!def.multi) return { ...r, [def.k]: [nombre] };
-    if (def.exclusiva && nombre === def.exclusiva) return { ...r, [def.k]: cur.includes(nombre) ? [] : [nombre] };
-    let nx = cur.filter((x) => x !== def.exclusiva);
-    nx = nx.includes(nombre) ? nx.filter((x) => x !== nombre) : [...nx, nombre];
-    if (def.max && nx.length > def.max) nx = nx.slice(nx.length - def.max);
-    return { ...r, [def.k]: nx };
+  const [info, setInfo] = useState(false);
+  const TOT = 8;
+  const set = (o) => setR((x) => ({ ...x, ...o }));
+  const avanzar = () => setPaso((p) => Math.min(TOT - 1, p + 1));
+  const elegir = (o) => { set(o); setTimeout(avanzar, 240); };
+  const nDias = r.dias || 0;
+  const alturaOk = +r.altura >= 100 && +r.altura <= 250;
+  const pesoOk = +String(r.peso || "").replace(",", ".") >= (r.unidadPeso === "lb" ? 66 : 30) && +String(r.peso || "").replace(",", ".") <= (r.unidadPeso === "lb" ? 660 : 300);
+  const nacOk = !!r.nac && new Date(r.nac) < new Date() && new Date(r.nac).getFullYear() > 1920;
+  const listo = { 0: !!r.objetivo, 1: !!r.nivel, 2: !!r.lugar, 3: nDias > 0 && r.diasSel.length === nDias, 4: !!r.foco, 5: !!r.cardio, 6: !!r.sexo && nacOk && alturaOk && pesoOk, 7: !!r.unidad }[paso];
+  const finalizar = () => {
+    const d = { ...r, at: Date.now() };
+    onSave && onSave(d);
+    setCargando(true);
+    setTimeout(() => onDone && onDone(d), 5200);
+  };
+  const seguir = () => { if (paso === TOT - 1) finalizar(); else avanzar(); };
+  const eligeDias = (n) => set({ dias: n, diasSel: OB_DIAS_PRE[n] });
+  const toggleDia = (i) => setR((x) => {
+    const on = x.diasSel.includes(i);
+    if (on) return { ...x, diasSel: x.diasSel.filter((k) => k !== i) };
+    if (x.diasSel.length >= x.dias) return x;
+    return { ...x, diasSel: [...x.diasSel, i].sort((a, b) => a - b) };
   });
-  const seguir = () => { if (paso < OB_PASOS.length - 1) setPaso(paso + 1); else setCargando(true); };
-  useEffect(() => {
-    if (!cargando) return;
-    try { localStorage.setItem("forja-onboarding", JSON.stringify({ ...resp, at: Date.now() })); } catch {}
-    const t = setTimeout(onDone, 5200);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cargando]);
+  const lista = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
   if (cargando) {
-    const n = Math.max(2, Math.min(6, parseInt(((resp.dias || [])[0] || "4"), 10) || 4));
-    const chips = [(resp.objetivo || [])[0], (resp.nivel || [])[0], (resp.dias || [])[0], (resp.lugar || [])[0], (resp.foco || [])[0]].filter(Boolean);
-    const dur = n * 0.55;
+    const n = Math.max(2, Math.min(6, nDias || 4));
+    const chips = [r.objetivo, r.nivel, nDias ? `${nDias} días/semana` : null, r.lugar, r.foco && r.foco !== "Programa equilibrado" ? r.foco : null].filter(Boolean);
     return (
       <div className="fj ob-root ob-load" style={{ background: "#0b0b0b" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-lbrand">{BRAND.name}</div>
         <h1 className="ob-lh">Tu programa está tomando forma</h1>
         <div className="ob-ld">Organizando tus sesiones</div>
-        <div className="ob-days" style={{ "--dur": `${dur}s` }}>
-          <div className="ob-line" style={{ height: `calc(100% - 56px)` }} />
+        <div className="ob-dayl" style={{ "--dur": `${n * 0.55}s` }}>
+          <div className="ob-line" style={{ height: "calc(100% - 56px)" }} />
           {Array.from({ length: n }).map((_, i) => (
             <div key={i} className={"ob-day" + (i === n - 2 ? " act" : "")} style={{ marginLeft: 32 + i * 14, animationDelay: `${0.2 + i * 0.5}s`, opacity: i === n - 1 ? .55 : undefined, animationFillMode: "both" }}>
               <Dumbbell size={22} color="#fff" /><span className="ob-dl" />
@@ -36170,35 +36230,129 @@ const Onboarding = ({ onDone, onSkip }) => {
       </div>
     );
   }
+
+  const ic = (E, s = 26) => <E size={s} color="#fff" strokeWidth={1.8} />;
+  const titulos = [
+    ["¿Qué buscas?", "Así enfocamos FORJA en lo que quieres lograr."],
+    ["¿Cuánto llevas entrenando?", "Así sabemos por dónde empezar."],
+    ["¿Dónde entrenas?", "Tu programa trae solo ejercicios que puedes hacer ahí."],
+    ["¿Cuántos días a la semana?", "Elige lo que de verdad puedas sostener. Lo cambias cuando quieras."],
+    ["¿Qué quieres trabajar más?", "Tu programa será equilibrado, pero puedes destacar una zona para darle más atención."],
+    ["¿Quieres sumar cardio a tus entrenos?", "Unos 10 a 15 minutos en los días sin pierna."],
+    ["Tu punto de partida", "Con estos datos armamos tu punto de partida."],
+    ["¿En qué anotas el peso?", "Como vienen los discos de tu gym."],
+  ][paso];
+  const conBoton = paso === 3 || paso === 4 || paso === 6 || paso === 7;
+  let cuerpo = null;
+  if (paso === 0) cuerpo = [["Más músculo", "Ganar masa y verte más fuerte", PersonStanding], ["Más fuerza", "Levantar cada vez más peso", Dumbbell], ["Bajar grasa", "Quemar grasa y marcarte", Flame], ["Moverme y estar bien", "Sentirte mejor cada día", Heart]]
+    .map(([t, s, E], i) => <ObOpcion key={t} i={i} icon={ic(E)} titulo={t} sub={s} sel={r.objetivo === t} onClick={() => elegir({ objetivo: t })} />);
+  if (paso === 1) cuerpo = OB_NIVELES.map(([t, s, n], i) => <ObOpcion key={t} i={i} icon={<ObBarras n={n} />} titulo={t} sub={s} sel={r.nivel === t} onClick={() => elegir({ nivel: t })} />);
+  if (paso === 2) cuerpo = [["Gimnasio grande", "Muchas máquinas y poleas", <ObEdificio />], ["Gimnasio pequeño", "Barras, mancuernas, poleas y unas pocas máquinas", ic(Dumbbell)], ["Casa con mancuernas", "Mancuernas y tu propio peso", ic(Home)], ["Casa sin equipo", "Solo con tu cuerpo", ic(PersonStanding)]]
+    .map(([t, s, I], i) => <ObOpcion key={t} i={i} icon={I} titulo={t} sub={s} sel={r.lugar === t} onClick={() => elegir({ lugar: t })} />);
+  if (paso === 3) cuerpo = (
+    <>
+      <div className="ob-tiles">{[2, 3, 4, 5, 6].map((n) => <button key={n} className={"ob-tile" + (nDias === n ? " sel" : "")} onClick={() => eligeDias(n)} aria-pressed={nDias === n}>{n}</button>)}</div>
+      {nDias > 0 && (
+        <>
+          <div className="ob-lbl">¿Qué días?</div>
+          <div className="ob-days">{OB_DIAS.map((d, i) => <button key={i} className={"ob-dia" + (r.diasSel.includes(i) ? " sel" : "") + (i === hoyIdx ? " hoy" : "")} onClick={() => toggleDia(i)} aria-pressed={r.diasSel.includes(i)}>{d}</button>)}</div>
+          <div style={{ fontSize: 17, color: "rgba(255,255,255,.8)", margin: "14px 0 0", lineHeight: 1.4 }}>
+            {r.diasSel.length === nDias ? `${cap(lista(r.diasSel.map((i) => OB_DIAS_LARGO[i])))}. ${r.diasSel.includes(hoyIdx) ? "Empiezas hoy." : `Empiezas el ${OB_DIAS_LARGO[r.diasSel.find((i) => i > hoyIdx) ?? r.diasSel[0]]}.`}` : `Elige ${nDias - r.diasSel.length} día${nDias - r.diasSel.length === 1 ? "" : "s"} más.`}
+          </div>
+          <div className="ob-nota" key={nDias}>{OB_NOTA[nDias]}</div>
+        </>
+      )}
+    </>
+  );
+  if (paso === 4) cuerpo = (
+    <div className="ob-zonas">
+      <button className={"ob-zona full" + (r.foco === "Programa equilibrado" ? " sel" : "")} onClick={() => set({ foco: "Programa equilibrado" })} aria-pressed={r.foco === "Programa equilibrado"}>
+        <ObCuerpo zona="todo" w={44} /><span style={{ marginLeft: 14 }}>Programa equilibrado</span>
+      </button>
+      {OB_ZONAS.map(([t, v, z]) => (
+        <button key={t} className={"ob-zona" + (r.foco === t ? " sel" : "")} onClick={() => set({ foco: t })} aria-pressed={r.foco === t}>
+          <ObCuerpo zona={z} vista={v} w={z === "piernas" || z === "gluteos" ? 50 : 62} /><span>{t}</span>
+        </button>
+      ))}
+    </div>
+  );
+  if (paso === 5) cuerpo = [["No", "Solo fuerza", Dumbbell], ["Sí, al principio", "Te sirve de calentamiento", Flame], ["Sí, al final", "Después de la fuerza, para terminar", Heart]]
+    .map(([t, s, E], i) => <ObOpcion key={t} i={i} icon={ic(E)} titulo={t} sub={s} sel={r.cardio === t} onClick={() => elegir({ cardio: t })} />);
+  if (paso === 6) cuerpo = (
+    <>
+      <div className="ob-lbl" style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>Sexo biológico
+        <button onClick={() => setInfo((x) => !x)} aria-label="Por qué lo pedimos" style={{ width: 26, height: 26, borderRadius: 13, border: "1.5px solid rgba(255,255,255,.5)", color: "rgba(255,255,255,.8)", fontSize: 14, fontWeight: 700 }}>i</button></div>
+      {info && <div style={{ fontSize: 14.5, color: "rgba(255,255,255,.65)", margin: "-2px 0 10px", lineHeight: 1.4 }}>Lo usamos solo para estimar tu gasto de energía y ajustar tu programa.</div>}
+      <div className="ob-sx">{["Mujer", "Hombre", "Otro"].map((t) => <button key={t} className={"ob-sxb" + (r.sexo === t ? " sel" : "")} onClick={() => set({ sexo: t })} aria-pressed={r.sexo === t}>{t}</button>)}</div>
+      <div className="ob-lbl">Fecha de nacimiento</div>
+      <label className="ob-caja"><Calendar size={22} color="rgba(255,255,255,.6)" /><input type="date" value={r.nac || ""} className="ob-date" max={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ nac: e.target.value })} aria-label="Fecha de nacimiento" style={{ colorScheme: "dark" }} /></label>
+      <div style={{ display: "flex", gap: 14 }}>
+        <div style={{ flex: 1, minWidth: 0 }}><div className="ob-lbl">Altura</div><label className="ob-caja"><input inputMode="numeric" placeholder="—" value={r.altura || ""} onChange={(e) => set({ altura: e.target.value.replace(/\D/g, "").slice(0, 3) })} aria-label="Altura en centímetros" /><small>cm</small></label></div>
+        <div style={{ flex: 1, minWidth: 0 }}><div className="ob-lbl">Peso</div><label className="ob-caja"><input inputMode="decimal" placeholder="—" value={r.peso || ""} onChange={(e) => set({ peso: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) })} aria-label="Peso" />
+          <button onClick={(e) => { e.preventDefault(); set({ unidadPeso: r.unidadPeso === "kg" ? "lb" : "kg" }); }} style={{ color: "rgba(255,255,255,.7)", fontSize: 18, display: "flex", alignItems: "center", gap: 2 }}>{r.unidadPeso}<ChevronDown size={18} /></button></label></div>
+      </div>
+      <div style={{ textAlign: "center", fontSize: 16, color: "rgba(255,255,255,.55)", marginTop: 18 }}>Los cuatro datos son necesarios para continuar.</div>
+    </>
+  );
+  if (paso === 7) cuerpo = (
+    <div className="ob-unid">
+      {[["kg", "Kilos"], ["lb", "Libras"]].map(([u, t]) => <button key={u} className={"ob-un" + (r.unidad === u ? " sel" : "")} onClick={() => set({ unidad: u })} aria-pressed={r.unidad === u}><b>{u}</b>{t}</button>)}
+    </div>
+  );
   return (
     <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top">
-        <button className="ob-back" aria-label={paso ? "Paso anterior" : "Volver"} onClick={() => (paso ? setPaso(paso - 1) : onSkip())}><ChevronLeft size={20} strokeWidth={2.4} /></button>
-        <div className="ob-bars" aria-hidden>{OB_PASOS.map((_, i) => <i key={i} className={i <= paso ? "on" : ""} />)}</div>
-        <span className="ob-paso">Paso {paso + 1} de {OB_PASOS.length}</span>
+        {(paso > 0 || onBack) && <button className="ob-back" aria-label="Paso anterior" onClick={() => (paso ? setPaso(paso - 1) : onBack())}><ChevronLeft size={22} strokeWidth={2.4} /></button>}
+        <div className="ob-bars" aria-hidden>{Array.from({ length: TOT }).map((_, i) => <i key={i} className={i <= paso ? "on" : ""} />)}</div>
+        <span className="ob-paso">Paso {paso + 1} de {TOT}</span>
       </div>
-      <div className="ob-head" key={"h" + paso}><h1 className="ob-h">{def.t}</h1><p className="ob-d">{def.d}</p></div>
-      <div className="ob-list" key={"l" + paso} role={def.multi ? "group" : "radiogroup"} aria-label={def.t}>
-        {def.ops.map(([nombre, sub, Icon], i) => {
-          const on = sel.includes(nombre);
-          return (
-            <button key={nombre} className={"ob-op" + (on ? " sel" : "")} style={{ animationDelay: `${i * 0.05}s` }} role={def.multi ? "checkbox" : "radio"} aria-checked={on} onClick={() => toggle(nombre)}>
-              <span className="ob-ico"><Icon size={24} color="#fff" strokeWidth={1.8} /></span>
-              <span className="ob-tx"><b>{nombre}</b>{sub && <span>{sub}</span>}</span>
-              <span className="ob-rd">{on && <Check size={17} strokeWidth={3.2} />}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="ob-foot"><button className="ob-go" disabled={!sel.length} onClick={seguir}>{paso === OB_PASOS.length - 1 ? "Crear mi programa" : "Continuar"}</button></div>
+      <div className="ob-head" key={"h" + paso}><h1 className="ob-h">{titulos[0]}</h1><p className="ob-d">{titulos[1]}</p></div>
+      <div className="ob-list" key={"l" + paso} role={paso < 3 || paso === 5 ? "radiogroup" : "group"} aria-label={titulos[0]}>{cuerpo}</div>
+      {conBoton && (
+        <div className="ob-foot">
+          {paso === 6 && <p className="ob-legal"><b>Tu salud es primero:</b> FORJA te orienta, pero no es consejo médico. Si tienes una lesión o dolor, consulta a un profesional.</p>}
+          <button className="ob-go" disabled={!listo} onClick={seguir}>{paso === 6 ? "Aceptar y continuar" : paso === 7 ? "Crear mi programa" : "Continuar"}</button>
+        </div>
+      )}
     </div>
   );
 };
-const EntradaFlow = ({ onLogin }) => {
+const RegistroPantalla = ({ onBack, onRegister }) => {
+  const [nombre, setNombre] = useState("");
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const [ver, setVer] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ok = nombre.trim().length >= 2 && /^[a-z0-9._-]{3,30}$/.test(user.trim().toLowerCase()) && pass.length >= 6;
+  const crear = async () => {
+    if (!ok || busy) return;
+    setBusy(true); setErr("");
+    const e = await onRegister(nombre.trim(), user.trim().toLowerCase(), pass);
+    setBusy(false);
+    if (e) setErr(e);
+  };
+  return (
+    <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+      <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
+      <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={onBack}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
+      <div className="ob-head"><h1 className="ob-h">Crea tu cuenta</h1><p className="ob-d">Solo tres datos. Después armamos tu programa.</p></div>
+      <div className="ob-list">
+        <label className="ob-caja"><input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" autoComplete="name" aria-label="Tu nombre" /></label>
+        <label className="ob-caja"><input value={user} onChange={(e) => setUser(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} placeholder="Usuario (para entrar)" autoCapitalize="none" autoCorrect="off" autoComplete="username" aria-label="Usuario" /></label>
+        <label className="ob-caja"><input type={ver ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Clave (mínimo 6)" autoCapitalize="none" autoComplete="new-password" aria-label="Clave" onKeyDown={(e) => { if (e.key === "Enter") crear(); }} />
+          <button type="button" onClick={(e) => { e.preventDefault(); setVer((v) => !v); }} aria-label={ver ? "Ocultar clave" : "Mostrar clave"} style={{ color: "rgba(255,255,255,.6)", display: "flex" }}>{ver ? <EyeOff size={20} /> : <Eye size={20} />}</button></label>
+        {err && <div className="ob-err" role="alert">{err}</div>}
+      </div>
+      <div className="ob-foot"><button className="ob-go" disabled={!ok || busy} onClick={crear}>{busy ? "Creando…" : "Crear cuenta"}</button></div>
+    </div>
+  );
+};
+const EntradaFlow = ({ onLogin, onRegister }) => {
   const [etapa, setEtapa] = useState("landing");
-  if (etapa === "onb") return <Onboarding onDone={onLogin} onSkip={() => setEtapa("landing")} />;
-  return <LandingView onStart={() => setEtapa("onb")} onLogin={onLogin} />;
+  if (etapa === "registro") return <RegistroPantalla onBack={() => setEtapa("landing")} onRegister={onRegister} />;
+  return <LandingView onStart={() => setEtapa("registro")} onLogin={onLogin} />;
 };
 
 /* Selector de identidades recordadas en ESTE dispositivo — se muestra
@@ -37535,6 +37689,7 @@ const App = () => {
   // Landing pública: se muestra una vez por dispositivo, antes del login,
   // para un visitante nuevo. Cualquier CTA la marca vista y entra a la app.
   const [landingSeen, setLandingSeen] = useState(false);   // en cada apertura sin sesión: landing → cuestionario → login
+  const [onbPending, setOnbPending] = useState(() => { try { return localStorage.getItem("forja-onb-pending") || ""; } catch { return ""; } });
   const dismissLanding = (intent) => {
     setLandingSeen(true); setShowLogin(true);
   };
@@ -38081,6 +38236,24 @@ const App = () => {
     lsSetRaw("forja-delegate-profile", j.profile);
     await enterDelegate(j.profile);
     maybeOfferFaceId(j.profile.id, j.profile.name);
+    return null;
+  };
+  // Registro de un usuario nuevo: el servidor crea su cuenta de atleta y devuelve el mismo token que un
+  // login. Queda marcado que le faltan las preguntas de primera vez (se muestran apenas entra).
+  const onRegister = async (name, user, clave) => {
+    let r;
+    try {
+      r = await fetchWithTimeout(GW_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY },
+        body: JSON.stringify({ op: "register", name, user, pass: clave }) }, 15000);
+    } catch { return "Sin conexión. Revisa tu internet e inténtalo de nuevo."; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) return j.error || "No se pudo crear la cuenta.";
+    purgarSiOtraCuenta(j.sub);
+    gwSetTok({ token: j.token, exp: j.exp, role: j.role, sub: j.sub });
+    try { localStorage.setItem("forja-onb-pending", j.sub); } catch {}
+    setOnbPending(j.sub);
+    lsSetRaw("forja-delegate-profile", j.profile);
+    await enterDelegate(j.profile);
     return null;
   };
   // Lo que comparten "Cerrar sesión" y "Cambiar de cuenta": terminar la
@@ -38895,7 +39068,7 @@ const App = () => {
   }
 
   if (!ready && !landingSeen) {
-    return <EntradaFlow onLogin={() => dismissLanding()} />;
+    return <EntradaFlow onLogin={() => dismissLanding()} onRegister={onRegister} />;
   }
 
   if (!ready) {
@@ -38903,6 +39076,13 @@ const App = () => {
       onEnter={(m, id) => openIdentity(m, id)}
       onEnterTeam={(teamId) => openIdentity("coach", sidRef.current || roster.students[0]?.id, roster, teamId)}
       onAdd={() => addStudent(false)} />;
+  }
+
+  // Primera vez de un usuario recién registrado: las preguntas, antes de entrar a la app.
+  if (ready && onbPending && delegate && delegate.id === onbPending) {
+    return <Onboarding
+      onSave={(d) => { try { setWeightUnit(d.unidad); } catch {} sSet(`forja-onboarding:${onbPending}`, d); }}
+      onDone={() => { try { localStorage.removeItem("forja-onb-pending"); } catch {} setOnbPending(""); }} />;
   }
 
   // Índice del buscador universal. Cada resultado sabe llevar a su destino
