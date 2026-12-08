@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v509";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v510";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -18612,7 +18612,10 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
   useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); } }, [open]);
   const por = useMemo(() => recSeries(history || {}), [history]);
   if (!rendered) return null;
-  const hoyKey = (() => { const hoy = diaCL(Date.now()); const ult = Object.keys(por.rec).sort().pop(); return ult && ult > hoy ? ult : hoy; })();
+  // Se ancla al día más reciente con datos: si lo último importado es de hace semanas, se muestra eso (con aviso) y no un panel vacío.
+  const hoyReal = diaCL(Date.now());
+  const hoyKey = (() => { const todas = REC_ORDEN.flatMap((m) => Object.keys(por[m])).filter((k) => k <= hoyReal).sort(); const ult = todas.pop(); return ult || hoyReal; })();
+  const desactualizado = hoyKey < hoyReal;
   const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
   const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
   const base30 = (m) => recMedia(recRango(por[m], recAddDias(hoyKey, -30), recAddDias(hoyKey, -1)));
@@ -18652,7 +18655,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
     });
     cuerpo = (
       <div style={bg}>
-        {cab("Hoy", onClose)}
+        {cab(desactualizado ? "Último dato" : "Hoy", onClose)}
         <div style={{ position: "relative", width: 300, height: 300, margin: "14px auto 0" }}>
           <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
             <circle cx="150" cy="150" r={R} fill="none" stroke="#1E1E1E" strokeWidth="22" />
@@ -18664,6 +18667,11 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: ".16em" }}>RECUPERACIÓN</div>
           </div>
         </div>
+        {desactualizado && (
+          <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: "#BDBDBD", lineHeight: 1.45 }}>
+            Último dato: <b style={{ color: "#fff" }}>{recFechaCorta(hoyKey)}</b> Importa un archivo más reciente de WHOOP (Más → Dispositivos) para actualizar.
+          </div>
+        )}
         <div style={{ ...tarjeta, margin: "26px 18px 0", padding: "6px 20px 14px" }}>
           {filas.map((f, i) => (
             <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? "1px solid #232323" : "none" }}>
