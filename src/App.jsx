@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v499";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v500";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16310,6 +16310,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const [diaIso, setDiaIso] = useState(null);        // día abierto en el detalle completo del calendario
   const dirDia = useRef(1);
   const swDia = useRef(null);
+  const [recupOpen, setRecupOpen] = useState(false);
   const [statDetail, setStatDetail] = useState(null);  // "adherencia" | "racha" | "peso" | "volumen" | "pasos" | "agua" | "sueno"
   const [checkinOpen, setCheckinOpen] = useState(false);
   // Qué ficha del check-in está abierta (null = la grilla).
@@ -16592,7 +16593,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
       { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
       { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
-      rec.length > 0 && { k: "recup", Icon: HeartPulse, label: "Recuperación", value: String(Math.round(last(rec).v)), unit: "%", spark: rec.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("recup") },
+      rec.length > 0 && { k: "recup", Icon: HeartPulse, label: "Recuperación", value: String(Math.round(last(rec).v)), unit: "%", spark: rec.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setRecupOpen(true) },
       { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
       { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
       mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
@@ -16811,6 +16812,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           <div style={{ padding: "4px 0", color: P.faint, fontSize: 14.5 }}>Día de descanso — no hay rutina programada.</div>
         ))}
       </Sheet>
+
+      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} />
 
       {/* Detalle de cada ficha de "Resumen": el número solo no alcanza, así
           que al tocar se explica qué significa y, cuando existe un lugar
@@ -18279,6 +18282,301 @@ const DashStat = ({ label, value, unit }) => (
   </div>
 );
 
+/* ---------------- Panel de recuperación (estilo WHOOP, en blanco y negro) ----------------
+   «Hoy»: anillo con el % de recuperación, las cuatro métricas contra tu
+   promedio de 30 días y las tendencias de la semana. Al tocar una tendencia
+   se abre la «Vista de tendencias»: promedio, comparación con el periodo
+   anterior (semana / mes / 6 meses), gráfico, desglose y qué significa. */
+const REC_DIA = 86400000;
+const recKey = (iso) => String(iso || "").slice(0, 10);
+const recAddDias = (key, n) => new Date(new Date(key + "T12:00:00Z").getTime() + n * REC_DIA).toISOString().slice(0, 10);
+const recZona = (v) => (v >= 67 ? "#5BD66B" : v >= 34 ? "#F7DC4A" : "#EA3434");
+const REC_AZUL = "#6FA3E0", REC_SUENO = "#7C9DBA";
+const recDiaTxt = (key) => { const d = new Date(key + "T12:00:00Z"); return { w: d.toLocaleDateString("es-CL", { weekday: "short", timeZone: "UTC" }).replace(".", ""), n: d.getUTCDate() }; };
+const recFechaCorta = (key) => { const d = new Date(key + "T12:00:00Z"); return `${d.getUTCDate()} ${d.toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase()}.`; };
+const recNum = (v, dec) => (v == null ? "—" : dec ? v.toFixed(dec).replace(".", ",") : String(Math.round(v)));
+const REC_METRICAS = {
+  rec: { n: "Recuperación", nomCorto: "recuperación", unit: "%", dec: 0, bar: true, mejorAlto: true, Icon: HeartPulse,
+    que: ["La recuperación es una medida de la disposición de tu cuerpo para soportar el esfuerzo y rendir.",
+      "Se calcula durante la noche con tu frecuencia cardíaca en reposo, la variabilidad, la frecuencia respiratoria, el sueño, el oxígeno y la temperatura cutánea. El esfuerzo, el estrés y el estilo de vida pueden afectarla: por eso puedes tener una recuperación baja aunque duermas bien, y viceversa.",
+      "Mirarla en el tiempo sirve para controlar el rendimiento y evitar lesiones."] },
+  hrv: { n: "Variabilidad de la frecuencia cardíaca", nomCorto: "VFC", unit: "ms", dec: 0, bar: false, mejorAlto: true, Icon: Activity,
+    que: ["La variabilidad de la frecuencia cardíaca (VFC) mide la variación en el tiempo entre los latidos del corazón mientras duermes. Es un buen indicador de cómo tu cuerpo se adapta al entorno y rinde.",
+      "Es una métrica muy personal: la edad, el sexo, el estilo de vida y la condición física influyen. En lugar de compararte con otros, compárala con tus valores de referencia a lo largo del tiempo.",
+      "Una tendencia al alza indica un sistema nervioso en equilibrio. Una baja puede deberse a exceso de entrenamiento, falta de sueño, deshidratación o estrés."] },
+  rhr: { n: "Frecuencia cardíaca en reposo", nomCorto: "FC en reposo", unit: "lpm", dec: 0, bar: false, mejorAlto: false, Icon: Heart,
+    que: ["Es la frecuencia de tu corazón cuando estás en total reposo, medida mientras duermes.",
+      "Con mejor condición física suele bajar. Si sube varios días seguidos puede avisar de fatiga acumulada, estrés, enfermedad o poco descanso."] },
+  resp: { n: "Frecuencia respiratoria", nomCorto: "frecuencia respiratoria", unit: "rpm", dec: 1, bar: false, mejorAlto: null, Icon: Footprints,
+    que: ["Cuántas respiraciones por minuto haces mientras duermes.",
+      "Es muy estable en cada persona: un cambio sostenido puede indicar que el cuerpo está lidiando con algo, como una enfermedad o un entrenamiento muy exigente."] },
+  sueno: { n: "Calificación del sueño", nomCorto: "calificación del sueño", unit: "%", dec: 0, bar: true, mejorAlto: true, Icon: Moon,
+    que: ["Qué tan bien dormiste frente a lo que tu cuerpo necesitaba esa noche.",
+      "Considera la duración, la eficiencia y la consistencia. Dormir de forma regular es de lo que más pesa en la recuperación del día siguiente."] },
+};
+const REC_ORDEN = ["rec", "hrv", "rhr", "resp", "sueno"];
+function recSeries(history) {
+  const por = { rec: {}, hrv: {}, rhr: {}, resp: {}, sueno: {} };
+  (history.physio || []).forEach((e) => {
+    const k = recKey(e.date); if (!k) return;
+    if (e.recovery != null && e.recovery > 0) por.rec[k] = +e.recovery;
+    if (e.hrv != null) por.hrv[k] = +e.hrv;
+    if (e.restingHr != null) por.rhr[k] = +e.restingHr;
+  });
+  (history.sleep || []).forEach((e) => {
+    const k = recKey(e.date); if (!k) return;
+    if (e.respRate != null) por.resp[k] = +e.respRate;
+    if (e.scorePct != null) por.sueno[k] = +e.scorePct;
+  });
+  return por;
+}
+const recMedia = (arr) => { const v = arr.filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const recRango = (por, ini, fin) => { const out = []; for (let k = ini; k <= fin; k = recAddDias(k, 1)) out.push(por[k] != null ? por[k] : null); return out; };
+
+const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey, compacto }) => {
+  const W = 340, H = compacto ? 168 : 230, pl = compacto ? 6 : 6, pr = 6, pt = 24, pb = 40;
+  const n = pts.length, w = (W - pl - pr) / n;
+  const vals = pts.filter((v) => v != null);
+  let lo = minY, hi = maxY;
+  if (lo == null) { const m = vals.length ? Math.min(...vals) : 0, M = vals.length ? Math.max(...vals) : 1; const pad = Math.max(1, (M - m) * 0.25); lo = m - pad; hi = M + pad; if (rango) { lo = Math.min(lo, rango[0] - pad / 2); hi = Math.max(hi, rango[1] + pad / 2); } }
+  const y = (v) => pt + (1 - (v - lo) / (hi - lo || 1)) * (H - pt - pb);
+  const x = (i) => pl + (i + 0.5) * w;
+  const etiquetas = n <= 7;
+  const bw = Math.min(compacto ? 14 : 16, w * 0.5);
+  const lineas = [];
+  if (!bar) { let seg = []; pts.forEach((v, i) => { if (v == null) { if (seg.length) lineas.push(seg); seg = []; } else seg.push([x(i), y(v)]); }); if (seg.length) lineas.push(seg); }
+  const cada = n > 40 ? Math.ceil(n / 6) : n > 7 ? Math.ceil(n / 7) : 1;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} role="img" aria-label="Gráfico de tendencia">
+      {(grid || [0, 1, 2, 3]).map((g, i) => { const gy = grid ? y(g) : pt + (i / 3) * (H - pt - pb); return <line key={i} x1={pl} x2={W - pr} y1={gy} y2={gy} stroke="#2A2A2A" strokeWidth="1" />; })}
+      {rango && <rect x={pl} width={W - pl - pr} y={y(rango[1])} height={Math.max(2, y(rango[0]) - y(rango[1]))} fill="rgba(255,255,255,.08)" />}
+      {hoyKey != null && claves[n - 1] === hoyKey && <rect x={x(n - 1) - w / 2 + 1} y={pt - 14} width={w - 2} height={H - pt - pb + 14 + 36} rx="6" fill="rgba(255,255,255,.07)" />}
+      {bar && pts.map((v, i) => v == null ? null : (
+        <g key={i}>
+          <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(1, y(lo) - y(v))} rx="1.5" fill={colorDe(v)} />
+          {etiquetas && <text x={x(i)} y={y(v) - 7} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={colorDe(v)}>{Math.round(v)} %</text>}
+        </g>
+      ))}
+      {!bar && lineas.map((sg, i) => sg.length > 1 && (
+        <g key={i}>
+          <path d={`M${sg[0][0]},${H - pb} ` + sg.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${sg[sg.length - 1][0]},${H - pb} Z`} fill="rgba(111,163,224,.12)" />
+          <path d={sg.map((p, j) => `${j ? "L" : "M"}${p[0]},${p[1]}`).join(" ")} fill="none" stroke={REC_AZUL} strokeWidth="2" strokeLinejoin="round" />
+        </g>
+      ))}
+      {!bar && pts.map((v, i) => v == null ? null : (
+        <g key={i}>
+          <circle cx={x(i)} cy={y(v)} r="5" fill="#0B0B0B" stroke={REC_AZUL} strokeWidth="2.5" />
+          {etiquetas && <text x={x(i)} y={y(v) - 11} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={REC_AZUL}>{String(Math.round(v * 10) / 10).replace(".", ",")}</text>}
+        </g>
+      ))}
+      {claves.map((k, i) => {
+        if (i % cada !== 0 && i !== n - 1) return null;
+        const t = recDiaTxt(k), hoy = i === n - 1;
+        return etiquetas ? (
+          <g key={i} fill={hoy ? "#fff" : "#8A8A8A"} fontSize="12.5" textAnchor="middle" fontWeight={hoy ? 700 : 500}>
+            <text x={x(i)} y={H - 18}>{t.w}</text><text x={x(i)} y={H - 3}>{t.n}</text>
+          </g>
+        ) : <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11.5" fill="#8A8A8A">{t.n} {new Date(k + "T12:00:00Z").toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "")}</text>;
+      })}
+    </svg>
+  );
+};
+
+const RecuperacionPanel = ({ open, onClose, history }) => {
+  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
+  const [vista, setVista] = useState("hoy");        // "hoy" | "tend"
+  const [met, setMet] = useState("rec");
+  const [per, setPer] = useState("S");               // S | M | 6M
+  const [off, setOff] = useState(0);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); } }, [open]);
+  const por = useMemo(() => recSeries(history || {}), [history]);
+  if (!rendered) return null;
+  const hoyKey = (() => { const hoy = diaCL(Date.now()); const ult = Object.keys(por.rec).sort().pop(); return ult && ult > hoy ? ult : hoy; })();
+  const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
+  const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
+  const base30 = (m) => recMedia(recRango(por[m], recAddDias(hoyKey, -30), recAddDias(hoyKey, -1)));
+  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "linear-gradient(180deg,#141414 0%,#070707 55%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
+  const cab = (titulo, atras) => (
+    <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
+      <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
+      <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
+    </div>
+  );
+  const tarjeta = { background: "#0F0F0F", border: "1px solid #1C1C1C", borderRadius: 28 };
+  const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
+
+  let cuerpo;
+  if (!hayDatos) {
+    cuerpo = (
+      <div style={{ ...bg }}>
+        {cab("Hoy", onClose)}
+        <div style={{ ...tarjeta, margin: "40px 20px", padding: 26, textAlign: "center", color: "#BDBDBD", fontSize: 16, lineHeight: 1.5 }}>
+          Todavía no hay datos de recuperación. Conecta tu reloj o importa su archivo desde Más → Dispositivos y aquí verás tu anillo, tus métricas y tus tendencias.
+        </div>
+      </div>
+    );
+  } else if (vista === "hoy") {
+    const rv = valorHoy("rec");
+    const col = rv != null ? recZona(rv) : "#555";
+    const R = 136, C = 2 * Math.PI * R;
+    const filas = ["hrv", "rhr", "resp", "sueno"].map((m) => {
+      const cfg = REC_METRICAS[m], v = valorHoy(m), b = base30(m);
+      let flecha = null;
+      if (v != null && b != null) {
+        const d = v - b, umbral = Math.max(0.0001, Math.abs(b) * 0.01);
+        if (Math.abs(d) < umbral) flecha = { t: "●", c: "#8A8A8A" };
+        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? "#8A8A8A" : bueno ? "#5BD66B" : "#F5A24A" }; }
+      }
+      return { m, cfg, v, b, flecha };
+    });
+    cuerpo = (
+      <div style={bg}>
+        {cab("Hoy", onClose)}
+        <div style={{ position: "relative", width: 300, height: 300, margin: "14px auto 0" }}>
+          <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
+            <circle cx="150" cy="150" r={R} fill="none" stroke="#1E1E1E" strokeWidth="22" />
+            <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${((rv || 0) / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
+          </svg>
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ fontSize: 22, letterSpacing: ".2em", color: "#8A8A8A", fontWeight: 600 }}>{BRAND.name}</div>
+            <div className="num" style={{ fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.05 }}>{rv != null ? Math.round(rv) : "—"}<span style={{ fontSize: 44 }}>%</span></div>
+            <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: ".16em" }}>RECUPERACIÓN</div>
+          </div>
+        </div>
+        <div style={{ ...tarjeta, margin: "26px 18px 0", padding: "6px 20px 14px" }}>
+          {filas.map((f, i) => (
+            <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? "1px solid #232323" : "none" }}>
+              <f.cfg.Icon size={26} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
+              <div style={{ flex: 1, fontSize: 16.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{f.cfg.n}</div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+                  <span className="num" style={{ fontSize: 30, fontWeight: 800 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
+                  {f.flecha && <span style={{ color: f.flecha.c, fontSize: 13 }}>{f.flecha.t}</span>}
+                </div>
+                <div className="num" style={{ fontSize: 17, color: "#8A8A8A", fontWeight: 600 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
+              </div>
+            </div>
+          ))}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#000", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
+            <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#F5A24A", fontSize: 11, marginLeft: -6 }}>▼</span>
+            <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
+          </div>
+        </div>
+        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", margin: "34px 22px 14px" }}>Tendencias semanales</div>
+        {["rec", "hrv", "rhr", "resp", "sueno"].map((m) => {
+          const cfg = REC_METRICAS[m], s = semana(m);
+          if (!s.pts.some((v) => v != null)) return null;
+          return (
+            <button key={m} onClick={() => { setMet(m); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfg.nomCorto}`}
+              style={{ ...tarjeta, display: "block", width: "calc(100% - 36px)", margin: "0 18px 16px", padding: "20px 18px 10px", textAlign: "left", color: "#fff" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
+                <span style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>{cfg.n}</span>
+                <ChevronRight size={22} color="#9A9A9A" />
+              </div>
+              <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={m === "rec" ? recZona : () => REC_SUENO} minY={cfg.bar ? 0 : undefined} maxY={cfg.bar ? 100 : undefined} grid={cfg.bar ? [0, 33, 66, 100] : undefined} hoyKey={hoyKey} />
+            </button>
+          );
+        })}
+      </div>
+    );
+  } else {
+    const cfg = REC_METRICAS[met], serie = por[met];
+    const largo = per === "S" ? 7 : per === "M" ? 30 : 182;
+    const fin = recAddDias(hoyKey, -off * largo), ini = recAddDias(fin, -(largo - 1));
+    const ptsDia = recRango(serie, ini, fin);
+    let pts = ptsDia, claves = ptsDia.map((_, i) => recAddDias(ini, i));
+    if (per === "6M") { pts = []; claves = []; for (let i = 0; i < 26; i++) { const a = ini && recAddDias(ini, i * 7); const sl = ptsDia.slice(i * 7, i * 7 + 7); pts.push(recMedia(sl)); claves.push(a); } }
+    const prom = recMedia(ptsDia);
+    const ant = recMedia(recRango(serie, recAddDias(ini, -largo), recAddDias(ini, -1)));
+    const reciente = recMedia(recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)));
+    const delta = prom != null && ant ? ((prom - ant) / Math.abs(ant)) * 100 : null;
+    const buenoDelta = delta == null || cfg.mejorAlto == null ? null : (delta >= 0) === cfg.mejorAlto;
+    const previo = recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)).filter((v) => v != null);
+    let rango = null;
+    if (!cfg.bar && previo.length >= 3) { const mu = previo.reduce((a, b) => a + b, 0) / previo.length; const sd = Math.sqrt(previo.reduce((a, b) => a + (b - mu) ** 2, 0) / previo.length); rango = [mu - sd, mu + sd]; }
+    const nDias = ptsDia.filter((v) => v != null).length;
+    const lblPer = per === "S" ? "la semana anterior" : per === "M" ? "el mes anterior" : "los 6 meses anteriores";
+    let frase = "";
+    if (prom == null) frase = `No hay datos de ${cfg.nomCorto} en este periodo.`;
+    else if (met === "rec") frase = reciente == null ? `Durante este periodo de ${largo} días, tu recuperación promedio fue ${Math.round(prom)} %.` : `Durante este periodo de ${largo} días, tu recuperación promedio (${Math.round(prom)} %) fue ${Math.abs(prom - reciente) < 2 ? "similar al" : prom < reciente ? "inferior al" : "superior al"} promedio reciente (${Math.round(reciente)} %).`;
+    else if (rango) frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días estaba ${prom < rango[0] ? "por debajo de" : prom > rango[1] ? "por encima de" : "dentro de"} su rango típico (${Math.round(rango[0])} - ${Math.round(rango[1])}) en ese momento.`;
+    else frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit}.`;
+    const conteo = { v: 0, a: 0, r: 0 };
+    if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
+    const tot = conteo.v + conteo.a + conteo.r;
+    const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)} - ${recFechaCorta(fin)} ${String(fin).slice(2, 4)}` : "";
+    cuerpo = (
+      <div style={bg}>
+        {cab("Vista de tendencias", () => { setMenu(false); setVista("hoy"); })}
+        <div style={{ position: "relative", margin: "10px 18px 0" }}>
+          <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: "#fff", textAlign: "left", background: "#161616" }}>
+            <cfg.Icon size={28} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, fontSize: 19, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
+            <ChevronDown size={28} strokeWidth={3} style={{ transform: menu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+          </button>
+          {menu && (
+            <div style={{ ...tarjeta, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, overflow: "hidden", background: "#161616" }}>
+              {REC_ORDEN.map((m) => (
+                <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 14, padding: "16px 20px", color: "#fff", textAlign: "left", background: m === met ? "#222" : "transparent", fontSize: 16, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>
+                  {React.createElement(REC_METRICAS[m].Icon, { size: 22, strokeWidth: 1.6, color: "#9A9A9A" })}{REC_METRICAS[m].n}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
+            <div className="num" style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>{recNum(prom, cfg.dec)}<span style={{ fontSize: 26, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
+          </div>
+          <div role="tablist" style={{ display: "flex", background: "#000", borderRadius: 18, padding: 5, border: "1px solid #1C1C1C", marginTop: 4 }}>
+            {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
+              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "14px 20px 0" }}>
+          {delta != null ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? "#262626" : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? "#E0E0E0" : buenoDelta ? "#7BE08A" : "#F5A24A" }}>
+              <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
+            </span>
+          ) : <span />}
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, letterSpacing: ".06em" }}>
+            <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: "#fff", display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
+            <span style={{ whiteSpace: "nowrap" }}>{rangoTxt}</span>
+            <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: "#fff", display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
+          </div>
+        </div>
+        <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: "#F2F2F2" }}>{frase}</p>
+        {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 700, letterSpacing: ".14em", color: "#E0E0E0" }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
+        <div style={{ margin: "0 10px" }}>
+          <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={met === "rec" ? recZona : () => REC_SUENO} rango={rango} minY={cfg.bar ? 0 : undefined} maxY={cfg.bar ? 100 : undefined} grid={cfg.bar ? [0, 33, 66, 100] : undefined} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
+        </div>
+        {met === "rec" && tot > 0 && (
+          <div style={{ margin: "26px 20px 0" }}>
+            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: "#9A9A9A", fontWeight: 600 }}>(DÍAS)</span></div>
+            <div style={{ display: "flex", gap: 4, height: 24, margin: "14px 0 16px" }}>
+              {[["v", "#5BD66B"], ["a", "#F7DC4A"], ["r", "#EA3434"]].map(([k, c]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], background: c }} />)}
+            </div>
+            {[["v", "#5BD66B", "Verde (67-99%)"], ["a", "#F7DC4A", "Amarillo (34-66%)"], ["r", "#EA3434", "Rojo (1-33%)"]].map(([k, c, lb]) => (
+              <div key={k} style={{ display: "flex", alignItems: "center", gap: 14, padding: "7px 0", fontSize: 21 }}>
+                <span style={{ width: 20, height: 20, background: c, flexShrink: 0 }} />
+                <b className="num" style={{ width: 44 }}>{conteo[k]}x</b><span style={{ color: "#F2F2F2" }}>{lb}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#141414" }}>
+          <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {met === "rec" ? "la Recuperación" : met === "sueno" ? "la Calificación del sueño" : met === "rhr" ? "la Frecuencia cardíaca en reposo" : met === "resp" ? "la Frecuencia respiratoria" : "la Variabilidad de la frecuencia cardíaca"}?</div>
+          {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
+        </div>
+      </div>
+    );
+  }
+  return <SheetPortal><div key={vista} className={closing ? "scrimOut" : "scrimIn"}>{cuerpo}</div></SheetPortal>;
+};
+
 // Dashboard de salud: todo lo que vive repartido en check-ins e
 // importaciones de reloj (peso, pasos, sueño con su detalle y fases, y
 // las métricas fisiológicas diarias de WHOOP — recuperación, FC en
@@ -18892,6 +19190,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
   const [measureOpen, setMeasureOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [recupOpen, setRecupOpen] = useState(false);
   const [regOpen, setRegOpen] = useState(false);
   const [fisicoOpen, setFisicoOpen] = useState(false);
   // Permite abrir esta pestaña directo en una sub-sección (p.ej. desde las
@@ -18993,6 +19292,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
           ]} />
 
           <RowGroup rows={[
+            { label: "Recuperación", value: "Anillo, métricas y tendencias", onClick: () => setRecupOpen(true) },
             { label: "Dashboard de salud", value: "Sueño, recuperación y más", onClick: () => setDashboardOpen(true) },
           ]} />
 
@@ -19038,6 +19338,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
       <BodyMeasureFormSheet open={measureOpen} onClose={() => setMeasureOpen(false)} onSave={saveMeasurements} measurements={history.measurements || []} />
       <PhotoCompareSheet open={compareOpen} onClose={() => setCompareOpen(false)} photos={photos} bodyweight={bwEntries} />
       <HealthDashboardSheet open={dashboardOpen} onClose={() => setDashboardOpen(false)} history={history} />
+      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} />
       <Sheet open={fisicoOpen} onClose={() => setFisicoOpen(false)} title="Análisis de físico" tall>
         {fisicoOpen && <PhysiqueHub plan={plan} history={history} saveHistory={saveHistory} />}
       </Sheet>
