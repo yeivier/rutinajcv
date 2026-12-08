@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { createPortal } from "react-dom";
 import {
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
-  Camera, Keyboard, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Camera, Keyboard, MoreVertical, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
   Undo2, Redo2, Calendar, Sparkles, SlidersHorizontal, Upload, ArrowRight, Zap, Send, Bell, Paperclip, GripVertical, Layers, Search, Library, Mic, MicOff,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v504";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v505";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -30935,13 +30935,26 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
   const [busqueda, setBusqueda] = useState("");
   const [codigo, setCodigo] = useState("");
   const [confirmar, setConfirmar] = useState(null);  // { titulo, cuerpo, ok }
+  const gPos = usePosicion();
+  const [gElegir, setGElegir] = useState(null);   // null | "buscar" | "cerca" | "manual"
+  const [gPend, setGPend] = useState(null);
+  const [gNombre, setGNombre] = useState("");
+  const [gEditN, setGEditN] = useState(false);
+  const [gVis, setGVis] = useState(true);
+  const [gCiudad, setGCiudad] = useState("");
+  const [gQ, setGQ] = useState("");
+  const [gRes, setGRes] = useState(null);
+  const [gCerca, setGCerca] = useState({ estado: "idle", lista: [], radio: 3 });
+  const [gMapa, setGMapa] = useState(false);
+  const [gPanel, setGPanel] = useState(null);       // "menu" | "gente" | "clasif" | "vis" | "cuenta" | "mapa"
+  const [gManual, setGManual] = useState({ nombre: "", ciudad: "" });
 
   const cargar = useCallback(async () => {
-    const [pf, ds, ms, fs, ps, ls] = await Promise.all([
-      socFilas("soc-p:*"), socFilas("soc-c:*"), socFilas("soc-m:*", 1000), socFilas("soc-f:*", 1000), socFilas("soc-x:*", 300), socFilas("soc-l:*", 2000),
+    const [pf, ds, ms, fs, ps, ls, gy] = await Promise.all([
+      socFilas("soc-p:*"), socFilas("soc-c:*"), socFilas("soc-m:*", 1000), socFilas("soc-f:*", 1000), socFilas("soc-x:*", 300), socFilas("soc-l:*", 2000), socFilas("soc-g:*", 3000),
     ]);
     const perfiles = {}; pf.forEach((p) => { perfiles[p.id] = p; });
-    setD({ cargado: true, perfiles, desafios: ds, miembros: ms, follows: fs, posts: ps, likes: ls });
+    setD({ cargado: true, perfiles, desafios: ds, miembros: ms, follows: fs, posts: ps, likes: ls, gym: gy });
     return perfiles;
   }, []);
   // Al abrir: carga y crea mi perfil la primera vez.
@@ -30961,7 +30974,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
     })();
     return () => { on = false; };
   }, [open, sid, nombre, cargar]);
-  useEffect(() => { if (!open) { setVista(null); setTab("inicio"); } }, [open]);
+  useEffect(() => { if (!open) { setVista(null); setTab("inicio"); setGElegir(null); setGPend(null); setGPanel(null); } }, [open]);
 
   const yo = D.perfiles[sid] || { id: sid, name: nombre, handle: socSlug(nombre), vis: "publico" };
   const perfilDe = (u) => D.perfiles[u] || { id: u, name: "Atleta", handle: "", vis: "publico" };
@@ -31280,9 +31293,185 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
     );
   };
 
+  // ================= Mi gym =================
+  // Cada persona que elige gym deja un registro soc-g:<gymId>:<uid>. Con eso se arman los gimnasios
+  // conocidos, quién entrena ahí y las clasificaciones del mes (días entrenados, sin pesos).
+  const mesActual = diaCL(Date.now()).slice(0, 7);
+  const misDiasMes = (() => {
+    const s = new Set();
+    ((history && history.sessions) || []).forEach((x) => { const t = x && x.date ? new Date(x.date).getTime() : NaN; if (isFinite(t)) { const d = diaCL(t); if (d.slice(0, 7) === mesActual) s.add(d); } });
+    return s.size;
+  })();
+  const miGym = (D.gym || []).find((m) => m.uid === sid) || null;
+  const gymId = (m) => m.gid;
+  const gente = miGym ? (D.gym || []).filter((m) => m.gid === miGym.gid) : [];
+  const nGente = gente.length;
+  const META_GYM = 5;
+  const gFin = () => { setGElegir(null); setGPend(null); setGMapa(false); };
+  const gElegirGym = async (g) => {
+    let ciudad = g.ciudad || "";
+    if (!ciudad && g.lat != null) {
+      try {
+        const r = await fetchWithTimeout(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=es&lat=${g.lat}&lon=${g.lon}`, {}, 8000);
+        const j = await r.json(); const a = (j && j.address) || {};
+        ciudad = a.city || a.town || a.village || a.municipality || a.suburb || a.state || "";
+      } catch {}
+    }
+    setGPend({ ...g, ciudad }); setGNombre(yo.name || nombre || "Atleta"); setGEditN(false); setGVis(true);
+  };
+  const gConfirmar = () => accion(async () => {
+    if (!gPend) return;
+    const viejos = (D.gym || []).filter((m) => m.uid === sid && m.gid !== gPend.id);
+    for (const v of viejos) await sDel(`soc-g:${v.gid}:${sid}`);
+    await sSet(`soc-g:${gPend.id}:${sid}`, { gid: gPend.id, gnombre: gPend.nombre, ciudad: gPend.ciudad || "", lat: gPend.lat ?? null, lon: gPend.lon ?? null, uid: sid, name: gNombre.trim() || yo.name || "Atleta", vis: gVis, dias: misDiasMes, mes: mesActual, ts: todayISO() });
+    gFin();
+  }, "Ya eres parte de tu gym");
+  const gSalir = () => accion(async () => { if (miGym) await sDel(`soc-g:${miGym.gid}:${sid}`); setGPanel(null); }, "Saliste del gym");
+  const gCambiarVis = (v) => accion(async () => { if (miGym) await sSet(`soc-g:${miGym.gid}:${sid}`, { ...miGym, _k: undefined, vis: v }); }, v ? "Apareces en las tablas" : "Ya no apareces en las tablas");
+  // Mantiene al día mis días del mes en el registro.
+  useEffect(() => {
+    if (!open || !miGym) return;
+    if (miGym.mes !== mesActual || miGym.dias !== misDiasMes) sSet(`soc-g:${miGym.gid}:${sid}`, { ...miGym, _k: undefined, dias: misDiasMes, mes: mesActual }).then(cargar).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, miGym && miGym.gid, miGym && miGym.dias, misDiasMes]);
+  const gCompartir = async () => {
+    const txt = "Entrena conmigo en FORJA: https://rutinajcvfinal.netlify.app";
+    try { if (navigator.share) { await navigator.share({ title: "FORJA", text: txt }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(txt); toast && toast("Enlace copiado"); } catch { toast && toast(txt); }
+  };
+  // Gimnasios ya registrados (con su ciudad), agrupados.
+  const gymsConocidos = (() => {
+    const m = new Map();
+    (D.gym || []).forEach((r) => { const g = m.get(r.gid) || { id: r.gid, nombre: r.gnombre, ciudad: r.ciudad || "", lat: r.lat, lon: r.lon, n: 0 }; g.n++; m.set(r.gid, g); });
+    return [...m.values()];
+  })();
+  const ciudades = [...new Set(gymsConocidos.map((g) => g.ciudad).filter(Boolean))].sort();
+  const gBuscarLugar = () => {
+    const t = gQ.trim(); if (t.length < 2) return;
+    setGRes("buscando");
+    fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=json&limit=10&addressdetails=1&accept-language=es&q=${encodeURIComponent(t + (gCiudad ? " " + gCiudad : ""))}`, {}, 12000)
+      .then((r) => r.json()).then((j) => setGRes((j || []).filter((x) => /gym|fitness|sports_centre|sport|leisure|amenity/i.test(`${x.class} ${x.type}`)).map((x) => {
+        const a = x.address || {};
+        return { id: `osm_${x.osm_type}${x.osm_id}`, nombre: x.name || (x.display_name || "").split(",")[0], ciudad: a.city || a.town || a.village || a.municipality || a.suburb || "", lat: +x.lat, lon: +x.lon, dir: [a.road, a.house_number].filter(Boolean).join(" ") };
+      })))
+      .catch(() => setGRes([]));
+  };
+  const gCargarCerca = async (radio) => {
+    setGCerca((s) => ({ ...s, estado: "buscando", radio }));
+    const p = await gPos.activar();
+    if (!p) { setGCerca((s) => ({ ...s, estado: "sinpos" })); return; }
+    try {
+      const r = await buscarGimnasios({ lat: p.lat, lon: p.lon }, radio);
+      const lista = r.v.map((g) => ({ id: `osm_${g.id}`, nombre: g.nombre, ciudad: "", lat: g.lat, lon: g.lon, dir: g.dir, km: distKm(p, g) })).filter((g) => g.km <= radio + 0.05).sort((a, b) => a.km - b.km);
+      setGCerca({ estado: "ok", lista, radio, viejo: r.viejo, yo: { lat: p.lat, lon: p.lon } });
+    } catch { setGCerca((s) => ({ ...s, estado: "error" })); }
+  };
+  const kmTxt = (km) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${km.toFixed(1).replace(".", ",")} km`);
+  const fGym = (g, sub) => (
+    <button key={g.id} onClick={() => gElegirGym(g)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "14px 18px", borderRadius: 24, background: P.s2 }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 17.5, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.nombre}</span>
+        <span style={{ display: "block", fontSize: 15, color: P.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>
+      </span>
+      <ChevronRight size={20} color={P.faint} style={{ flexShrink: 0 }} />
+    </button>
+  );
+  const iniciales = (n) => String(n || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const gFilaMenu = (Icon, label, val, onClick, ultimo) => (
+    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "17px 18px", borderBottom: ultimo ? "none" : `1px solid ${P.line}` }}>
+      <Icon size={22} strokeWidth={1.7} color={P.dim} style={{ flexShrink: 0 }} />
+      <span style={{ flex: 1, fontSize: 18 }}>{label}</span>
+      {val && <span style={{ fontSize: 16, color: P.faint }}>{val}</span>}
+      <ChevronRight size={18} color={P.faint} />
+    </button>
+  );
+  const vGym = () => {
+    if (!miGym) {
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Card style={{ padding: 22 }}>
+            <span style={{ width: 62, height: 62, borderRadius: 31, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}><Trophy size={28} /></span>
+            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, marginBottom: 12 }}>¿En qué gym entrenas?</div>
+            <div style={{ fontSize: 17, color: P.dim, lineHeight: 1.45, marginBottom: 20 }}>Elige tu gym y compite con tu gente: cada mes gana quien más días entrena. Empieza de cero el día 1, así que cualquiera puede ganar.</div>
+            <button onClick={() => setGElegir("buscar")} style={{ width: "100%", height: 58, borderRadius: 29, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700 }}>Elegir mi gym</button>
+            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45, marginTop: 16 }}>Los de tu gym ven tu nombre, tu foto, tus días entrenados y, en las tablas, tus mejores marcas. Puedes esconderte de las tablas cuando quieras.</div>
+          </Card>
+          <Card style={{ padding: "14px 16px", display: "flex", alignItems: "center", gap: 14 }}>
+            <span style={{ width: 46, height: 46, borderRadius: 23, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Dumbbell size={22} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>Entrena con un amigo</span><span style={{ display: "block", fontSize: 14.5, color: P.faint }}>Vean la semana del otro y mándense ánimo</span></span>
+            <button onClick={gCompartir} style={{ fontSize: 16, fontWeight: 700, color: P.text }}>Invitar</button>
+          </Card>
+          {retoCard()}
+        </div>
+      );
+    }
+    const activo = nGente >= META_GYM;
+    const faltan = Math.max(0, META_GYM - nGente);
+    const posts = D.posts.filter((p) => gente.some((m) => m.uid === p.uid && (m.vis || m.uid === sid))).sort((a, b) => (b.ts || "").localeCompare(a.ts || ""));
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <Card style={{ padding: "20px 22px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: ".16em", color: P.dim }}>TU GYM</span>
+            <button onClick={() => setGPanel("menu")} aria-label="Opciones del gym" style={{ width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreVertical size={22} /></button>
+          </div>
+          <div style={{ fontSize: 31, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "6px 0 8px" }}>{miGym.gnombre}</div>
+          {miGym.ciudad && <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, color: P.dim }}><MapPin size={17} />{miGym.ciudad}</div>}
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "18px 0 10px" }}>
+            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-.03em" }}>{Math.min(nGente, 99)}<span style={{ fontSize: 24, color: P.dim }}>/{META_GYM}</span></span>
+            <span style={{ fontSize: 16.5, color: P.dim }}>{activo ? "Tu gym está activo" : `Faltan ${faltan} persona${faltan === 1 ? "" : "s"} para activar tu gym`}</span>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>{Array.from({ length: META_GYM }).map((_, i) => <span key={i} style={{ flex: 1, height: 9, borderRadius: 5, background: i < nGente ? P.text : P.s3 }} />)}</div>
+          <div style={{ fontSize: 15.5, color: P.dim, lineHeight: 1.45, marginTop: 14 }}>{activo ? "Activo: clasificaciones del mes y gente de tu gym." : "Con 5 se activa: clasificaciones del mes y gente de tu gym."}</div>
+        </Card>
+        <Card style={{ overflow: "hidden" }}>
+          {gFilaMenu(Users, "Entrena con alguien", "", () => setGPanel("gente"))}
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "15px 18px", borderBottom: `1px solid ${P.line}` }}>
+            <Dumbbell size={22} strokeWidth={1.7} color={P.dim} />
+            <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontSize: 18 }}>Entrena con un amigo</span><span style={{ display: "block", fontSize: 14.5, color: P.faint }}>Vean la semana del otro y mándense ánimo</span></span>
+            <button onClick={gCompartir} style={{ fontSize: 16, fontWeight: 700 }}>Invitar</button>
+          </div>
+          {gFilaMenu(MapPin, "Mapa del gym", "", () => setGPanel("mapa"), true)}
+        </Card>
+        {retoCard()}
+        <Card style={{ overflow: "hidden" }}>
+          {gFilaMenu(Trophy, "Clasificaciones", activo ? "" : "Con 5", () => (activo ? setGPanel("clasif") : toast && toast(`Faltan ${faltan} para activarlas`)))}
+          {gFilaMenu(Eye, "Tu visibilidad", miGym.vis ? "En las tablas" : "Oculto", () => setGPanel("vis"), true)}
+        </Card>
+        <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", margin: "10px 4px 0" }}>Publicaciones de tu gym</div>
+        {posts.length === 0 ? (
+          <Card style={{ padding: "26px 20px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+            <Users size={36} color={P.dim} />
+            <div style={{ fontSize: 18, fontWeight: 700 }}>Nadie ha publicado en tu gym todavía</div>
+            <div style={{ fontSize: 15, color: P.dim, lineHeight: 1.4 }}>Cuando termines un entreno, publícalo y sé el primero.</div>
+            <button onClick={() => setPublicar(true)} style={{ height: 54, padding: "0 28px", borderRadius: 27, background: PLATE_GRAD, color: PLATE_FG, fontSize: 17, fontWeight: 700, marginTop: 6 }}>Publicar un entreno</button>
+          </Card>
+        ) : posts.map((p) => tarjetaPost(p))}
+      </div>
+    );
+  };
+  const retoCard = () => {
+    const meta = 20, f = Math.min(1, misDiasMes / meta);
+    const mes = new Date().toLocaleDateString("es-CL", { month: "long", timeZone: TZ_CL });
+    return (
+      <Card style={{ padding: "20px 22px", display: "flex", alignItems: "center", gap: 22 }}>
+        <div style={{ position: "relative", width: 108, height: 108, flexShrink: 0 }}>
+          <svg width="108" height="108" viewBox="0 0 108 108"><circle cx="54" cy="54" r="46" fill="none" stroke={P.s3} strokeWidth="12" /><circle cx="54" cy="54" r="46" fill="none" stroke={P.text} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${f * 289} 289`} transform="rotate(-90 54 54)" /></svg>
+          <span className="num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 800 }}>{misDiasMes}<span style={{ fontSize: 17, color: P.dim }}>/{meta}</span></span>
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: P.dim, textTransform: "uppercase" }}>Reto de {mes}</div>
+          <div style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-.02em", margin: "4px 0" }}>{misDiasMes} de {meta} días</div>
+          <div style={{ fontSize: 16, color: P.dim }}>{misDiasMes >= meta ? "¡Reto cumplido!" : `Te faltan ${meta - misDiasMes} días de entreno`}</div>
+          <button onClick={() => setGPanel("cuenta")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 700, marginTop: 8 }}>Cómo cuenta <ChevronRight size={16} /></button>
+        </div>
+      </Card>
+    );
+  };
+
   // ---- cabecera y pestañas
   const titulo = vista ? (vista.t === "desafio" ? ((D.desafios.find((x) => x.id === vista.id) || {}).name || "Desafío") : (vista.uid === sid ? "Mi perfil" : perfilDe(vista.uid).name)) : "Comunidad";
-  const TABS = [["inicio", Home, "Inicio"], ["desafios", Trophy, "Desafíos"], ["personas", Users, "Personas"], ["perfil", PersonStanding, "Mi perfil"]];
+  const TABS = [["inicio", Home, "Inicio"], ["gym", Dumbbell, "Mi gym"], ["desafios", Trophy, "Desafíos"], ["personas", Users, "Personas"], ["perfil", PersonStanding, "Mi perfil"]];
   return (
     <>
       <Sheet open={open} onClose={onClose} title={titulo} tall>
@@ -31305,7 +31494,143 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
         )}
         {!D.cargado ? <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><Loader2 size={24} className="fj-spin" color={P.faint2} /></div>
           : vista ? (vista.t === "desafio" ? vDesafio(vista.id) : vPerfil(vista.uid))
-          : tab === "inicio" ? vInicio() : tab === "desafios" ? vDesafios() : tab === "personas" ? vPersonas() : vPerfil(sid)}
+          : tab === "inicio" ? vInicio() : tab === "gym" ? vGym() : tab === "desafios" ? vDesafios() : tab === "personas" ? vPersonas() : vPerfil(sid)}
+      </Sheet>
+      {/* ---- Mi gym: elegir gym ---- */}
+      <Sheet open={gElegir === "buscar"} onClose={gFin} title="Elige tu gym" tall>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, minHeight: "62dvh" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 18px", height: 62, borderRadius: 24, background: P.s2, position: "relative" }}>
+            <MapPin size={22} color={P.dim} />
+            <select value={gCiudad} onChange={(e) => { setGCiudad(e.target.value); setGRes(null); }} aria-label="Ciudad" style={{ flex: 1, background: "transparent", border: "none", fontSize: 18, color: P.text, appearance: "none", WebkitAppearance: "none", outline: "none" }}>
+              <option value="">Todas las ciudades</option>
+              {ciudades.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <ChevronDown size={20} color={P.dim} />
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 18px", height: 62, borderRadius: 31, border: `1.5px solid ${P.line}`, background: P.s1 }}>
+            <Search size={22} color={P.dim} />
+            <input value={gQ} onChange={(e) => { setGQ(e.target.value); setGRes(null); }} onKeyDown={(e) => e.key === "Enter" && gBuscarLugar()} placeholder="Buscar gimnasio o sede" aria-label="Buscar gimnasio o sede" style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 18, color: P.text }} />
+          </label>
+          <button onClick={() => { setGElegir("cerca"); gCargarCerca(gCerca.radio || 3); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderRadius: 24, background: P.s2, textAlign: "left" }}>
+            <span style={{ width: 52, height: 52, borderRadius: 16, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Navigation size={24} /></span>
+            <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 18 }}>Gimnasios cerca de ti</span><span style={{ display: "block", fontSize: 15, color: P.faint }}>Encuéntralo en el mapa</span></span>
+            <ChevronRight size={20} color={P.faint} />
+          </button>
+          {(() => {
+            const nq = norma(gQ);
+            const reg = gymsConocidos.filter((g) => (!gCiudad || g.ciudad === gCiudad) && (!nq || norma(g.nombre).includes(nq)));
+            const osm = Array.isArray(gRes) ? gRes.filter((g) => !reg.some((x) => x.id === g.id)) : [];
+            if (!nq && !reg.length) return <div style={{ fontSize: 18, color: P.dim, lineHeight: 1.4 }}>Escribe el nombre de tu gym o de su sede.</div>;
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {reg.map((g) => fGym(g, `${g.ciudad ? g.ciudad + " · " : ""}${g.n} ${g.n === 1 ? "persona" : "personas"} en FORJA`))}
+                {osm.map((g) => fGym(g, [g.dir, g.ciudad].filter(Boolean).join(" · ") || "Gimnasio"))}
+                {nq.length >= 2 && gRes == null && <button onClick={gBuscarLugar} style={{ height: 50, borderRadius: 25, background: P.s2, fontSize: 16.5, fontWeight: 650 }}>Buscar «{gQ.trim()}» en el mapa</button>}
+                {gRes === "buscando" && <div style={{ display: "flex", justifyContent: "center", padding: 14 }}><Loader2 size={22} className="fj-spin" color={P.dim} /></div>}
+                {Array.isArray(gRes) && !gRes.length && !reg.length && <div style={{ fontSize: 16, color: P.dim }}>No encontramos «{gQ.trim()}».</div>}
+              </div>
+            );
+          })()}
+          <div style={{ flex: 1 }} />
+          <button onClick={() => setGElegir("manual")} style={{ fontSize: 18, fontWeight: 700, color: P.text, padding: "14px 0" }}>No encuentro mi gym</button>
+        </div>
+      </Sheet>
+      <Sheet open={gElegir === "cerca"} onClose={gFin} title="Cerca de ti" tall>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: "62dvh" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setGElegir("buscar")} aria-label="Volver" style={{ width: 44, height: 44, borderRadius: 22, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} /></button>
+            {gCerca.estado === "ok" && gCerca.lista.length > 0 && <button onClick={() => setGMapa((m) => !m)} aria-pressed={gMapa} style={{ height: 44, padding: "0 18px", borderRadius: 22, background: gMapa ? PLATE_GRAD : P.s3, color: gMapa ? PLATE_FG : P.text, fontSize: 16, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 8 }}><MapPin size={18} /> Mapa</button>}
+          </div>
+          {gCerca.estado === "buscando" && <div style={{ textAlign: "center", padding: "50px 0", color: P.dim, fontSize: 17 }}><Loader2 size={30} className="fj-spin" color={P.dim} /><div style={{ marginTop: 14 }}>Buscando gimnasios cerca de ti…</div></div>}
+          {gCerca.estado === "sinpos" && <div style={{ textAlign: "center", padding: "40px 10px", color: P.dim, fontSize: 16, lineHeight: 1.45 }}>{gPos.msg || "Activa la ubicación para ver los gimnasios que tienes cerca."}<div><button onClick={() => gCargarCerca(gCerca.radio || 3)} style={{ marginTop: 14, height: 50, padding: "0 24px", borderRadius: 25, background: PLATE_GRAD, color: PLATE_FG, fontSize: 16.5, fontWeight: 700 }}>Activar ubicación</button></div></div>}
+          {gCerca.estado === "error" && <div style={{ textAlign: "center", padding: "40px 10px", color: P.dim, fontSize: 16 }}>No se pudo consultar el mapa. <button onClick={() => gCargarCerca(gCerca.radio || 3)} style={{ fontWeight: 700, color: P.text, textDecoration: "underline" }}>Reintentar</button></div>}
+          {gCerca.estado === "ok" && (
+            <>
+              {gMapa && gCerca.yo && <MapaGimnasios centro={gCerca.yo} yo={gCerca.yo} gyms={gCerca.lista} selId={null} onSel={(id) => { const g = gCerca.lista.find((x) => x.id === id); if (g) gElegirGym(g); }} oscuro={/^#[01]/i.test(P.bg || "")} radioKm={gCerca.radio} alto={260} />}
+              {gCerca.lista.length === 0 ? <div style={{ fontSize: 16.5, color: P.dim, padding: "20px 4px" }}>No encontramos gimnasios en {gCerca.radio} km.</div> : gCerca.lista.slice(0, 40).map((g) => fGym(g, `${kmTxt(g.km)}${g.dir ? " · " + g.dir : ""}`))}
+              {gCerca.radio < RADIOS_KM[RADIOS_KM.length - 1] && <button onClick={() => gCargarCerca(RADIOS_KM[RADIOS_KM.indexOf(gCerca.radio) + 1] || RADIOS_KM[RADIOS_KM.length - 1])} style={{ fontSize: 17.5, fontWeight: 700, padding: "12px 0" }}>Buscar más lejos</button>}
+              <div style={{ fontSize: 14.5, color: P.faint, padding: "0 6px" }}>Datos del mapa: © colaboradores de OpenStreetMap{gCerca.viejo ? " · sin conexión: resultados guardados" : ""}</div>
+            </>
+          )}
+          <div style={{ flex: 1 }} />
+          <button onClick={() => setGElegir("manual")} style={{ fontSize: 17.5, fontWeight: 700, padding: "14px 0" }}>¿No está? Agrégalo a mano</button>
+        </div>
+      </Sheet>
+      <Sheet open={gElegir === "manual"} onClose={gFin} title="Agrega tu gym">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <input value={gManual.nombre} onChange={(e) => setGManual((m) => ({ ...m, nombre: e.target.value }))} placeholder="Nombre del gym" aria-label="Nombre del gym" style={{ padding: "16px 18px", fontSize: 18, borderRadius: 24 }} />
+          <input value={gManual.ciudad} onChange={(e) => setGManual((m) => ({ ...m, ciudad: e.target.value }))} placeholder="Ciudad" aria-label="Ciudad" style={{ padding: "16px 18px", fontSize: 18, borderRadius: 24 }} />
+          <button disabled={gManual.nombre.trim().length < 2} onClick={() => { const n = gManual.nombre.trim(), c = gManual.ciudad.trim(); gElegirGym({ id: "man_" + norma(n + " " + c).replace(/[^a-z0-9]+/g, "-").slice(0, 40), nombre: n, ciudad: c }); }}
+            style={{ height: 58, borderRadius: 29, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700, opacity: gManual.nombre.trim().length < 2 ? .4 : 1 }}>Continuar</button>
+        </div>
+      </Sheet>
+      <Sheet open={!!gPend} onClose={() => setGPend(null)} title={gPend ? `Así te verán en ${gPend.nombre}` : ""}>
+        {gPend && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 24, background: P.s2 }}>
+              <span style={{ width: 54, height: 54, borderRadius: 27, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18 }}>{iniciales(gNombre)}</span>
+              {gEditN ? <input autoFocus value={gNombre} onChange={(e) => setGNombre(e.target.value)} onBlur={() => setGEditN(false)} aria-label="Tu nombre" style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 700, background: "transparent", border: "none", outline: "none", color: P.text }} />
+                : <span style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 700 }}>{gNombre}</span>}
+              <span className="num" style={{ fontSize: 24, fontWeight: 800 }}>{misDiasMes} días</span>
+            </div>
+            <div style={{ textAlign: "center", fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Tu nombre y tu foto, tus días del mes y, en las tablas, tus mejores marcas.</div>
+            <button onClick={() => setGEditN(true)} style={{ textAlign: "left", fontSize: 18, fontWeight: 700, padding: "8px 0" }}>Editar nombre</button>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 18 }}>Aparecer en las tablas del gym</span><span style={{ display: "block", fontSize: 15, color: P.faint, lineHeight: 1.35 }}>{gVis ? "Encendido: sales en las tablas." : "Apagado, no sales en las tablas. Igual ves las de tu gym."}</span></span>
+              <button role="switch" aria-checked={gVis} aria-label="Aparecer en las tablas del gym" onClick={() => setGVis((v) => !v)} style={{ width: 64, height: 38, borderRadius: 19, background: gVis ? P.text : P.s3, position: "relative", flexShrink: 0, transition: "background .2s" }}>
+                <span style={{ position: "absolute", top: 4, left: gVis ? 30 : 4, width: 30, height: 30, borderRadius: 15, background: gVis ? P.bg : P.text, transition: "left .2s" }} /></button>
+            </div>
+            <button onClick={gConfirmar} style={{ height: 60, borderRadius: 30, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18.5, fontWeight: 700 }}>Listo</button>
+          </div>
+        )}
+      </Sheet>
+      {/* ---- Mi gym: paneles ---- */}
+      <Sheet open={gPanel === "menu"} onClose={() => setGPanel(null)} title="Tu gym">
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <Btn kind="line" onClick={() => { setGPanel(null); setGElegir("buscar"); }}>Cambiar de gym</Btn>
+          <Btn kind="red" onClick={() => { setGPanel(null); setConfirmar({ titulo: "Salir del gym", cuerpo: "Dejas de aparecer en las tablas y en la gente de tu gym.", ok: gSalir }); }}>Salir del gym</Btn>
+        </div>
+      </Sheet>
+      <Sheet open={gPanel === "gente"} onClose={() => setGPanel(null)} title="Gente de tu gym" tall>
+        <Card style={{ overflow: "hidden" }}>
+          {gente.filter((m) => m.uid !== sid && m.vis).length === 0 ? <SocVacio Icon={Users} texto="Todavía no hay más gente visible en tu gym. Invita a alguien." /> : gente.filter((m) => m.uid !== sid && m.vis).map((m) => filaPersona(m.uid, botonSeguir(m.uid)))}
+        </Card>
+      </Sheet>
+      <Sheet open={gPanel === "clasif"} onClose={() => setGPanel(null)} title="Clasificaciones" tall>
+        {(() => {
+          const rk = gente.filter((m) => m.vis && m.mes === mesActual).sort((a, b) => (b.dias || 0) - (a.dias || 0));
+          return rk.length === 0 ? <SocVacio Icon={Trophy} texto="Cuando alguien entrene este mes aparecerá aquí." /> : (
+            <Card style={{ overflow: "hidden" }}>
+              {rk.map((m, i) => (
+                <div key={m.uid} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderBottom: i < rk.length - 1 ? `1px solid ${P.line}` : "none", background: m.uid === sid ? P.s3 : "transparent" }}>
+                  <span className="num" style={{ width: 30, fontSize: 20, fontWeight: 800, color: i < 3 ? P.text : P.faint }}>{i + 1}</span>
+                  <span style={{ flex: 1, fontSize: 17.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}{m.uid === sid ? " (tú)" : ""}</span>
+                  <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>{m.dias || 0} días</span>
+                </div>
+              ))}
+            </Card>
+          );
+        })()}
+      </Sheet>
+      <Sheet open={gPanel === "vis"} onClose={() => setGPanel(null)} title="Tu visibilidad">
+        {miGym && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Los de tu gym ven tu nombre, tus días entrenados y tus publicaciones. Aquí eliges si sales en las tablas.</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ flex: 1, fontSize: 18 }}>Aparecer en las tablas del gym</span>
+              <button role="switch" aria-checked={!!miGym.vis} aria-label="Aparecer en las tablas del gym" onClick={() => gCambiarVis(!miGym.vis)} style={{ width: 64, height: 38, borderRadius: 19, background: miGym.vis ? P.text : P.s3, position: "relative", flexShrink: 0 }}>
+                <span style={{ position: "absolute", top: 4, left: miGym.vis ? 30 : 4, width: 30, height: 30, borderRadius: 15, background: miGym.vis ? P.bg : P.text, transition: "left .2s" }} /></button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+      <Sheet open={gPanel === "cuenta"} onClose={() => setGPanel(null)} title="Cómo cuenta">
+        <div style={{ fontSize: 17, lineHeight: 1.5, color: P.dim }}>Cuenta cada día distinto del mes en el que terminas un entrenamiento, sin importar cuántos hagas ese día. La meta es llegar a 20 días. El conteo empieza de cero el día 1 de cada mes, así que cualquiera puede ganar.</div>
+      </Sheet>
+      <Sheet open={gPanel === "mapa"} onClose={() => setGPanel(null)} title={miGym ? miGym.gnombre : "Mapa"} tall>
+        {miGym && miGym.lat != null ? (
+          <MapaGimnasios centro={{ lat: miGym.lat, lon: miGym.lon }} yo={gPos.pos ? { lat: gPos.pos.lat, lon: gPos.pos.lon } : null} gyms={[{ id: miGym.gid, nombre: miGym.gnombre, lat: miGym.lat, lon: miGym.lon }]} selId={miGym.gid} onSel={() => {}} oscuro={/^#[01]/i.test(P.bg || "")} radioKm={1} alto={420} />
+        ) : <SocVacio Icon={MapPin} texto="Este gym se agregó a mano y no tiene ubicación en el mapa." />}
       </Sheet>
       <SocCrearDesafio open={crear} onClose={() => setCrear(false)} onCrear={async (c) => {
         const id = socId();
