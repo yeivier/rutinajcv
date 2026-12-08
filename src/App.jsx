@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v503";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v504";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -36063,6 +36063,103 @@ const LandingView = ({ onStart, onLogin }) => {
    Un usuario nuevo crea su cuenta (nombre, usuario, clave) y recién entonces
    responde estas preguntas eligiendo. Las respuestas quedan en su espacio
    (forja-onboarding:<id>) y la unidad de peso elegida se aplica al instante. */
+/* ---------------- Generador del programa a partir del cuestionario ----------------
+   Elige ejercicios según el lugar (equipo disponible), evita lo que moleste, ajusta series y
+   repeticiones al objetivo y al nivel, reparte los días elegidos y suma cardio y la zona prioritaria. */
+const GEN_EJ = {
+  // nombre: [músculo, equipo, compuesto, molestias que lo desaconsejan]
+  "Press de banca con barra": ["Pecho", "barra", 1, ["hombro"]], "Press inclinado con mancuernas": ["Pecho", "manc", 1, ["hombro"]], "Press de pecho en máquina": ["Pecho", "maquina", 1, []],
+  "Aperturas en polea": ["Pecho", "polea", 0, []], "Aperturas con mancuernas": ["Pecho", "manc", 0, ["hombro"]], "Flexiones": ["Pecho", "corp", 1, ["muneca"]], "Flexiones con pies elevados": ["Pecho", "corp", 1, ["hombro", "muneca"]],
+  "Press militar con barra": ["Hombro", "barra", 1, ["hombro", "espalda"]], "Press de hombro con mancuernas": ["Hombro", "manc", 1, ["hombro"]], "Press de hombro en máquina": ["Hombro", "maquina", 1, ["hombro"]],
+  "Elevaciones laterales con mancuernas": ["Hombro", "manc", 0, []], "Elevaciones laterales en polea": ["Hombro", "polea", 0, []], "Pájaros con mancuernas": ["Hombro", "manc", 0, []], "Flexiones en pica": ["Hombro", "corp", 1, ["hombro", "muneca"]],
+  "Extensión de tríceps en polea": ["Tríceps", "polea", 0, []], "Press francés con barra EZ": ["Tríceps", "barra", 0, ["codo"]], "Fondos en paralelas": ["Tríceps", "corp", 1, ["hombro", "codo"]],
+  "Extensión de tríceps sobre la cabeza": ["Tríceps", "manc", 0, ["codo"]], "Fondos en banco": ["Tríceps", "corp", 0, ["hombro", "codo"]], "Flexiones diamante": ["Tríceps", "corp", 0, ["muneca", "codo"]],
+  "Jalón al pecho": ["Espalda", "polea", 1, []], "Dominadas": ["Espalda", "corp", 1, ["hombro", "codo"]], "Remo con barra": ["Espalda", "barra", 1, ["espalda"]], "Remo con mancuerna a una mano": ["Espalda", "manc", 1, []],
+  "Remo en máquina": ["Espalda", "maquina", 1, []], "Remo en polea baja": ["Espalda", "polea", 1, []], "Remo invertido": ["Espalda", "corp", 1, []], "Superman": ["Espalda", "corp", 0, ["espalda"]],
+  "Curl con barra Z": ["Bíceps", "barra", 0, ["muneca"]], "Curl con mancuernas": ["Bíceps", "manc", 0, []], "Curl martillo": ["Bíceps", "manc", 0, []], "Curl en polea": ["Bíceps", "polea", 0, []],
+  "Sentadilla con barra": ["Cuádriceps", "barra", 1, ["rodilla", "espalda"]], "Prensa de piernas": ["Cuádriceps", "maquina", 1, ["rodilla"]], "Sentadilla goblet": ["Cuádriceps", "manc", 1, ["rodilla"]],
+  "Zancadas con mancuernas": ["Cuádriceps", "manc", 1, ["rodilla"]], "Sentadilla búlgara": ["Cuádriceps", "manc", 1, ["rodilla"]], "Extensión de cuádriceps": ["Cuádriceps", "maquina", 0, ["rodilla"]], "Sentadilla con peso corporal": ["Cuádriceps", "corp", 1, ["rodilla"]], "Zancadas caminando": ["Cuádriceps", "corp", 1, ["rodilla"]],
+  "Peso muerto rumano con barra": ["Femoral", "barra", 1, ["espalda"]], "Peso muerto rumano con mancuernas": ["Femoral", "manc", 1, ["espalda"]], "Curl femoral tumbado": ["Femoral", "maquina", 0, []], "Curl femoral deslizando": ["Femoral", "corp", 0, []],
+  "Hip thrust con barra": ["Glúteo", "barra", 1, []], "Puente de glúteos con mancuerna": ["Glúteo", "manc", 0, []], "Patada de glúteo en polea": ["Glúteo", "polea", 0, []], "Puente de glúteos": ["Glúteo", "corp", 0, []],
+  "Elevación de talones de pie": ["Pantorrilla", "maquina", 0, []], "Elevación de talones con mancuernas": ["Pantorrilla", "manc", 0, []], "Elevación de talones": ["Pantorrilla", "corp", 0, []],
+  "Crunch en polea": ["Abdomen", "polea", 0, ["espalda", "cuello"]], "Elevación de piernas": ["Abdomen", "corp", 0, ["espalda"]], "Plancha": ["Abdomen", "corp", 0, []],
+};
+const GEN_SLOTS = {
+  pechoA: ["Press de banca con barra", "Press de pecho en máquina", "Press inclinado con mancuernas", "Flexiones"],
+  pechoB: ["Press inclinado con mancuernas", "Aperturas en polea", "Aperturas con mancuernas", "Flexiones con pies elevados"],
+  hombroA: ["Press de hombro con mancuernas", "Press de hombro en máquina", "Press militar con barra", "Flexiones en pica"],
+  hombroL: ["Elevaciones laterales con mancuernas", "Elevaciones laterales en polea"],
+  hombroP: ["Pájaros con mancuernas"],
+  triA: ["Extensión de tríceps en polea", "Extensión de tríceps sobre la cabeza", "Flexiones diamante"],
+  triB: ["Press francés con barra EZ", "Fondos en paralelas", "Extensión de tríceps sobre la cabeza", "Fondos en banco"],
+  espV: ["Jalón al pecho", "Dominadas", "Remo con mancuerna a una mano", "Remo invertido"],
+  espR: ["Remo con barra", "Remo en máquina", "Remo con mancuerna a una mano", "Remo invertido"],
+  espR2: ["Remo en polea baja", "Remo con mancuerna a una mano", "Remo invertido", "Superman"],
+  biA: ["Curl con barra Z", "Curl con mancuernas", "Curl en polea"],
+  biB: ["Curl martillo", "Curl en polea", "Curl con mancuernas"],
+  cuadA: ["Sentadilla con barra", "Prensa de piernas", "Sentadilla goblet", "Sentadilla con peso corporal"],
+  cuadB: ["Zancadas con mancuernas", "Sentadilla búlgara", "Prensa de piernas", "Zancadas caminando"],
+  cuadE: ["Extensión de cuádriceps", "Sentadilla búlgara", "Zancadas caminando"],
+  femA: ["Peso muerto rumano con barra", "Peso muerto rumano con mancuernas", "Curl femoral tumbado", "Curl femoral deslizando"],
+  femB: ["Curl femoral tumbado", "Peso muerto rumano con mancuernas", "Curl femoral deslizando"],
+  glu: ["Hip thrust con barra", "Puente de glúteos con mancuerna", "Patada de glúteo en polea", "Puente de glúteos"],
+  glu2: ["Patada de glúteo en polea", "Puente de glúteos con mancuerna", "Puente de glúteos"],
+  pant: ["Elevación de talones de pie", "Elevación de talones con mancuernas", "Elevación de talones"],
+  abd: ["Crunch en polea", "Elevación de piernas", "Plancha"],
+};
+const GEN_DIAS = {
+  empuje: { nombre: "Pecho, hombro y tríceps", sin: false, slots: ["pechoA", "hombroA", "pechoB", "hombroL", "triA", "triB"] },
+  jalon: { nombre: "Espalda ancha y bíceps", sin: false, slots: ["espV", "espR", "espR2", "hombroP", "biA", "biB"] },
+  piernaA: { nombre: "Sentadilla y cuádriceps", sin: true, slots: ["cuadA", "cuadB", "femB", "glu2", "pant", "abd"] },
+  piernaB: { nombre: "Peso muerto rumano y glúteos", sin: true, slots: ["femA", "glu", "cuadB", "cuadE", "pant", "abd"] },
+  torso: { nombre: "Torso: pecho y espalda", sin: false, slots: ["pechoA", "espV", "hombroA", "espR", "biA", "triA"] },
+  full: { nombre: "Cuerpo completo", sin: false, slots: ["cuadA", "pechoA", "espV", "femA", "hombroA", "abd"] },
+};
+const GEN_FOCO = { Pecho: ["pechoB"], Espalda: ["espR2"], Hombros: ["hombroL"], Brazos: ["biB", "triB"], Abdomen: ["abd"], Glúteos: ["glu2"], Piernas: ["cuadE"] };
+const GEN_FOCO_DIA = { Pecho: ["empuje", "torso", "full"], Espalda: ["jalon", "torso", "full"], Hombros: ["empuje", "full"], Brazos: ["empuje", "jalon"], Abdomen: ["piernaA", "piernaB", "full"], Glúteos: ["piernaA", "piernaB"], Piernas: ["piernaA", "piernaB", "full"] };
+function generarProgramaOnb(r) {
+  const lugar = r.lugar || "Gimnasio grande";
+  const eqOk = lugar === "Gimnasio grande" ? ["barra", "manc", "polea", "maquina", "corp"] : lugar === "Gimnasio pequeño" ? ["barra", "manc", "polea", "corp"] : lugar === "Casa con mancuernas" ? ["manc", "corp"] : ["corp"];
+  const nDias = r.dias || 4;
+  const molestias = ((r.molestias || []).filter((m) => m !== "Ninguna")).map((m) => m === "Hombro" ? "hombro" : m === "Espalda baja" ? "espalda" : m === "Rodilla" ? "rodilla" : m === "Codo o muñeca" ? "codo" : "cuello");
+  if (molestias.includes("codo")) molestias.push("muneca");
+  const plantillas = { 2: ["full", "full"], 3: ["empuje", "jalon", "piernaA"], 4: ["torso", "piernaA", "torso", "piernaB"], 5: ["empuje", "jalon", "piernaA", "torso", "piernaB"], 6: ["empuje", "jalon", "piernaA", "empuje", "jalon", "piernaB"] }[nDias] || ["full", "full", "full"];
+  const titulo = nDias === 2 ? "Cuerpo completo" : nDias === 4 ? "Torso · Pierna" : nDias === 5 ? "Empuje · Jalón · Pierna · Torso" : "Empuje · Jalón · Pierna";
+  const vueltas = nDias === 6 ? "Dos vueltas por semana" : nDias === 4 ? "Dos vueltas por semana" : nDias === 2 ? "Dos sesiones completas" : nDias === 3 ? "Una vuelta por semana" : "Cada día, un enfoque";
+  const obj = r.objetivo || "Más músculo", niv = r.nivel || "Intermedio";
+  const base = { "Más músculo": ["8-10", "10-12", 3], "Más fuerza": ["5-6", "8-10", 4], "Bajar grasa": ["10-12", "12-15", 3], "Moverme y estar bien": ["10-12", "12-15", 3] }[obj] || ["8-10", "10-12", 3];
+  const extraSet = niv === "Avanzado" ? 1 : niv === "Principiante" ? -1 : 0;
+  const rir = obj === "Moverme y estar bien" || niv === "Principiante" ? "3" : "2";
+  const usados = (dia) => new Set(dia.map((e) => e.name));
+  const elegir = (slot, yaUsados) => (GEN_SLOTS[slot] || []).find((nom) => { const d = GEN_EJ[nom]; return d && !yaUsados.has(nom) && eqOk.includes(d[1]) && !d[3].some((m) => molestias.includes(m)); });
+  const hacerEj = (nom, esPrimero) => {
+    const [mus, , comp] = GEN_EJ[nom];
+    const nSets = comp ? Math.max(2, base[2] + extraSet) : Math.max(2, 3 + (extraSet < 0 ? -1 : 0));
+    const reps = comp ? base[0] : base[1];
+    return { id: uid(), name: nom, muscle: mus, rest: comp ? (obj === "Más fuerza" ? 180 : 120) : 75, superset: "", notes: "", video: "", sets: Array.from({ length: nSets }, () => ({ id: uid(), type: "normal", repsT: reps, rirT: rir, pct: 15 })) };
+  };
+  const cardio = () => ({ id: uid(), name: "Cardio: caminata inclinada o bicicleta", muscle: "Cardio", rest: 0, superset: "", notes: "Ritmo cómodo: debes poder conversar.", video: "", sets: [{ id: uid(), type: "normal", repsT: "12", rirT: "" }] });
+  const dias = plantillas.map((tipo, i) => {
+    const t = GEN_DIAS[tipo]; const exs = []; const u = new Set();
+    const nEj = niv === "Principiante" ? 5 : 6;
+    t.slots.forEach((sl) => { if (exs.length >= nEj) return; const nom = elegir(sl, u); if (nom) { u.add(nom); exs.push(hacerEj(nom)); } });
+    if (r.foco && GEN_FOCO[r.foco] && GEN_FOCO_DIA[r.foco].includes(tipo)) { const sl = GEN_FOCO[r.foco].find((x) => elegir(x, u)); if (sl) { const nom = elegir(sl, u); u.add(nom); exs.push(hacerEj(nom)); } }
+    if (r.cardio === "Sí, al principio" && !t.sin) exs.unshift(cardio());
+    else if (r.cardio === "Sí, al final" && !t.sin) exs.push(cardio());
+    const rep = plantillas.slice(0, i).filter((x) => x === tipo).length;
+    const nombre = tipo === "full" ? `Cuerpo completo ${rep ? "B" : "A"}` : t.nombre;
+    return { id: uid(), name: nombre, routine: "A", exs, nEj: exs.length };
+  });
+  const keys = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const schedule = { mon: null, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null };
+  const sel = (r.diasSel && r.diasSel.length === dias.length) ? r.diasSel : (OB_DIAS_PRE[nDias] || [0, 2, 4]);
+  sel.forEach((di, k) => { if (dias[k]) schedule[keys[di]] = dias[k].id; });
+  const hoyIdx = (new Date().getDay() + 6) % 7;
+  const pos = sel.findIndex((d) => d >= hoyIdx); const primero = dias[(pos === -1 ? 0 : pos)] || dias[0];
+  const plan = { ...emptyPlan(), days: dias.map(({ nEj, ...d }) => d), schedule,
+    athlete: { ...emptyAthlete(), sex: r.sexo === "Mujer" ? "F" : r.sexo === "Hombre" ? "M" : "", age: r.nac ? String(Math.floor((Date.now() - new Date(r.nac).getTime()) / 31557600000)) : "", height: r.altura || "", weight: r.peso && r.unidadPeso !== "lb" ? String(r.peso) : r.peso ? String(Math.round(+String(r.peso).replace(",", ".") / 2.2046)) : "", level: niv === "Principiante" ? "principiante" : niv === "Avanzado" ? "avanzado" : "intermedio", daysWeek: String(nDias), injuries: molestias.join(", "), equipment: lugar } };
+  return { plan, titulo, vueltas, dias: dias.map((d) => ({ nombre: d.name, n: d.nEj })), primero: primero ? primero.name : "", sel };
+}
 const OB_NIVELES = [["Principiante", "Estoy empezando o volviendo", 1], ["Intermedio", "Entreno hace más de 6 meses", 2], ["Avanzado", "Llevo años y conozco mi técnica", 3]];
 const OB_DIAS = ["L", "M", "X", "J", "V", "S", "D"];
 const OB_DIAS_LARGO = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -36179,7 +36276,8 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
   const hoyIdx = (new Date().getDay() + 6) % 7;
   const [paso, setPaso] = useState(0);
   const [r, setR] = useState({ unidad: "kg", unidadPeso: "kg", diasSel: [] });
-  const [cargando, setCargando] = useState(false);
+  const [fase, setFase] = useState(null);   // null | "carga" | "listo" | "sugerido"
+  const [prog, setProg] = useState(null);
   const [info, setInfo] = useState(false);
   const TOT = 8;
   const set = (o) => setR((x) => ({ ...x, ...o }));
@@ -36192,9 +36290,12 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
   const listo = { 0: !!r.objetivo, 1: !!r.nivel, 2: !!r.lugar, 3: nDias > 0 && r.diasSel.length === nDias, 4: !!r.foco, 5: !!r.cardio, 6: !!r.sexo && nacOk && alturaOk && pesoOk, 7: !!r.unidad }[paso];
   const finalizar = () => {
     const d = { ...r, at: Date.now() };
+    const g = generarProgramaOnb(d);
+    setProg(g);
     onSave && onSave(d);
-    setCargando(true);
-    setTimeout(() => onDone && onDone(d), 5200);
+    setFase("carga");
+    setTimeout(() => setFase("listo"), 3000);
+    setTimeout(() => setFase((f) => (f === "listo" ? "sugerido" : f)), 5200);
   };
   const seguir = () => { if (paso === TOT - 1) finalizar(); else avanzar(); };
   const eligeDias = (n) => set({ dias: n, diasSel: OB_DIAS_PRE[n] });
@@ -36207,26 +36308,55 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
   const lista = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
-  if (cargando) {
-    const n = Math.max(2, Math.min(6, nDias || 4));
+  if (fase === "carga" || fase === "listo") {
+    const dias = prog ? prog.dias : [];
+    const n = dias.length;
+    const listoYa = fase === "listo";
     const chips = [r.objetivo, r.nivel, nDias ? `${nDias} días/semana` : null, r.lugar, r.foco && r.foco !== "Programa equilibrado" ? r.foco : null].filter(Boolean);
     return (
       <div className="fj ob-root ob-load" style={{ background: "#0b0b0b" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-lbrand">{BRAND.name}</div>
         <h1 className="ob-lh">Tu programa está tomando forma</h1>
-        <div className="ob-ld">Organizando tus sesiones</div>
-        <div className="ob-dayl" style={{ "--dur": `${n * 0.55}s` }}>
+        <div className="ob-ld" style={listoYa ? { color: "#fff", fontWeight: 600 } : undefined}>{listoYa ? "Tu programa está listo" : "Organizando tus sesiones"}</div>
+        <div className="ob-dayl" style={{ "--dur": `${Math.max(2, n * 0.45)}s` }}>
           <div className="ob-line" style={{ height: "calc(100% - 56px)" }} />
-          {Array.from({ length: n }).map((_, i) => (
-            <div key={i} className={"ob-day" + (i === n - 2 ? " act" : "")} style={{ marginLeft: 32 + i * 14, animationDelay: `${0.2 + i * 0.5}s`, opacity: i === n - 1 ? .55 : undefined, animationFillMode: "both" }}>
+          {dias.map((d, i) => (
+            <div key={i} className={"ob-day" + (listoYa ? " act" : "")} style={{ marginLeft: 32 + i * 14, animationDelay: `${0.2 + i * 0.4}s`, animationFillMode: "both" }}>
               <Dumbbell size={22} color="#fff" /><span className="ob-dl" />
               <b style={{ fontSize: 19 }}>Día {i + 1}</b>
-              <span className="ob-bar"><i style={{ width: "90%" }} /><i style={{ width: "60%" }} /></span>
+              {listoYa ? <span className="ob-tx" style={{ minWidth: 0 }}><b style={{ fontSize: 18, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.nombre}</b><span style={{ fontSize: 16 }}>{d.n} ejercicios</span></span>
+                : <span className="ob-bar"><i style={{ width: "90%" }} /><i style={{ width: "60%" }} /></span>}
             </div>
           ))}
         </div>
-        <div className="ob-chips">{chips.map((c, i) => <span key={c} style={{ animationDelay: `${0.4 + n * 0.5 + i * 0.25}s`, animationFillMode: "both" }}>{c}</span>)}</div>
+        <div className="ob-chips">{chips.map((c, i) => <span key={c} style={{ animationDelay: `${0.4 + i * 0.25}s`, animationFillMode: "both" }}>{c}</span>)}</div>
+      </div>
+    );
+  }
+  if (fase === "sugerido" && prog) {
+    const hoyI = (new Date().getDay() + 6) % 7;
+    const d0 = { ...r, at: Date.now() };
+    return (
+      <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+        <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
+        <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={() => setFase(null)}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
+        <div className="ob-head"><h1 className="ob-h">Tu programa sugerido</h1><p className="ob-d">Con lo que nos contaste, este es para ti. Lo cambias cuando quieras.</p></div>
+        <div className="ob-list">
+          <div style={{ borderRadius: 32, padding: "24px 22px", background: "linear-gradient(160deg,#1f1f1f,#121212)", border: "1.5px solid rgba(255,255,255,.18)", animation: "ldUp .5s ease both" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".16em", color: "rgba(255,255,255,.75)", textTransform: "uppercase" }}>{[r.objetivo, r.nivel].filter(Boolean).join(" · ")}</div>
+            <div style={{ fontSize: 33, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, margin: "12px 0 8px" }}>{prog.titulo}</div>
+            <div style={{ fontSize: 18, color: "rgba(255,255,255,.62)" }}>{prog.dias.length} días · {prog.vueltas}</div>
+            <div className="ob-days" style={{ marginTop: 18 }}>{OB_DIAS.map((dl, i) => <div key={i} className={"ob-dia" + (prog.sel.includes(i) ? " sel" : "") + (i === hoyI ? " hoy" : "")} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 46 }}>{dl}</div>)}</div>
+            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 18, fontSize: 18, lineHeight: 1.35 }}><Dumbbell size={24} style={{ flexShrink: 0, marginTop: 2 }} /><span>{prog.sel.includes(hoyI) ? "Hoy empiezas con" : "Empiezas con"} {prog.primero}</span></div>
+            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 14, fontSize: 17, lineHeight: 1.35, color: "rgba(255,255,255,.7)" }}><Sparkles size={24} style={{ flexShrink: 0, marginTop: 2, color: "#fff" }} /><span>FORJA te sugiere el peso y las repeticiones de cada serie según lo que vas haciendo.</span></div>
+          </div>
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 8, fontSize: 16.5, color: "rgba(255,255,255,.6)", lineHeight: 1.4 }}><Cloud size={24} style={{ flexShrink: 0 }} /><span>Tus entrenos se guardan en tu cuenta: los ves en cualquier teléfono donde entres.</span></div>
+        </div>
+        <div className="ob-foot">
+          <button className="ob-go" onClick={() => onDone && onDone(d0, { plan: prog.plan })}>Empezar a entrenar</button>
+          <button onClick={() => onDone && onDone(d0, { manual: true })} style={{ width: "100%", height: 54, marginTop: 6, color: "#fff", fontSize: 18, fontWeight: 600 }}>Prefiero armar mis rutinas a mano</button>
+        </div>
       </div>
     );
   }
@@ -39082,7 +39212,11 @@ const App = () => {
   if (ready && onbPending && delegate && delegate.id === onbPending) {
     return <Onboarding
       onSave={(d) => { try { setWeightUnit(d.unidad); } catch {} sSet(`forja-onboarding:${onbPending}`, d); }}
-      onDone={() => { try { localStorage.removeItem("forja-onb-pending"); } catch {} setOnbPending(""); }} />;
+      onDone={(d, opc) => {
+        if (opc && opc.plan) savePlan(opc.plan, { skipHistory: true });
+        try { localStorage.removeItem("forja-onb-pending"); } catch {}
+        setOnbPending("");
+      }} />;
   }
 
   // Índice del buscador universal. Cada resultado sabe llevar a su destino
