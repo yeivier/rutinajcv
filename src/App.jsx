@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v512";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v513";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6648,7 +6648,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const [txt, setTxt] = useState(valor);
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
-  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 15 : String(txt).length === 5 ? 18 : String(txt).length === 4 ? 21 : 24) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
+  const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
     color: txt ? SES.ink : SES.faint, background: fondo || (grande ? sesCellFill() : SES.campo), border: activo ? `2.5px solid ${SES.ink}` : (grande ? "none" : `1px solid ${SES.line}`), borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
@@ -12482,7 +12482,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             background: completo ? SES.ink : "transparent", border: completo ? "none" : `1.5px solid ${SES.line}`, color: SES.card }}>
             {completo && <Check size={14} strokeWidth={3} />}
           </span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: completo ? SES.dim : SES.ink, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: "-.01em", color: completo ? SES.dim : SES.ink, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
           <span style={{ fontSize: 14, fontWeight: 500, color: SES.faint, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{hechas}/{block.rows.length}</span>
           <ChevronDown size={18} color={SES.faint} style={{ flexShrink: 0 }} />
         </button>
@@ -12506,10 +12506,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onChange={(e) => onRenameEx(block.ei, e.target.value)}
                 onBlur={() => setRenameId(null)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setRenameId(null); } }}
-                style={{ width: "100%", boxSizing: "border-box", fontSize: 15.5, fontWeight: 700, color: SES.ink,
+                style={{ width: "100%", boxSizing: "border-box", fontSize: 12, fontWeight: 700, color: SES.ink,
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
-              <span style={{ display: "block", fontSize: 25, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+              <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
                 que ya está en cada fila (reps/RIR objetivo) y en el propio
@@ -12534,25 +12534,25 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "18px 20px", borderRadius: 26, background: SES.card, border: `1px solid ${SES.line}` }}>
             {indicaciones || tempo ? <Sparkles size={24} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: SES.ink }} /> : <Lightbulb size={24} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 3, color: SES.faint }} />}
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              {!indicaciones && primeraVez && <div style={{ fontSize: 18, color: SES.dim, lineHeight: 1.45 }}>{primeraVez}</div>}
-              {indicaciones && <div style={{ fontSize: 18, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
+              {!indicaciones && primeraVez && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45 }}>{primeraVez}</div>}
+              {indicaciones && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
               {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} big /></div>}
             </div>
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 0 6px" }}>
           <button onClick={() => onStartRest && onStartRest(exs[block.group ? block.members[0] : block.ei].rest || DEFAULT_REST, block.ei, 0)} aria-label="Iniciar el descanso de este ejercicio"
-            style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 21, fontWeight: 500, color: SES.ink, padding: 0 }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 17, fontWeight: 500, color: SES.ink, padding: 0 }}>
             <Timer size={24} strokeWidth={1.8} /> Descanso: {fmtClock(exs[block.group ? block.members[0] : block.ei].rest || DEFAULT_REST)}
           </button>
           <button onClick={() => setExCmtFor(exCmtFor === bi ? null : bi)} aria-label="Agregar nota al ejercicio"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 21, color: SES.faint, padding: 0 }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 17, color: SES.faint, padding: 0 }}>
             <Plus size={22} strokeWidth={1.8} /> Nota
           </button>
         </div>
         {comentarioEx(block, bi)}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 10px", fontSize: 15, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: SES.faint }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 10px", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: SES.faint }}>
           <span style={{ width: 44, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Serie</span>
           <span style={{ width: 70, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Anterior</span>
           <span style={{ flex: 1, textAlign: "center" }}>{unitFor(block.group ? block.members[0] : block.ei)}</span>
@@ -12583,7 +12583,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // para quien navega por voz o lector de pantalla.
           const dónde = `${block.group ? `ronda ${(r.round || 0) + 1}` : isWarm ? `aproximación ${meta.no}` : `serie ${meta.no}`} de ${exx.name}`;
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
-          const celda = { flex: true, alto: 8, altoMin: 56, radio: 16, grande: true };
+          const celda = { flex: true, alto: 6, altoMin: 46, radio: 14, grande: true };
           const prevD = (() => { if (isWarm) return null; for (let k = r.si - 1; k >= 0; k--) { const x = exx.sets[k]; if (x.done && x.type !== "warmup") return x; } return null; })();
           const sugPeso = prevD && prevD.weight !== "" && prevD.weight != null ? String(pesoMostrado(prevD.weight, unitDeSerie(st, r.ei))).replace(".", ",") : "";
           const sugRepsV = prevD && prevD.reps !== "" && prevD.reps != null ? String(prevD.reps) : "";
@@ -12632,7 +12632,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: st.done ? "rgba(255,255,255,.08)" : SES.bg, borderRadius: 22, boxShadow: st.done ? "0 0 0 6px rgba(255,255,255,.08)" : "none", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : "transform .18s ease" }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
-                style={{ width: 44, height: 56, borderRadius: 16, background: sesCellFill(), flexShrink: 0, textAlign: "center", fontSize: 24, fontWeight: 800, color: abierta2 || isWarm ? SES.ink : SES.dim, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                style={{ width: 44, height: 56, borderRadius: 16, background: sesCellFill(), flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: abierta2 || isWarm ? SES.ink : SES.dim, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
               {antesDe(r, st)}
@@ -12763,7 +12763,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {puedeEditar && !block.group && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 2 }}>
             <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" title="Agregar serie"
-              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 60, borderRadius: 30, background: SES.card, color: SES.ink, fontSize: 19, fontWeight: 500 }}>
+              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 60, borderRadius: 30, background: SES.card, color: SES.ink, fontSize: 15, fontWeight: 500 }}>
               <Plus size={24} strokeWidth={1.6} /> Agregar serie
             </button>
           </div>
@@ -12871,7 +12871,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <div className="deployIn" style={{ marginTop: 4, background: sesCellFill(), borderRadius: 16, padding: "4px 0", overflow: "hidden" }}>
             {secundarias.map(([lbl, Icon, onClick]) => (
               <button key={lbl} onClick={() => { setMasBi(null); onClick(); }} aria-label={`${lbl} — ${nombre}`}
-                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", textAlign: "left", fontSize: 15, fontWeight: 500, color: lbl.startsWith("Eliminar") ? SES.dim : SES.ink }}>
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", textAlign: "left", fontSize: 12, fontWeight: 500, color: lbl.startsWith("Eliminar") ? SES.dim : SES.ink }}>
                 <Icon size={18} strokeWidth={1.8} style={{ color: SES.faint, flexShrink: 0 }} />{lbl}
               </button>
             ))}
@@ -12919,8 +12919,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <ChevronDown size={26} strokeWidth={2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 16, color: SES.faint, marginTop: 1, whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: SES.faint, marginTop: 1, whiteSpace: "nowrap" }}>
             <span className="pulse" style={{ width: 9, height: 9, borderRadius: 5, background: SES.ink, flexShrink: 0 }} />
             En curso
             {hr.connected && hr.bpm != null && (
@@ -12933,15 +12933,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <Timer size={23} strokeWidth={1.8} />
         </button>
         <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
-          style={{ height: 46, padding: "0 18px", borderRadius: 23, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 18, fontWeight: 700 }}>
+          style={{ height: 38, padding: "0 14px", borderRadius: 19, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 14, fontWeight: 700 }}>
           Terminar
         </button>
       </div>
       <div style={{ display: "flex", padding: "8px 0 0" }}>
         {[["Duración", sessionClock(elapsed)], ["Volumen", `${Math.round(stats.volumen).toLocaleString("es-CL")} kg`], ["Series", `${doneSets} / ${totalSets}`]].map(([lbl, val], i) => (
           <div key={lbl} style={{ flex: i === 1 ? "1.1 1 0" : "1 1 0", minWidth: 0 }}>
-            <div style={{ fontSize: 17, color: SES.faint }}>{lbl}</div>
-            <div className="num" style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-.03em", color: i === 2 ? SES.faint : SES.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.15, whiteSpace: "nowrap" }}>{val}</div>
+            <div style={{ fontSize: 14, color: SES.faint }}>{lbl}</div>
+            <div className="num" style={{ fontSize: 29, fontWeight: 800, letterSpacing: "-.03em", color: i === 2 ? SES.faint : SES.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.15, whiteSpace: "nowrap" }}>{val}</div>
           </div>
         ))}
       </div>
@@ -13160,7 +13160,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         }
         const llave = restKey(r.ei, r.si);
         const mono = { fontFamily: "inherit" };
-        const miniBtn = { height: 44, flex: 1, borderRadius: 14, border: "none", background: SES.bg, color: SES.ink, fontSize: 24, lineHeight: 1 };
+        const miniBtn = { height: 44, flex: 1, borderRadius: 14, border: "none", background: SES.bg, color: SES.ink, fontSize: 19, lineHeight: 1 };
         const caja = (lab, texto, porDefecto, bajar, subir, onCommit) => (
           <div style={{ flex: 1, minWidth: 0, background: SES.campo, borderRadius: 20, padding: "12px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 500, color: SES.faint }}>{lab}</span>
@@ -13203,7 +13203,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 </button>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.08, color: SES.ink, overflowWrap: "anywhere" }}>{b.group ? b.members.map((m) => exs[m].name).join(" + ") : exs[r.ei].name}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.08, color: SES.ink, overflowWrap: "anywhere" }}>{b.group ? b.members.map((m) => exs[m].name).join(" + ") : exs[r.ei].name}</span>
                 {btnComentarioEx(b, bi)}
               </div>
               {comentarioEx(b, bi)}
@@ -13212,7 +13212,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <button onClick={puedeEditar && !b.group ? () => setTipoEn({ ei: r.ei, si: r.si }) : undefined}
                   aria-label={`${label} · ${tipoLargo}${puedeEditar && !b.group ? ". Cambiar el tipo" : ""}`}
-                  style={{ fontSize: 15, fontWeight: 700, color: SES.ink, textAlign: "left", padding: 0 }}>{label} · {tipoLargo}</button>
+                  style={{ fontSize: 12, fontWeight: 700, color: SES.ink, textAlign: "left", padding: 0 }}>{label} · {tipoLargo}</button>
                 <span style={{ ...mono, fontSize: 12, color: SES.faint, textAlign: "right" }}>{meta}</span>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -13262,7 +13262,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPick={(v) => setVal(r.ei, r.si, wheelEn ? wheelEn.field : "weight", v)} />
             </div>
             <button onClick={hecha}
-              style={{ height: 64, borderRadius: 20, background: SES.acc, color: SES.accInk, fontSize: 18, fontWeight: 800,
+              style={{ height: 64, borderRadius: 20, background: SES.acc, color: SES.accInk, fontSize: 14, fontWeight: 800,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
               <Check size={22} strokeWidth={2.6} /> {last ? "Terminar sesión" : "Serie hecha"}
             </button>
@@ -13285,16 +13285,16 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                     <circle cx="120" cy="120" r="108" fill="none" stroke={SES.line} strokeWidth="10" />
                     <circle cx="120" cy="120" r="108" fill="none" stroke={SES.acc} strokeWidth="10" strokeLinecap="round" strokeDasharray="678.6" strokeDashoffset={678.6 * (1 - fraccion)} style={{ transition: "stroke-dashoffset 1s linear" }} />
                   </svg>
-                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 64, fontWeight: 800, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums", color: SES.ink }}>{fmtClock(restante)}</span>
+                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 51, fontWeight: 800, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums", color: SES.ink }}>{fmtClock(restante)}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
                   <span style={{ fontSize: 13, color: SES.faint }}>{doneSets >= totalSets ? "Última serie hecha" : "Siguiente"}</span>
-                  <span style={{ fontSize: 18, fontWeight: 700, color: SES.ink }}>{nombreSig}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: SES.ink }}>{nombreSig}</span>
                   <span style={{ fontSize: 14, color: SES.faint }}>{label}{wNum > 0 ? ` · ${kg(wNum)} ${u}` : ""}{rNum > 0 ? ` × ${rNum}` : ""}</span>
                 </div>
                 <div style={{ display: "flex", gap: 10, width: "100%", maxWidth: 420 }}>
-                  <button onClick={() => onAdjustRest(15)} style={{ flex: 1, height: 58, borderRadius: 18, border: `1px solid ${SES.line}`, background: SES.card, color: SES.ink, fontSize: 16, fontWeight: 700 }}>+15 s</button>
-                  <button onClick={onDismissRest} style={{ flex: 1, height: 58, borderRadius: 18, background: SES.acc, color: SES.accInk, fontSize: 16, fontWeight: 700 }}>Saltar</button>
+                  <button onClick={() => onAdjustRest(15)} style={{ flex: 1, height: 58, borderRadius: 18, border: `1px solid ${SES.line}`, background: SES.card, color: SES.ink, fontSize: 13, fontWeight: 700 }}>+15 s</button>
+                  <button onClick={onDismissRest} style={{ flex: 1, height: 58, borderRadius: 18, background: SES.acc, color: SES.accInk, fontSize: 13, fontWeight: 700 }}>Saltar</button>
                 </div>
               </div>
             )}
@@ -13313,7 +13313,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       {puedeEditar && blocks.length === 0 && (
         <div style={{ textAlign: "center", padding: "24px 12px", color: SES.faint }}>
           <Dumbbell size={26} color={SES.faint} style={{ marginBottom: 8 }} />
-          <div style={{ fontSize: 15, fontWeight: 700, color: SES.dim }}>Entrenamiento en blanco</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: SES.dim }}>Entrenamiento en blanco</div>
           <div style={{ fontSize: 13, marginTop: 3, lineHeight: 1.45 }}>Agrega tu primer ejercicio y ve sumando series, reps y peso sobre la marcha.</div>
         </div>
       )}
@@ -13324,7 +13324,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         <button onClick={onAddExercise}
           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%",
             padding: "14px 6px", borderRadius: 28, background: "transparent", color: SES.ink,
-            border: `1px solid ${SES.line}`, fontSize: 17, fontWeight: 400 }}>
+            border: `1px solid ${SES.line}`, fontSize: 14, fontWeight: 400 }}>
           <Plus size={20} strokeWidth={1.6} /> Ejercicio
         </button>
       )}
