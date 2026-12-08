@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v510";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v511";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -19963,6 +19963,36 @@ const CL_FOODS = [
   ["Whey protein (proteína en polvo)", 400, 80, 8, 6], ["Creatina", 0, 0, 0, 0], ["Barra de proteína", 370, 33, 35, 12], ["Mayonesa", 680, 1, 0.6, 75], ["Ketchup", 101, 1, 25, 0.1],
   ["Pebre", 35, 1, 6, 0.8], ["Empanada de pino horneada", 270, 9, 28, 13], ["Completo italiano", 290, 11, 28, 15], ["Sopaipilla", 380, 6, 45, 19], ["Humita", 150, 3.5, 22, 5],
   ["Cazuela de vacuno", 70, 5, 8, 2], ["Pastel de choclo", 160, 8, 17, 7], ["Charquicán", 105, 6, 12, 4], ["Pan con palta", 215, 5, 25, 11],
+  // ampliación 2026: panadería, verduras, frutas, legumbres y platos típicos de Chile
+  ["Marraqueta", 280, 9, 56, 1], ["Hallulla", 310, 8.5, 55, 6], ["Pan de molde blanco", 265, 8, 49, 3.5], ["Pan de molde integral", 247, 10, 41, 4], ["Pan pita", 275, 9, 55, 1.2],
+  ["Pan amasado", 295, 8, 52, 5.5], ["Tortilla de rescoldo", 270, 7, 52, 3.5], ["Churrasco (pan)", 290, 8.5, 54, 4], ["Dobladita", 340, 8, 50, 12], ["Kuchen de manzana", 260, 4, 40, 9],
+  ["Berlín (pastelería)", 380, 6, 45, 19], ["Calzón rotito", 430, 6, 50, 23], ["Alfajor chileno", 410, 5, 62, 16], ["Cuchufli", 440, 5, 62, 20], ["Mote con huesillo", 90, 1, 22, 0.1],
+  ["Palta Hass", 160, 2, 8.5, 14.7], ["Plátano", 89, 1.1, 23, 0.3], ["Manzana", 52, 0.3, 14, 0.2], ["Naranja", 47, 0.9, 12, 0.1], ["Mandarina", 53, 0.8, 13, 0.3], ["Frutilla", 32, 0.7, 7.7, 0.3],
+  ["Uva", 69, 0.7, 18, 0.2], ["Sandía", 30, 0.6, 7.6, 0.2], ["Melón calameño", 34, 0.8, 8, 0.2], ["Durazno", 39, 0.9, 10, 0.3], ["Damasco", 48, 1.4, 11, 0.4], ["Ciruela", 46, 0.7, 11, 0.3],
+  ["Kiwi", 61, 1.1, 15, 0.5], ["Arándano", 57, 0.7, 14, 0.3], ["Frambuesa", 52, 1.2, 12, 0.7], ["Limón", 29, 1.1, 9, 0.3], ["Pera", 57, 0.4, 15, 0.1], ["Cereza", 63, 1.1, 16, 0.2], ["Chirimoya", 75, 1.6, 18, 0.7],
+  ["Piña", 50, 0.5, 13, 0.1], ["Mango", 60, 0.8, 15, 0.4], ["Higo", 74, 0.8, 19, 0.3], ["Papaya", 43, 0.5, 11, 0.3], ["Pasas", 299, 3.1, 79, 0.5], ["Orejones de damasco", 241, 3.4, 63, 0.5], ["Ciruela deshidratada", 240, 2.2, 64, 0.4],
+  ["Tomate", 18, 0.9, 3.9, 0.2], ["Lechuga", 15, 1.4, 2.9, 0.2], ["Zanahoria", 41, 0.9, 10, 0.2], ["Pepino", 15, 0.7, 3.6, 0.1], ["Cebolla", 40, 1.1, 9, 0.1], ["Pimentón", 31, 1, 6, 0.3], ["Zapallo italiano", 17, 1.2, 3.1, 0.3],
+  ["Zapallo camote", 45, 1, 11, 0.1], ["Brócoli", 34, 2.8, 7, 0.4], ["Coliflor", 25, 1.9, 5, 0.3], ["Espinaca", 23, 2.9, 3.6, 0.4], ["Acelga", 19, 1.8, 3.7, 0.2], ["Apio", 16, 0.7, 3, 0.2], ["Betarraga", 43, 1.6, 10, 0.2],
+  ["Choclo cocido", 96, 3.4, 21, 1.5], ["Arvejas", 81, 5.4, 14, 0.4], ["Porotos verdes", 31, 1.8, 7, 0.2], ["Champiñón", 22, 3.1, 3.3, 0.3], ["Espárragos", 20, 2.2, 3.9, 0.1], ["Repollo", 25, 1.3, 6, 0.1], ["Ajo", 149, 6.4, 33, 0.5],
+  ["Papa cocida", 87, 1.9, 20, 0.1], ["Papa frita", 312, 3.4, 41, 15], ["Puré de papas", 88, 2, 15, 2.5], ["Camote cocido", 90, 2, 21, 0.2], ["Quínoa cocida", 120, 4.4, 21, 1.9], ["Arroz integral cocido", 112, 2.3, 24, 0.8],
+  ["Arroz blanco cocido", 130, 2.7, 28, 0.3], ["Fideos cocidos", 158, 5.8, 31, 0.9], ["Avena en hojuelas", 389, 17, 66, 7], ["Granola", 450, 10, 64, 17], ["Cereal de maíz", 375, 7, 84, 0.9], ["Harina de trigo", 364, 10, 76, 1],
+  ["Harina tostada", 380, 9, 78, 2], ["Chuchoca", 355, 8, 75, 3], ["Cuscús cocido", 112, 3.8, 23, 0.2], ["Galleta de arroz", 387, 8, 82, 2.8], ["Galleta de agua", 420, 10, 70, 11],
+  ["Lentejas cocidas", 116, 9, 20, 0.4], ["Garbanzos cocidos", 164, 8.9, 27, 2.6], ["Porotos negros cocidos", 132, 8.9, 24, 0.5], ["Porotos burros cocidos", 125, 8.5, 22, 0.6], ["Porotos granados", 120, 7, 20, 1],
+  ["Soya texturizada seca", 330, 52, 30, 1], ["Tofu", 76, 8, 1.9, 4.8], ["Hummus", 177, 8, 14, 10], ["Maní tostado", 585, 24, 21, 50], ["Almendras", 579, 21, 22, 50], ["Nueces", 654, 15, 14, 65], ["Pistachos", 560, 20, 28, 45],
+  ["Mantequilla de maní", 588, 25, 20, 50], ["Merquén", 280, 12, 50, 8],
+  ["Huevo entero cocido", 155, 13, 1.1, 11], ["Clara de huevo", 52, 11, 0.7, 0.2], ["Huevo frito", 196, 14, 0.8, 15], ["Tortilla de huevo", 154, 11, 0.6, 12],
+  ["Merluza cocida", 90, 19, 0, 1.3], ["Salmón cocido", 208, 22, 0, 13], ["Reineta cocida", 118, 20, 0, 4], ["Congrio cocido", 105, 21, 0, 2], ["Atún fresco cocido", 144, 23, 0, 4.9], ["Jurel fresco", 140, 21, 0, 6],
+  ["Camarón cocido", 99, 24, 0.2, 0.3], ["Choritos cocidos", 172, 24, 7, 4.5], ["Machas", 86, 15, 3.5, 1], ["Pulpo cocido", 164, 30, 4.4, 2.1], ["Locos", 100, 21, 3, 1], ["Erizo", 120, 13, 3, 6],
+  ["Sardinas en conserva", 208, 25, 0, 11], ["Pavo molido cocido", 213, 27, 0, 11], ["Hígado de vacuno cocido", 175, 27, 4, 5], ["Cordero cocido", 258, 25, 0, 17], ["Prieta", 379, 14, 5, 34], ["Chorizo parrillero", 300, 15, 2, 26],
+  ["Pollo asado entero con piel", 239, 27, 0, 14], ["Pollo frito", 280, 19, 10, 17], ["Carne de soya", 330, 50, 30, 1],
+  ["Leche entera", 61, 3.2, 4.8, 3.3], ["Leche descremada", 35, 3.4, 5, 0.1], ["Leche en polvo entera", 495, 26, 38, 27], ["Leche de almendras", 24, 0.9, 3, 1.1], ["Leche de avena", 45, 1, 7, 1.5], ["Leche de soya", 40, 3.3, 2.5, 1.9],
+  ["Yogurt natural", 61, 3.5, 4.7, 3.3], ["Yogurt griego", 97, 9, 3.9, 5], ["Queso fresco", 174, 12, 3, 13], ["Queso gauda", 356, 25, 2.2, 27], ["Queso parmesano", 431, 38, 4, 29], ["Queso mozzarella", 280, 22, 2.2, 22],
+  ["Queso de cabra", 364, 22, 2, 30], ["Ricota", 174, 11, 3, 13], ["Crema de leche", 292, 2.2, 3.4, 30], ["Helado de crema", 207, 3.5, 24, 11], ["Flan", 120, 3.5, 20, 3],
+  ["Pizza de queso", 266, 11, 33, 10], ["Hamburguesa con pan", 295, 17, 30, 12], ["Papas fritas (bolsa)", 536, 6.5, 53, 34], ["Churrasco italiano", 560, 32, 40, 30], ["Lomito completo", 620, 30, 45, 35],
+  ["Cazuela de pollo", 62, 5, 7, 1.7], ["Porotos con riendas", 120, 6, 20, 2], ["Lentejas guisadas", 105, 6.5, 16, 1.8], ["Arroz con pollo", 150, 9, 20, 4], ["Tallarines con salsa de carne", 150, 7, 21, 4.5],
+  ["Curanto", 120, 12, 8, 4.5], ["Pastel de papas", 140, 7, 17, 5], ["Empanada de queso frita", 330, 10, 31, 18], ["Empanada de pino frita", 330, 10, 30, 19], ["Ceviche", 95, 14, 5, 2], ["Sopa de verduras", 35, 1.5, 6, 0.6],
+  ["Té con azúcar", 20, 0, 5, 0], ["Café negro", 2, 0.1, 0, 0], ["Jugo de naranja natural", 45, 0.7, 10, 0.2], ["Bebida cola", 42, 0, 10.6, 0], ["Bebida cola zero", 0, 0, 0, 0], ["Cerveza", 43, 0.5, 3.6, 0], ["Vino tinto", 85, 0.1, 2.6, 0], ["Pisco", 231, 0, 0, 0], ["Terremoto", 90, 0.2, 12, 0],
+  ["Proteína whey aislada", 370, 90, 2, 1], ["Caseína", 360, 78, 6, 2], ["BCAA", 0, 0, 0, 0], ["Barra de cereal", 390, 6, 68, 10], ["Gel energético", 250, 0, 62, 0], ["Isotónico", 25, 0, 6, 0],
 ];
 const normaTxt = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const CL_INDEX = CL_FOODS.map(([name, kcal, p, c, f]) => ({ id: "cl-" + normaTxt(name).replace(/\W+/g, "-"), name, brand: "Chile · referencia", kcal, p, c, f, serving: 0, src: "local", _n: normaTxt(name) }));
@@ -19985,6 +20015,33 @@ const CL_BRANDS = [
   ["Oreo", "Galletas", 480, 4.5, 70, 20], ["Nutella", "Crema de avellanas", 539, 6.3, 57.5, 30.9], ["Coca-Cola", "Bebida", 42, 0, 10.6, 0], ["Coca-Cola", "Zero", 0, 0, 0, 0], ["Fanta", "Bebida", 40, 0, 10, 0],
   ["Watts", "Néctar de durazno", 45, 0, 11, 0], ["Cristal", "Cerveza", 43, 0.3, 3.5, 0],
   ["Optimum Nutrition", "Whey Gold Standard", 400, 80, 8, 6], ["Lider · Great Value", "Avena", 389, 16.9, 66, 6.9], ["Jumbo · Cuisine&Co", "Pechuga de pollo", 120, 22.5, 0, 2.6],
+  // ampliación 2026: más marcas presentes en supermercados de Chile (valores aproximados por categoría)
+  ["Loncoleche", "Leche entera", 61, 3.2, 4.8, 3.3], ["Loncoleche", "Leche descremada", 35, 3.4, 5, 0.1], ["Surlat", "Leche semidescremada", 46, 3.3, 4.8, 1.5], ["Svelty", "Leche descremada", 35, 3.4, 5, 0.1],
+  ["Soprole", "Leche descremada", 35, 3.4, 5, 0.1], ["Calo", "Leche entera sin lactosa", 61, 3.2, 4.8, 3.3], ["Colun", "Leche sin lactosa descremada", 35, 3.4, 5, 0.1], ["Alpro", "Bebida de almendras", 24, 0.9, 3, 1.1],
+  ["Oatly", "Bebida de avena", 46, 1, 6.7, 1.5], ["Vivo", "Bebida de soya", 40, 3.3, 2.5, 1.9], ["Soprole", "Yogurt Pro", 62, 9, 4, 0.5], ["Soprole", "Yogurt Protein+ griego", 62, 10, 4, 0.5], ["Chobani", "Yogurt griego natural", 59, 10, 3.6, 0.4],
+  ["Danone", "Yogurt natural", 61, 3.5, 4.7, 3.3], ["Colun", "Yogurt Protein", 60, 10, 4, 0.5], ["Colun", "Queso cremoso", 300, 20, 2, 24], ["Colun", "Queso mozzarella", 280, 22, 2.2, 22], ["Soprole", "Queso gauda", 356, 25, 2.2, 27],
+  ["Lácteos Los Fiordos", "Queso gauda", 356, 25, 2.2, 27], ["Quillayes", "Queso fresco", 174, 12, 3, 13], ["Soprole", "Queso crema", 250, 6, 4, 24], ["Soprole", "Crema de leche", 292, 2.2, 3.4, 30], ["Nestlé", "Crema de leche", 292, 2.2, 3.4, 30],
+  ["Receta", "Pechuga de pollo", 120, 22.5, 0, 2.6], ["Agrosuper", "Pollo trutro", 177, 26, 0, 8], ["Super Cerdo", "Lomo de cerdo", 143, 21, 0, 6], ["Super Cerdo", "Costillar", 292, 25, 0, 21], ["PF", "Vienesas", 270, 11, 4, 23],
+  ["Lider", "Pechuga de pavo", 135, 30, 0, 1], ["Frutos del Maipo", "Pechuga de pollo", 120, 22.5, 0, 2.6], ["Sureña", "Hamburguesa de pollo", 230, 14, 10, 14], ["Don Pedro", "Hamburguesa de vacuno", 250, 15, 5, 19], ["Cecinas Llanquihue", "Jamón de pavo", 100, 17, 2, 2.5],
+  ["Cecinas Llanquihue", "Salame", 400, 22, 2, 34], ["San Jorge", "Salame", 400, 22, 2, 34], ["Winter's", "Jamón de pierna", 110, 17, 1.5, 4], ["Nestlé", "Cereal Fitness", 360, 7, 77, 1.5], ["Nestlé", "Cereal Chocapic", 385, 7, 78, 3.5],
+  ["Kellogg's", "Corn Flakes", 375, 7, 84, 0.9], ["Kellogg's", "Special K", 375, 15, 75, 2], ["Quaker", "Avena en hojuelas", 389, 17, 66, 7], ["Quaker", "Avena instantánea", 375, 13, 67, 7], ["Gran Naturaleza", "Granola", 450, 10, 64, 17],
+  ["Wasil", "Avena integral", 389, 17, 66, 7], ["Natural Foods", "Granola", 450, 10, 64, 17], ["Costa", "Galleta Tritón", 480, 6.5, 66, 20], ["Costa", "Galleta Vizzio", 520, 6, 63, 27], ["McKay", "Galleta Cocoa", 470, 6, 70, 18],
+  ["McKay", "Galleta Soda", 430, 9, 70, 12], ["McKay", "Galleta Mac Cream", 480, 5, 68, 21], ["Costa", "Galleta Oreo", 480, 4.5, 70, 20], ["Nestlé", "Galleta Trencito", 440, 6.5, 71, 14], ["Savory", "Galleta de agua", 420, 10, 70, 11],
+  ["Costa", "Chocolate Sahne-Nuss", 545, 7, 52, 34], ["Nestlé", "Chocolate Crunch", 520, 7, 60, 28], ["Costa", "Chocolate Ritz", 440, 8, 70, 15], ["Arcor", "Alfajor", 410, 5, 62, 16], ["Costa", "Chocolate Super 8", 520, 6, 60, 28],
+  ["Carozzi", "Fideos tallarín crudos", 371, 13, 75, 1.5], ["Carozzi", "Fideos corbata crudos", 371, 13, 75, 1.5], ["Lucchetti", "Fideos tallarín crudos", 371, 13, 75, 1.5], ["Tucapel", "Arroz integral crudo", 355, 7.5, 74, 2.5], ["Banquete", "Arroz grado 1 crudo", 360, 7, 79, 0.6],
+  ["Maravilla", "Aceite vegetal", 884, 0, 0, 100], ["Chef", "Aceite vegetal", 884, 0, 0, 100], ["Belmont", "Aceite de maravilla", 884, 0, 0, 100], ["Chef", "Aceite de oliva", 884, 0, 0, 100], ["Olivos del Sur", "Aceite de oliva", 884, 0, 0, 100],
+  ["Hellmann's", "Mayonesa", 680, 1, 0.6, 75], ["Hellmann's", "Mayonesa light", 300, 0.5, 5, 30], ["Kraft", "Mayonesa", 680, 1, 0.6, 75], ["Heinz", "Ketchup", 101, 1.2, 25, 0.1], ["McCormick", "Mostaza", 66, 4, 6, 3],
+  ["Costa", "Salsa de tomate", 40, 1.5, 8, 0.4], ["Pomarola", "Salsa de tomate", 40, 1.5, 8, 0.4], ["Carozzi", "Salsa de tomate", 40, 1.5, 8, 0.4], ["Maggi", "Caldo en cubo", 220, 8, 22, 11], ["Maggi", "Sopa instantánea", 380, 8, 62, 11],
+  ["Lipton", "Té negro (bolsita)", 1, 0, 0.2, 0], ["Nescafé", "Café instantáneo", 350, 14, 47, 0.5], ["Nescafé", "Cappuccino", 440, 9, 70, 13], ["Cachantun", "Agua mineral", 0, 0, 0, 0], ["Vital", "Agua mineral", 0, 0, 0, 0],
+  ["Coca-Cola", "Coca-Cola", 42, 0, 10.6, 0], ["Coca-Cola", "Coca-Cola Zero", 0, 0, 0, 0], ["Fanta", "Fanta", 41, 0, 10, 0], ["Sprite", "Sprite", 38, 0, 9, 0], ["Pepsi", "Pepsi", 42, 0, 10.6, 0],
+  ["Watts", "Néctar de durazno", 48, 0.2, 12, 0], ["Watts", "Jugo de naranja", 45, 0.5, 10.5, 0], ["Andina", "Néctar de durazno", 48, 0.2, 12, 0], ["Monster", "Energy Drink", 46, 0, 11, 0], ["Red Bull", "Energy Drink", 45, 0.4, 11, 0],
+  ["Gatorade", "Isotónico", 26, 0, 6, 0], ["Powerade", "Isotónico", 26, 0, 6, 0], ["Cristal", "Cerveza", 43, 0.5, 3.6, 0], ["Escudo", "Cerveza", 43, 0.5, 3.6, 0], ["Austral", "Cerveza", 45, 0.5, 4, 0],
+  ["ENA", "Proteína whey", 400, 80, 8, 6], ["Optimum Nutrition", "Gold Standard Whey", 375, 78, 7, 4.5], ["Dymatize", "ISO100", 360, 86, 2, 1], ["MuscleTech", "Nitro-Tech", 380, 74, 7, 6], ["Universal", "Animal Whey", 390, 75, 8, 6],
+  ["Quest", "Barra de proteína", 360, 36, 32, 14], ["Wild Protein", "Barra de proteína", 370, 33, 35, 12], ["Barebells", "Barra de proteína", 340, 33, 28, 12], ["Nature Valley", "Barra de granola", 440, 8, 66, 15], ["Natur", "Barra de cereal", 390, 6, 68, 10],
+  ["Lays", "Papas fritas", 536, 6.5, 53, 34], ["Evercrisp", "Papas fritas", 536, 6.5, 53, 34], ["Doritos", "Nachos", 500, 7, 60, 26], ["Cheetos", "Ramitas de queso", 540, 6, 55, 33], ["Ramitas", "Ramitas", 520, 6, 58, 29],
+  ["Ideal", "Pan de molde blanco", 265, 8, 49, 3.5], ["Ideal", "Pan de molde integral", 247, 10, 41, 4], ["Bimbo", "Pan de molde blanco", 265, 8, 49, 3.5], ["Castaño", "Pan de molde", 265, 8, 49, 3.5], ["Ideal", "Pan hot dog", 270, 8, 50, 3.5],
+  ["Ideal", "Tortilla de trigo", 300, 8, 50, 7], ["Gourmet", "Tostadas", 400, 11, 72, 7], ["Bonafide", "Chocolate", 530, 7, 58, 30], ["Ambrosoli", "Manjar", 315, 6, 55, 8], ["Nutella", "Crema de avellanas", 539, 6.3, 57.5, 30.9],
+  ["Jumbo", "Pan de molde", 265, 8, 49, 3.5], ["Lider", "Arroz grado 1 crudo", 360, 7, 79, 0.6], ["Lider", "Atún en agua", 116, 26, 0, 1], ["Unimarc", "Leche entera", 61, 3.2, 4.8, 3.3], ["Santa Isabel", "Leche entera", 61, 3.2, 4.8, 3.3],
 ];
 CL_BRANDS.forEach(([brand, name, kcal, p, c, f]) => CL_INDEX.push({ id: "clb-" + normaTxt(brand + name).replace(/\W+/g, "-"), name: `${name} — ${brand}`, brand: `${brand} · aprox., ver etiqueta`, kcal, p, c, f, serving: 0, src: "local", _n: normaTxt(`${name} ${brand}`) }));
 function buscarLocal(q) {
@@ -20057,51 +20114,112 @@ async function buscarAlimentos(q, scope) {
   }
 }
 async function productoPorCodigo(code) {
-  const j = await fetchJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);
-  return j && j.status === 1 ? offNormalize(j.product) : null;
+  // Primero el producto por código; si esa ruta falla o no lo tiene, se prueba el buscador nuevo y el host de Chile.
+  const rutas = [
+    async () => { const j = await fetchJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`, 9000); return j && j.status === 1 ? offNormalize(j.product) : null; },
+    async () => { const j = await fetchJson(`https://search.openfoodfacts.org/search?q=code:${encodeURIComponent(code)}&langs=es&page_size=1&fields=${OFF_FIELDS}`, 9000); return offNormalize((j.hits || [])[0]); },
+    async () => { const j = await fetchJson(`https://cl.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`, 9000); return j && j.status === 1 ? offNormalize(j.product) : null; },
+  ];
+  let hubo = false;
+  for (const r of rutas) { try { const p = await r(); if (p) return p; hubo = true; } catch {} }
+  if (!hubo) throw new Error("sin conexión");
+  return null;
 }
 const macroPorGramos = (a, g) => { const k = (g || 0) / 100; return { kcal: Math.round(a.kcal * k), p: Math.round(a.p * k * 10) / 10, c: Math.round(a.c * k * 10) / 10, f: Math.round(a.f * k * 10) / 10 }; };
 
-// Cámara + detección de códigos. BarcodeDetector donde existe (Android/Chrome);
-// si no (iOS Safari), se carga ZXing al vuelo. Siempre queda el ingreso manual.
+// Cámara + lectura de códigos de barras. Usa BarcodeDetector donde existe (Android/Chrome) y, en el resto
+// (iPhone/Safari), ZXing empaquetado en la app (sin depender de un CDN). Lee solo, sin tocar nada; si la cámara
+// no se puede abrir, permite sacar una foto del código o escribirlo a mano.
+let _zxPromise = null;
+const cargarZX = () => (_zxPromise = _zxPromise || import("@zxing/library"));
+async function decodificarImagen(src) {
+  const ZX = await cargarZX();
+  const hints = new Map();
+  hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [ZX.BarcodeFormat.EAN_13, ZX.BarcodeFormat.EAN_8, ZX.BarcodeFormat.UPC_A, ZX.BarcodeFormat.UPC_E, ZX.BarcodeFormat.CODE_128, ZX.BarcodeFormat.CODE_39, ZX.BarcodeFormat.ITF]);
+  hints.set(ZX.DecodeHintType.TRY_HARDER, true);
+  const rd = new ZX.MultiFormatReader(); rd.setHints(hints);
+  const bmp = new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(src)));
+  return rd.decodeWithState(bmp).getText();
+}
 const BarcodeScanner = ({ onCode, onClose }) => {
   const vref = useRef(null);
+  const fref = useRef(null);
   const [err, setErr] = useState("");
+  const [lista, setLista] = useState(false);
   useEffect(() => {
-    let vivo = true, stream = null, raf = 0, zx = null;
+    let vivo = true, stream = null, timer = 0;
+    const fin = (code) => { if (vivo) { vivo = false; try { navigator.vibrate && navigator.vibrate(60); } catch {} onCode(code); } };
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("sin-camara");
+        const pide = (c) => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
+        try { stream = await pide({ facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }); }
+        catch (e) { if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) throw e; stream = await pide(true); }
         if (!vivo) { stream.getTracks().forEach((t) => t.stop()); return; }
-        const v = vref.current; v.srcObject = stream; await v.play().catch(() => {});
-        if ("BarcodeDetector" in window) {
-          const det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
-          const loop = async () => {
-            if (!vivo) return;
-            try { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) { onCode(r[0].rawValue); return; } } catch {}
-            raf = requestAnimationFrame(loop);
-          };
-          loop();
-        } else {
-          await new Promise((res, rej) => {
-            if (window.ZXing) return res();
-            const s = document.createElement("script");
-            s.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
-          });
+        const v = vref.current;
+        v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = stream;
+        try { await v.play(); } catch {}
+        try { const tr = stream.getVideoTracks()[0]; const cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes("continuous")) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+        setLista(true);
+        let det = null;
+        if ("BarcodeDetector" in window) { try { det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] }); } catch { det = null; } }
+        const cv = document.createElement("canvas");
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        let ocupado = false;
+        const paso = async () => {
           if (!vivo) return;
-          zx = new window.ZXing.BrowserMultiFormatReader();
-          zx.decodeFromVideoElement(v, (r) => { if (r && vivo) onCode(r.getText()); });
-        }
-      } catch { if (vivo) setErr("No se pudo usar la cámara. Escribe el código a mano."); }
+          if (!ocupado && v.videoWidth > 0) {
+            ocupado = true;
+            try {
+              if (det) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) return fin(r[0].rawValue); }
+              else {
+                // franja central ancha (donde está el visor), reducida a ~800 px para decodificar rápido
+                const vw = v.videoWidth, vh = v.videoHeight;
+                const sw = Math.round(vw * 0.9), sh = Math.round(vh * 0.5), sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
+                const k = Math.min(1, 800 / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+                ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+                try { const t = await decodificarImagen(cv); if (t) return fin(t); } catch {}
+              }
+            } catch {}
+            ocupado = false;
+          }
+          timer = setTimeout(paso, det ? 120 : 160);
+        };
+        paso();
+      } catch (e) {
+        if (!vivo) return;
+        const n = e && e.name;
+        setErr(n === "NotAllowedError" || n === "SecurityError" ? "Permite la cámara para este sitio en los ajustes del navegador." : n === "NotFoundError" || n === "OverconstrainedError" ? "Este dispositivo no tiene cámara disponible." : "No se pudo abrir la cámara.");
+      }
     })();
-    return () => { vivo = false; cancelAnimationFrame(raf); try { zx && zx.reset(); } catch {} if (stream) stream.getTracks().forEach((t) => t.stop()); };
+    return () => { vivo = false; clearTimeout(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const deFoto = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    setErr("Leyendo foto…");
+    try {
+      const url = URL.createObjectURL(f);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      onCode(await decodificarImagen(cv));
+    } catch { setErr("No se leyó el código en la foto. Acércate y enfoca, o escríbelo."); }
+  };
   return (
     <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "#000", aspectRatio: "4 / 3" }}>
-      <video ref={vref} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      <div style={{ position: "absolute", left: "12%", right: "12%", top: "38%", height: "24%", border: "2px solid rgba(255,255,255,.85)", borderRadius: 10 }} />
-      {err && <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontSize: 13, color: "#fff", padding: "0 12px" }}>{err}</div>}
+      <video ref={vref} playsInline muted autoPlay style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      <div style={{ position: "absolute", left: "8%", right: "8%", top: "28%", height: "44%", border: "2px solid rgba(255,255,255,.9)", borderRadius: 12, boxShadow: "0 0 0 999px rgba(0,0,0,.35)", pointerEvents: "none" }}>
+        {lista && !err && <div style={{ position: "absolute", left: 6, right: 6, top: "50%", height: 2, background: "#ff3b30", boxShadow: "0 0 8px #ff3b30", animation: "fjScan 1.6s ease-in-out infinite alternate" }} />}
+      </div>
+      {!lista && !err && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Loader2 size={26} style={{ animation: "fjSpin 1s linear infinite" }} /></div>}
+      {err && <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontSize: 13, color: "#fff", padding: "0 12px", textShadow: "0 1px 3px #000" }}>{err}</div>}
+      <style>{`@keyframes fjScan{from{transform:translateY(-70px)}to{transform:translateY(70px)}}`}</style>
+      <input ref={fref} type="file" accept="image/*" capture="environment" onChange={deFoto} style={{ display: "none" }} />
+      <button onClick={() => fref.current && fref.current.click()} aria-label="Leer desde una foto" style={{ position: "absolute", top: 8, left: 8, width: 34, height: 34, borderRadius: 17, background: "rgba(0,0,0,.6)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Camera size={18} />
+      </button>
       <button onClick={onClose} aria-label="Cerrar cámara" style={{ position: "absolute", top: 8, right: 8, width: 34, height: 34, borderRadius: 17, background: "rgba(0,0,0,.6)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <X size={18} />
       </button>
