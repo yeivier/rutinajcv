@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v505";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v506";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -130,9 +130,10 @@ const LIGHT_THEME = {
 const DARK_THEME = {
   P: {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
-    // #000 fondo · #0F0F0F fichas · #080808 pozos (celdas, chips, campos).
-    bg: "#000000", s1: "#0F0F0F", s2: "#0F0F0F", s3: "#080808", s4: "#0B0B0B",
-    line: "#1C1C1C", text: "#FFFFFF", dim: "#EDEDED", faint: "#D2D2D2", faint2: "#BEBEBE",
+    // Tono de las fichas de la referencia (v506): fondo #0F0F0F · fichas #1D1C1A ·
+    // pozos #161514 · hojas #181716. Un negro cálido, no gris azulado.
+    bg: "#0F0F0F", s1: "#1D1C1A", s2: "#1D1C1A", s3: "#161514", s4: "#181716",
+    line: "#2A2927", text: "#FFFFFF", dim: "#EDEDED", faint: "#D2D2D2", faint2: "#BEBEBE",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -142,11 +143,11 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#A1A1AA", red: "#E27D75",
     prog: "#FFFFFF",
     accent2: "#5B9CFF",
-    frame: "#1C1C1C", bgGrad: "#000000",
+    frame: "#2A2927", bgGrad: "#0F0F0F",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#080808", separatorStrong: "#262626",
-    textQuaternary: "#A8A8A8", chevron: "#9A9A9A", dotInactive: "#262626",
+    fillTertiary: "#161514", separatorStrong: "#33312F",
+    textQuaternary: "#A8A8A8", chevron: "#9A9A9A", dotInactive: "#33312F",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
   // tinta blanca (la del tema oscuro) con texto negro encima.
@@ -208,7 +209,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#000000", card: "#0F0F0F", campo: "#080808", line: "#1C1C1C",
+  bg: "#0F0F0F", card: "#1D1C1A", campo: "#1D1C1A", line: "#2A2927",
   ink: "#FFFFFF", dim: "#E0E0E0", faint: "#B4B4B4",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -7449,7 +7450,7 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
     <SheetPortal>
     <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.4)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
       <div ref={hojaRef} className={closing ? "sheetOut" : "sheetIn"} onClick={(e) => e.stopPropagation()} {...swipe}
-        style={{ background: P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
+        style={{ background: _oscuro() ? P.s4 : P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
           maxHeight: tall ? "calc(100dvh - env(safe-area-inset-top) - 8px)" : "82dvh", minHeight: "60dvh",
           display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Asa de arrastre, como las hojas de sistema de iOS */}
@@ -18403,7 +18404,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
       <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
-  const tarjeta = { background: "#0F0F0F", border: "1px solid #1C1C1C", borderRadius: 28 };
+  const tarjeta = { background: "#1D1C1A", border: "1px solid #2A2927", borderRadius: 28 };
   const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
 
   let cuerpo;
@@ -18458,7 +18459,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
               </div>
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#000", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#161514", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
             <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#F5A24A", fontSize: 11, marginLeft: -6 }}>▼</span>
             <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
@@ -18530,7 +18531,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
             <div className="num" style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>{recNum(prom, cfg.dec)}<span style={{ fontSize: 26, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
-          <div role="tablist" style={{ display: "flex", background: "#000", borderRadius: 18, padding: 5, border: "1px solid #1C1C1C", marginTop: 4 }}>
+          <div role="tablist" style={{ display: "flex", background: "#161514", borderRadius: 18, padding: 5, border: "1px solid #2A2927", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
               <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
             ))}
@@ -18567,7 +18568,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             ))}
           </div>
         )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#141414" }}>
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#181716" }}>
           <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {met === "rec" ? "la Recuperación" : met === "sueno" ? "la Calificación del sueño" : met === "rhr" ? "la Frecuencia cardíaca en reposo" : met === "resp" ? "la Frecuencia respiratoria" : "la Variabilidad de la frecuencia cardíaca"}?</div>
           {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
         </div>
@@ -36186,13 +36187,13 @@ const LD_SLIDES = [
 const LD_MS = 5200;
 const LD_CSS = `
 .ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
-.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #151515 0%, #0b0b0b 52%, #000 100%); }
+.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1D1C1A 0%, #0F0F0F 52%, #000 100%); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
 .ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
 .ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
-.ld-card { background: #151515; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card { background: #1D1C1A; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -36524,9 +36525,9 @@ const ObCuerpo = ({ zona, vista, w = 70 }) => {
   );
 };
 const OB_CSS = `
-.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #0b0b0b; color: #fff; overflow: hidden; }
+.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #0F0F0F; color: #fff; overflow: hidden; }
 .ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #161616; color: #fff; border: 0; padding: 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #1D1C1A; color: #fff; border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
 .ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
@@ -36535,8 +36536,8 @@ const OB_CSS = `
 .ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
 .ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #161616; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
-.ob-root .ob-op.sel { border-color: #fff; background: #1d1d1d; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1D1C1A; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op.sel { border-color: #fff; background: #242321; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
 .ob-tx b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
@@ -36547,28 +36548,28 @@ const OB_CSS = `
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #161616; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1D1C1A; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
 .ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
 .ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
-.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #161616; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #1D1C1A; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
 .ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
 .ob-root .ob-dia.hoy { border-color: #fff; }
 .ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
 .ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #161616; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
-.ob-root .ob-zona.sel { border-color: #fff; background: #1d1d1d; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #1D1C1A; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
+.ob-root .ob-zona.sel { border-color: #fff; background: #242321; }
 .ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
 .ob-sx { display: flex; gap: 10px; }
-.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #161616; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #1D1C1A; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
 .ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
-.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #101010; color: #fff; font-size: 20px; }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #181716; color: #fff; font-size: 20px; }
 .ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
 .ob-caja input::placeholder { color: rgba(255,255,255,.4); }
 .ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ob-root .ob-un { height: 230px; border-radius: 34px; background: #161616; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: #1D1C1A; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
 .ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
 .ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
 .ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
@@ -36578,13 +36579,13 @@ const OB_CSS = `
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
-.ob-day { height: 72px; border-radius: 28px; background: #161616; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day { height: 72px; border-radius: 28px; background: #1D1C1A; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
 .ob-day.act { border-color: #fff; }
 .ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
 .ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
-.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #161616; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #1D1C1A; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
 .ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -36639,7 +36640,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const listoYa = fase === "listo";
     const chips = [r.objetivo, r.nivel, nDias ? `${nDias} días/semana` : null, r.lugar, r.foco && r.foco !== "Programa equilibrado" ? r.foco : null].filter(Boolean);
     return (
-      <div className="fj ob-root ob-load" style={{ background: "#0b0b0b" }}>
+      <div className="fj ob-root ob-load" style={{ background: "#0F0F0F" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-lbrand">{BRAND.name}</div>
         <h1 className="ob-lh">Tu programa está tomando forma</h1>
@@ -36663,7 +36664,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const hoyI = (new Date().getDay() + 6) % 7;
     const d0 = { ...r, at: Date.now() };
     return (
-      <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+      <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={() => setFase(null)}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
         <div className="ob-head"><h1 className="ob-h">Tu programa sugerido</h1><p className="ob-d">Con lo que nos contaste, este es para ti. Lo cambias cuando quieras.</p></div>
@@ -36755,7 +36756,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     </div>
   );
   return (
-    <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+    <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top">
         {(paso > 0 || onBack) && <button className="ob-back" aria-label="Paso anterior" onClick={() => (paso ? setPaso(paso - 1) : onBack())}><ChevronLeft size={22} strokeWidth={2.4} /></button>}
@@ -36789,7 +36790,7 @@ const RegistroPantalla = ({ onBack, onRegister }) => {
     if (e) setErr(e);
   };
   return (
-    <div className="fj ob-root" style={{ background: "#0b0b0b" }}>
+    <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={onBack}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
       <div className="ob-head"><h1 className="ob-h">Crea tu cuenta</h1><p className="ob-d">Solo tres datos. Después armamos tu programa.</p></div>
@@ -39509,7 +39510,7 @@ const App = () => {
   const enSesion = tab === "entrenar" && (!sub || sub === "sesion") && !!active;
 
   // Sin pantalla de carga: mientras se verifica la sesión solo hay fondo negro (sin destello de la landing).
-  if (loading) return <div style={{ minHeight: "100dvh", background: "#000" }} />;
+  if (loading) return <div style={{ minHeight: "100dvh", background: "#0F0F0F" }} />;
 
   if (faceLock) {
     return <FaceIdLock label={faceLock.label} verify={() => faceIdVerify(faceLock.who)}
