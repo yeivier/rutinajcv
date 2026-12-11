@@ -6,7 +6,7 @@ import {
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
   Undo2, Redo2, Calendar, Sparkles, SlidersHorizontal, Upload, ArrowRight, Zap, Send, Bell, Paperclip, GripVertical, Layers, Search, Library, Mic, MicOff,
-  Trophy, Medal, Gift, Lock, Eye, EyeOff, Wallet, CreditCard, Sun, Moon, WifiOff, LayoutDashboard, Loader2, MoreHorizontal, Calculator,
+  Inbox, Trophy, Medal, Gift, Lock, Eye, EyeOff, Wallet, CreditCard, Sun, Moon, WifiOff, LayoutDashboard, Loader2, MoreHorizontal, Calculator,
   Ruler, HeartPulse, Footprints, Watch, Bluetooth, Smartphone, PersonStanding, Heart, FileText, Volume2,
   UserPlus, DollarSign, Droplet, Smile, Columns2, LogIn, LogOut, ScanFace, ScanLine, Pill,
   FolderOpen, Maximize2, Share2, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, CloudDrizzle, CloudSun, CloudMoon, MapPin, Navigation, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v528";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v529";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -36736,12 +36736,19 @@ const ThemeCycle = () => {
     </button>
   );
 };
-const HeaderActions = ({ sid, initial, onAI, onChat, onProfile }) => {
+const HeaderActions = ({ sid, initial, onAI, onChat, onProfile, inbox }) => {
   const unread = useUnreadChatCount(sid, "alumno");
   const btn = { position: "relative", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 };
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, padding: "calc(2px + env(safe-area-inset-top)) 12px 0" }}>
       <ThemeCycle />
+      {inbox && (
+        <button onClick={inbox.onOpen} aria-label={inbox.count ? `Bandeja de entrada: ${inbox.count} nuevos` : "Bandeja de entrada"} title="Bandeja de entrada" style={btn}>
+          <Inbox size={22} strokeWidth={1.8} />
+          {inbox.count > 0 && <span style={{ position: "absolute", top: 8, right: 7, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: P.red, color: "#fff",
+            fontSize: 10.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{inbox.count}</span>}
+        </button>
+      )}
       <button onClick={onAI} aria-label="Coach IA" title="Coach IA" style={btn}><Sparkles size={22} strokeWidth={1.8} /></button>
       {(
         <button onClick={onChat} aria-label="Mensajes" title="Mensajes" style={btn}>
@@ -37776,10 +37783,11 @@ const ALERTAS_KEY = "forja-security-alerts";
 const hace = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
 const cuentaNombre = (id, nombres) => (id === "owner" ? "Javier (dueño)" : String(id).startsWith("team:") ? "Equipo" : (nombres[id] || id));
 
-// Banner del dueño: aparece cuando hay alertas sin leer; abre el centro de seguridad.
-const AlertaAccesoBanner = ({ onOpen }) => {
+// Alertas de acceso sin leer (solo el dueño): alimenta la insignia de la bandeja de entrada del encabezado.
+function useAlertasSinLeer(activo, tick) {
   const [n, setN] = useState(0);
   useEffect(() => {
+    if (!activo) { setN(0); return; }
     let vivo = true;
     const leer = async () => {
       if (document.visibilityState === "hidden") return;
@@ -37788,15 +37796,58 @@ const AlertaAccesoBanner = ({ onOpen }) => {
     };
     leer(); const t = setInterval(leer, 45000);
     return () => { vivo = false; clearInterval(t); };
-  }, []);
-  if (!n) return null;
+  }, [activo, tick]);
+  return n;
+}
+// Bandeja de entrada: las alertas llegan aquí, sin banners rojos permanentes. Cada una se puede descartar.
+const BandejaSheet = ({ open, onClose, onSeguridad, onCambio }) => {
+  const [items, setItems] = useState(null);
+  const cargar = useCallback(async () => { const a = await sGetFresh(ALERTAS_KEY); setItems((a && a.items) || []); }, []);
+  useEffect(() => { if (open) cargar(); }, [open, cargar]);
+  const guardar = async (fn) => {
+    const a = (await sGetFresh(ALERTAS_KEY)) || { items: [] };
+    const nuevo = fn(a.items || []);
+    await sSet(ALERTAS_KEY, { items: nuevo }); setItems(nuevo); onCambio && onCambio();
+  };
+  const lista = [...(items || [])].reverse();
+  const sinLeer = lista.filter((x) => !x.leida).length;
+  const chip = (txt, fn, Icon) => (
+    <button onClick={fn} style={{ height: 38, padding: "0 14px", borderRadius: 19, background: P.s3, color: P.text, fontSize: 13.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6 }}>{Icon && <Icon size={15} />}{txt}</button>
+  );
   return (
-    <button onClick={onOpen} aria-label="Alertas de acceso" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", margin: "0 0 10px", borderRadius: 14,
-      background: `${P.red}22`, border: `1px solid ${P.red}`, color: P.text, textAlign: "left" }}>
-      <AlertTriangle size={18} color={P.red} />
-      <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{n} acceso{n > 1 ? "s" : ""} desde otro dispositivo</span>
-      <ChevronRight size={16} color={P.faint} />
-    </button>
+    <Sheet open={open} onClose={onClose} title="Bandeja de entrada" tall>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 2px 24px" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {sinLeer > 0 && chip("Marcar leídas", () => guardar((it) => it.map((x) => ({ ...x, leida: true }))), Check)}
+          {lista.length > 0 && chip("Vaciar", () => guardar(() => []), Trash2)}
+          {chip("Seguridad", () => { onClose(); onSeguridad && onSeguridad(); }, Lock)}
+        </div>
+        {items === null ? <LoadingBlock label="Cargando…" /> : lista.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "46px 10px", color: P.faint }}>
+            <Inbox size={34} style={{ marginBottom: 10 }} />
+            <div style={{ fontSize: 16, fontWeight: 700, color: P.text }}>Todo al día</div>
+            <div style={{ fontSize: 13.5, marginTop: 4 }}>Aquí llegan los avisos de seguridad y de tu cuenta.</div>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {lista.map((x, i) => (
+              <div key={x.id || i} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "13px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                <span style={{ width: 38, height: 38, borderRadius: 19, background: x.leida ? P.s3 : `${P.red}26`, color: x.leida ? P.faint : P.red, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><AlertTriangle size={18} /></span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <span style={{ flex: 1, fontSize: 15, fontWeight: x.leida ? 600 : 800, lineHeight: 1.3 }}>{x.name} · {x.label}</span>
+                    <span style={{ fontSize: 12, color: P.faint, flexShrink: 0 }}>{hace(x.ts)}</span>
+                  </div>
+                  <div style={{ fontSize: 13, color: P.faint, marginTop: 3, lineHeight: 1.35 }}>{x.lugar}{x.ip ? ` · IP ${x.ip}` : ""}{x.revocado ? " · dispositivo revocado" : ""}</div>
+                </div>
+                <button onClick={() => guardar((it) => it.filter((y) => y !== x && y.id !== x.id))} aria-label="Descartar este aviso" title="Descartar"
+                  style={{ width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><X size={16} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 };
 
@@ -39051,6 +39102,9 @@ const App = () => {
   // cabecera de "volver", en vez de ocupar un lugar en la barra.
   const [utility, setUtility] = useState(null);
   const [segAppOpen, setSegAppOpen] = useState(false);
+  const [bandejaOpen, setBandejaOpen] = useState(false);
+  const [alertaTick, setAlertaTick] = useState(0);
+  const nAlertas = useAlertasSinLeer(esDueno && !!lsGetRaw("forja-owner-device"), alertaTick);
   // Id del día que "Entrenar ahora" (desde Hoy) le pide a TrainTab que
   // arranque directo en focus mode, sin pasar por el selector de rutinas.
   // Vive acá (no dentro de TrainTab) porque el gesto nace en Hoy, una
@@ -40413,11 +40467,12 @@ const App = () => {
             "Más", como su propio botón con confirmación. */}
         {!enSesion && (
           <HeaderActions sid={sid} initial={(identityName || "?").slice(0, 1).toUpperCase()}
-            onAI={() => setAiChatOpenSignal((n) => n + 1)} onChat={() => setUtility("chat")} onProfile={onAvatarTap} />
+            onAI={() => setAiChatOpenSignal((n) => n + 1)} onChat={() => setUtility("chat")} onProfile={onAvatarTap}
+            inbox={esDueno && !!lsGetRaw("forja-owner-device") ? { count: nAlertas, onOpen: () => setBandejaOpen(true) } : null} />
         )}
         {!enSesion && <StorageBanner />}
-        {!enSesion && esDueno && !!lsGetRaw("forja-owner-device") && <AlertaAccesoBanner onOpen={() => setSegAppOpen(true)} />}
-        {esDueno && <SeguridadSheet open={segAppOpen} onClose={() => setSegAppOpen(false)} toast={toast} />}
+        {esDueno && <BandejaSheet open={bandejaOpen} onClose={() => setBandejaOpen(false)} onSeguridad={() => setSegAppOpen(true)} onCambio={() => setAlertaTick((t) => t + 1)} />}
+        {esDueno && <SeguridadSheet open={segAppOpen} onClose={() => { setSegAppOpen(false); setAlertaTick((t) => t + 1); }} toast={toast} />}
 
         {/* key={tab}: al cambiar de pestaña, React desmonta el bloque anterior
             y monta uno nuevo con esta key — eso dispara la animación de
