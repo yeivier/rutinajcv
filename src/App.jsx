@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v519";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v520";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -23592,6 +23592,8 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
   const aplicar = () => { if (!borrador) return; guardarPlan(borrador); setBorrador(null); setOkGuardado(true); setTimeout(() => setOkGuardado(false), 2500); };
   const n = plan.nutrition;
   const [foodFor, setFoodFor] = useState(null); // id de la comida a la que se agrega desde la base
+  const [modoOrden, setModoOrden] = useState(null);
+  useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
   const [itemAb, setItemAb] = useState(null);   // alimento con el editor de kcal/macros abierto
   const mut = (fn) => { const p = structuredClone(plan); fn(p.nutrition); p.updatedAt = todayISO(); savePlan(p); };
   const solve = n.solve || "kcal";
@@ -23786,9 +23788,13 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
       </Card>
 
       {/* Comidas: una tarjeta por comida, con sus alimentos en filas. */}
-      <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-        {n.meals.map((m, mi) => (
-          <Card key={m.id} style={{ padding: "16px 18px" }}>
+      <div className="ord-group" style={{ marginTop: 14 }}>
+        <OrderableGrid clave="nutricion-editor" cols={1} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
+          orden={n.meals.map((m) => m.id)}
+          onOrden={(nuevo) => mut((x) => { x.meals = nuevo.map((id) => x.meals.find((m) => m.id === id)).filter(Boolean); })}
+          items={n.meals.map((m) => ({ key: m.id }))}
+          render={(it) => { const mi = n.meals.findIndex((x) => x.id === it.key); const m = n.meals[mi]; if (!m) return null; return (
+          <Card style={{ padding: "16px 18px" }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <Inp value={m.name} placeholder="Comida" aria-label="Nombre de la comida" onChange={(e) => mut((x) => (x.meals[mi].name = e.target.value))}
                 style={{ ...bare, fontSize: 19, fontWeight: 700, letterSpacing: "-.02em", flex: 1, minWidth: 0 }} />
@@ -23837,8 +23843,9 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
               <Inp value={m.notes} placeholder="Nota" aria-label="Nota de esta comida" onChange={(e) => mut((x) => (x.meals[mi].notes = e.target.value))} style={{ ...bare, flex: 1, minWidth: 0, fontSize: 14, color: P.dim }} />
             </div>
           </Card>
-        ))}
+          ); }} />
       </div>
+      <OrderDoneBar show={modoOrden === "nutricion-editor"} onDone={() => setModoOrden(null)} />
       <FoodLookupSheet open={!!foodFor} onClose={() => setFoodFor(null)} meals={n.meals.filter((x) => x.id === foodFor)}
         onAdd={(mealId, it) => mut((x) => {
           const ml = x.meals.find((y) => y.id === mealId); if (!ml) return;
