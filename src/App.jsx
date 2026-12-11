@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition } from "react";
 import { createPortal } from "react-dom";
 import {
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v522";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v523";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -130,10 +130,10 @@ const LIGHT_THEME = {
 const DARK_THEME = {
   P: {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
-    // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #1E1E21 ·
-    // pozos #0A0A0B · hojas #111113. Un negro cálido, no gris azulado.
-    bg: "#000000", s1: "#1E1E21", s2: "#1E1E21", s3: "#0A0A0B", s4: "#111113",
-    line: "#3C3C41", text: "#FFFFFF", dim: "#FFFFFF", faint: "#EDEDED", faint2: "#DADADA",
+    // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #2A2A2F ·
+    // pozos #0A0A0B · hojas #18181B. Un negro cálido, no gris azulado.
+    bg: "#000000", s1: "#2A2A2F", s2: "#2A2A2F", s3: "#0A0A0B", s4: "#18181B",
+    line: "#50505A", text: "#FFFFFF", dim: "#FFFFFF", faint: "#EDEDED", faint2: "#DADADA",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -143,11 +143,11 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#E0E0E8", red: "#FF8A80",
     prog: "#FFFFFF",
     accent2: "#7DB2FF",
-    frame: "#3C3C41", bgGrad: "#000000",
+    frame: "#50505A", bgGrad: "#000000",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#0A0A0B", separatorStrong: "#4A4A50",
-    textQuaternary: "#D0D0D0", chevron: "#CFCFCF", dotInactive: "#4A4A50",
+    fillTertiary: "#0A0A0B", separatorStrong: "#60606B",
+    textQuaternary: "#D0D0D0", chevron: "#CFCFCF", dotInactive: "#60606B",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
   // tinta blanca (la del tema oscuro) con texto negro encima.
@@ -209,7 +209,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#000000", card: "#1E1E21", campo: "#1E1E21", line: "#3C3C41",
+  bg: "#000000", card: "#2A2A2F", campo: "#2A2A2F", line: "#50505A",
   ink: "#FFFFFF", dim: "#F5F5F5", faint: "#E4E4E4",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -245,7 +245,7 @@ const ACCENTS = [
   { id: "grafito", name: "Grafito", light: { c: "#2B2B30", ink: "#FFFFFF" }, dark: { c: "#C7C7CE", ink: "#101012" } },
   { id: "onix", name: "Ónix", light: { c: "#0B0B0D", ink: "#FFFFFF" }, dark: { c: "#EDEDF2", ink: "#0A0A0C" } },
   { id: "cafe", name: "Café", light: { c: "#6B4A2B", ink: "#FFFFFF" }, dark: { c: "#C79A6B", ink: "#241505" } },
-  { id: "naranja", name: "Naranja", light: { c: "#FFC83D", ink: "#FFFFFF" }, dark: { c: "#FFC83D", ink: "#301400" } },
+  { id: "naranja", name: "Naranja", light: { c: "#FFE06B", ink: "#FFFFFF" }, dark: { c: "#FFE06B", ink: "#301400" } },
   { id: "ambar", name: "Ámbar", light: { c: "#8A6A00", ink: "#FFFFFF" }, dark: { c: "#FFCB45", ink: "#2A1E00" } },
   { id: "rosa", name: "Rosa", light: { c: "#DB2777", ink: "#FFFFFF" }, dark: { c: "#FF6FA5", ink: "#33001A" } },
 ];
@@ -6423,6 +6423,27 @@ const GlobalStyle = () => {
        mismo color que el resto de los íconos secundarios de la app. */
     .fj .fj-step { transition: none !important; }
     .fj .fj-step:active { transform: none !important; opacity: 1 !important; background-color: ${P.line} !important; }
+    /* ── Capa final de fluidez (v523): una sola regla de movimiento para todo lo tocable.
+       Ni brusco ni lento: ~250 ms con curva suave; al presionar se hunde un poco y al soltar
+       vuelve con suavidad. Va al final para ordenar las reglas sueltas de arriba. */
+    .fj button, .fj [role="button"], .fj [role="tab"], .fj [role="radio"], .fj a, .fj .fj-card, .fj label, .fj input, .fj select, .fj textarea {
+      transition: transform 260ms ${EASE_STD}, opacity 260ms ease-out, background-color 260ms ease-out, color 220ms ease-out,
+        border-color 220ms ease-out, box-shadow 280ms ease-out;
+    }
+    .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.975); opacity: .88; transition-duration: 110ms, 110ms, 110ms, 110ms, 110ms, 110ms; background-color: unset; }
+    .fj button[style*="width: 100%"]:not(:disabled):active, .fj button[style*="flex: 1"]:not(:disabled):active { transform: scale(.985); opacity: .9; background-color: unset; }
+    .fj .fj-card[role="button"]:active { transform: scale(.985); opacity: .92; background-color: unset; }
+    .fj .fj-step, .fj .fj-step:active { transition: none !important; }
+    @keyframes fjTabIn2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .fj .tabIn { animation: fjTabIn2 380ms cubic-bezier(.22,1,.36,1); }
+    @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .fj .sheetIn { animation: fjSheetUp2 440ms cubic-bezier(.22,1,.36,1); }
+    .fj .sheetOut { animation-duration: 340ms; }
+    .fj .scrimIn { animation-duration: 360ms; }
+    .fj .scrimOut { animation-duration: 300ms; }
+    .fj .modalIn { animation-duration: 280ms; }
+    .fj .paneIn { animation-duration: 380ms; }
+    @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
       background-image: url("data:image/svg+xml,${selectChevron}");
@@ -6533,7 +6554,7 @@ const cardFill = () => {
 // Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
 const pozo = () => P.s3;
 const cardRelief = () => (_oscuro()
-  ? "inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.9), 0 10px 22px -14px rgba(0,0,0,1)"
+  ? "inset 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.9), 0 10px 22px -14px rgba(0,0,0,1)"
   : "inset 0 0 0 1px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.12), 0 10px 22px -14px rgba(16,16,18,.34)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
@@ -6552,7 +6573,7 @@ const RingProgress = ({ pct, size = 56, stroke = 5, color, children }) => {
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={P.s3} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color || "#FF4FA3"} strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color || "#FF6BBE"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c - (clamped / 100) * c} style={{ transition: `stroke-dashoffset 700ms ${EASE_STD}` }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>
@@ -9127,8 +9148,8 @@ const PesoRepsChart = ({ series, mejorE1 }) => {
       <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill={P.faint}>repeticiones</text>
       {curva && <path d={curva} fill="none" stroke={P.faint} strokeWidth="1.5" strokeDasharray="4 4" />}
       {pts.filter((p) => p.si < ult - 1).map((p, i) => <circle key={`o${i}`} cx={X(p.r)} cy={Y(p.w)} r="3" fill={P.faint} opacity=".35" />)}
-      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke="#FF4FA3" strokeWidth="1.8" />)}
-      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill="#FF4FA3" />)}
+      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke="#FF6BBE" strokeWidth="1.8" />)}
+      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill="#FF6BBE" />)}
     </svg>
   );
 };
@@ -9156,8 +9177,8 @@ const EvolucionChart = ({ data, unit }) => {
       {idxs.map((i) => (
         <text key={`x${i}`} x={X(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} fontSize="11" fill={P.faint}>{data[i].d}</text>
       ))}
-      <path d={path} fill="none" stroke="#FF4FA3" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? "#FF4FA3" : P.bg} stroke="#FF4FA3" strokeWidth="1.8" />)}
+      <path d={path} fill="none" stroke="#FF6BBE" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? "#FF6BBE" : P.bg} stroke="#FF6BBE" strokeWidth="1.8" />)}
     </svg>
   );
 };
@@ -15312,7 +15333,7 @@ const NumberWheelSheetBase = ({ open, field, value, onClose, onPick }) => {
    saltar a cualquier valor, − / +, teclado y ✓. El «?» abre qué significa. */
 const RIR_NIVELES = {
   0: { t: "Al fallo", d: "No podías hacer ni una más", c: "#FF6B5E" },
-  1: { t: "Muy duro", d: "Podías hacer 1 repe más", c: "#FFC83D" },
+  1: { t: "Muy duro", d: "Podías hacer 1 repe más", c: "#FFE06B" },
   2: { t: "Duro", d: "Podías hacer 2 repes más", c: "#F5C518" },
   3: { t: "Moderado", d: "Podías hacer 3 repes más", c: "#B5D86A" },
   4: { t: "Cómodo", d: "Podías hacer 4 o más repes más", c: "#7FD6A4" },
@@ -15341,7 +15362,7 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
     <>
       {rendered && (
         <SheetPortal>
-          <div data-dock={dock ? "" : undefined} className={dock ? "ord-group" : undefined} onClick={dock ? undefined : onClose} className={dock ? undefined : (closing ? "scrimOut" : "scrimIn")} style={dock ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center", pointerEvents: "none" } : { position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.25)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div data-dock={dock ? "" : undefined} onClick={dock ? undefined : onClose} className={dock ? "ord-group" : (closing ? "scrimOut" : "scrimIn")} style={dock ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center", pointerEvents: "none" } : { position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.25)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <div onClick={(e) => e.stopPropagation()} className={dock ? undefined : (closing ? "sheetOut" : "sheetIn")}
               style={{ width: "100%", maxWidth: "var(--fj-w)", background: SES.bg, borderTop: `1px solid ${SES.line}`, padding: "14px 14px calc(14px + env(safe-area-inset-bottom))", display: "flex", gap: 12, boxSizing: "border-box", ...(dock ? { height: `calc(${DOCK_H}px + env(safe-area-inset-bottom))`, pointerEvents: "auto" } : {}) }}>
               <div style={{ flex: 1, minWidth: 0, background: SES.card, borderRadius: 28, padding: "14px 12px 14px", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", minHeight: 250 }}>
@@ -15709,14 +15730,14 @@ const fmtDist = (km) => (km < 1 ? `${Math.round(km * 1000 / 10) * 10} m` : `${km
 // Código del tiempo (WMO) → texto, ícono y color.
 const climaDe = (code, dia) => {
   const c = +code;
-  if (c === 0) return { txt: dia ? "Despejado" : "Noche despejada", Icon: dia ? Sun : Moon, col: dia ? "#FFD21F" : "#9B6BFF" };
-  if (c === 1 || c === 2) return { txt: c === 1 ? "Casi despejado" : "Parcialmente nublado", Icon: dia ? CloudSun : CloudMoon, col: "#FFD21F" };
+  if (c === 0) return { txt: dia ? "Despejado" : "Noche despejada", Icon: dia ? Sun : Moon, col: dia ? "#FFE14D" : "#B28CFF" };
+  if (c === 1 || c === 2) return { txt: c === 1 ? "Casi despejado" : "Parcialmente nublado", Icon: dia ? CloudSun : CloudMoon, col: "#FFE14D" };
   if (c === 3) return { txt: "Nublado", Icon: Cloud, col: "#64748B" };
   if (c === 45 || c === 48) return { txt: "Niebla", Icon: CloudFog, col: "#64748B" };
-  if (c >= 51 && c <= 57) return { txt: "Llovizna", Icon: CloudDrizzle, col: "#4C9AFF" };
-  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { txt: c >= 80 ? "Chubascos" : "Lluvia", Icon: CloudRain, col: "#4C9AFF" };
-  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { txt: "Nieve", Icon: CloudSnow, col: "#11D6F5" };
-  if (c >= 95) return { txt: "Tormenta", Icon: CloudLightning, col: "#9B6BFF" };
+  if (c >= 51 && c <= 57) return { txt: "Llovizna", Icon: CloudDrizzle, col: "#6BB0FF" };
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { txt: c >= 80 ? "Chubascos" : "Lluvia", Icon: CloudRain, col: "#6BB0FF" };
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { txt: "Nieve", Icon: CloudSnow, col: "#4DE3FF" };
+  if (c >= 95) return { txt: "Tormenta", Icon: CloudLightning, col: "#B28CFF" };
   return { txt: "—", Icon: Cloud, col: "#64748B" };
 };
 // Clima de un punto: se refresca solo cada 10 min y al volver a la app.
@@ -15804,7 +15825,7 @@ const ClimaPronostico = ({ d, vista }) => {
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: i ? `0.5px solid ${P.line}` : "none" }}>
               <div style={{ width: 54, fontSize: 15, fontWeight: 700, textTransform: "capitalize" }}>{i === 0 ? "hoy" : DIAS_C[fecha.getDay()] + " " + fecha.getDate()}</div>
               <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
-              <div className="num" style={{ width: 44, fontSize: 13, color: "#4C9AFF", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
+              <div className="num" style={{ width: 44, fontSize: 13, color: "#6BB0FF", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
               <span style={{ flex: 1 }} />
               <div className="num" style={{ fontSize: 15, color: P.faint, fontWeight: 600 }}>{Math.round(dd.temperature_2m_min[i])}°</div>
               <div className="num" style={{ width: 38, textAlign: "right", fontSize: 15, fontWeight: 800 }}>{Math.round(dd.temperature_2m_max[i])}°</div>
@@ -15831,7 +15852,7 @@ const ClimaPronostico = ({ d, vista }) => {
             <div className="num" style={{ fontSize: 12.5, color: P.faint, fontWeight: 600 }}>{vista === "hoy" && k === 0 ? "ahora" : String(hora).padStart(2, "0")}</div>
             <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
             <div className="num" style={{ fontSize: 15, fontWeight: 800 }}>{Math.round(h.temperature_2m[i])}°</div>
-            <div className="num" style={{ fontSize: 11.5, color: "#4C9AFF", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
+            <div className="num" style={{ fontSize: 11.5, color: "#6BB0FF", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
           </div>
         );
       })}
@@ -15972,18 +15993,18 @@ const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro, radioKm = 5, al
   useEffect(() => {
     if (!listo || !mapa.current) return;
     const lf = L.current; anillo.current.clearLayers();
-    const c = lf.circle([centro.lat, centro.lon], { radius: radioKm * 1000, color: "#FF4FA3", weight: 1.5, opacity: .7, fillColor: "#FF4FA3", fillOpacity: .06, interactive: false }).addTo(anillo.current);
+    const c = lf.circle([centro.lat, centro.lon], { radius: radioKm * 1000, color: "#FF6BBE", weight: 1.5, opacity: .7, fillColor: "#FF6BBE", fillOpacity: .06, interactive: false }).addTo(anillo.current);
     mapa.current.invalidateSize();
     mapa.current.fitBounds(c.getBounds(), { padding: [16, 16], animate: false });
   }, [listo, centro.lat, centro.lon, radioKm, full]);
   useEffect(() => {
     if (!listo || !capa.current) return;
     const lf = L.current; capa.current.clearLayers();
-    if (yo) lf.marker([yo.lat, yo.lon], { icon: lf.divIcon({ className: "", iconSize: [18, 18], html: '<div class="fj-pin" style="width:18px;height:18px;background:#4C9AFF"></div>' }) }).addTo(capa.current);
+    if (yo) lf.marker([yo.lat, yo.lon], { icon: lf.divIcon({ className: "", iconSize: [18, 18], html: '<div class="fj-pin" style="width:18px;height:18px;background:#6BB0FF"></div>' }) }).addTo(capa.current);
     gyms.forEach((g) => {
       const sel = g.id === selId;
       const m = lf.marker([g.lat, g.lon], { icon: lf.divIcon({ className: "", iconSize: [sel ? 30 : 24, sel ? 30 : 24], iconAnchor: [sel ? 15 : 12, sel ? 15 : 12],
-        html: `<div class="fj-pin" style="width:${sel ? 30 : 24}px;height:${sel ? 30 : 24}px;background:#FF4FA3;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${sel ? 13 : 11}px sans-serif">${sel ? "●" : ""}</div>` }) });
+        html: `<div class="fj-pin" style="width:${sel ? 30 : 24}px;height:${sel ? 30 : 24}px;background:#FF6BBE;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${sel ? 13 : 11}px sans-serif">${sel ? "●" : ""}</div>` }) });
       m.on("click", () => onSel(g.id)); m.addTo(capa.current);
     });
   }, [listo, gyms, selId, yo]);
@@ -16050,7 +16071,7 @@ const GimnasiosCerca = () => {
     return (
       <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
         <Card style={{ padding: 20, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <MapPin size={34} color="#FF4FA3" />
+          <MapPin size={34} color="#FF6BBE" />
           <div style={{ fontSize: 17, fontWeight: 800 }}>Gimnasios cerca y clima</div>
           <div style={{ fontSize: 14, color: P.dim, lineHeight: 1.5 }}>{msg || "Activa tu ubicación para ver el mapa de gimnasios cercanos y el clima en tiempo real. Se guarda solo en tu teléfono."}</div>
           <button onClick={activar} disabled={cargando} style={{ height: 46, padding: "0 22px", borderRadius: 23, background: PLATE_GRAD, color: PLATE_FG, fontSize: 15, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -16104,7 +16125,7 @@ const GimnasiosCerca = () => {
           <Maximize2 size={18} />
         </button>
         <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
-          style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#4C9AFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
+          style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#6BB0FF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
           {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={19} />}
         </button>
       </div>
@@ -16137,7 +16158,7 @@ const GimnasiosCerca = () => {
               </button>
             </div>
             <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
-              style={{ position: "absolute", top: "calc(70px + env(safe-area-inset-top))", right: 12, zIndex: 1000, width: 44, height: 44, borderRadius: 22, background: P.s1, color: "#4C9AFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
+              style={{ position: "absolute", top: "calc(70px + env(safe-area-inset-top))", right: 12, zIndex: 1000, width: 44, height: 44, borderRadius: 22, background: P.s1, color: "#6BB0FF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
               {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={20} />}
             </button>
             <div style={{ position: "absolute", left: 12, right: 64, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
@@ -16166,10 +16187,10 @@ const GimnasiosCerca = () => {
           const sel = g.id === selId;
           return (
             <Card key={g.id} onClick={() => setSelId(sel ? null : g.id)} role="button" aria-pressed={sel}
-              style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #FF4FA3` : "none", cursor: "pointer" }}>
+              style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #FF6BBE` : "none", cursor: "pointer" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{g.nombre}</span>
-                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#FF4FA3", flexShrink: 0 }}>{fmtDist(g.km)}</span>
+                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#FF6BBE", flexShrink: 0 }}>{fmtDist(g.km)}</span>
               </div>
               {g.dir && <div style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>{g.dir}</div>}
               {sel && (
@@ -17467,8 +17488,8 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
 };
 // Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
 // ficha, su gráfico y su detalle, para reconocerla de un vistazo.
-const COL_M = { peso: "#4C9AFF", sueno: "#9B6BFF", pasos: "#1FE08A", recup: "#19E0C8", volumen: "#FFD21F", racha: "#FF4FA3",
-  comidas: "#1FE08A", fuerza: "#FF4FA3", rhr: "#FF4D4D", hrv: "#11D6F5", strain: "#FFD21F", series: "#9B6BFF", sesiones: "#4C9AFF" };
+const COL_M = { peso: "#6BB0FF", sueno: "#B28CFF", pasos: "#33F0A0", recup: "#33F0DC", volumen: "#FFE14D", racha: "#FF6BBE",
+  comidas: "#33F0A0", fuerza: "#FF6BBE", rhr: "#FF6B6B", hrv: "#4DE3FF", strain: "#FFE14D", series: "#B28CFF", sesiones: "#6BB0FF" };
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={accent} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={color || P.text} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -18673,7 +18694,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
       <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
-  const tarjeta = { background: "#1E1E21", border: "1px solid #3C3C41", borderRadius: 28 };
+  const tarjeta = { background: "#2A2A2F", border: "1px solid #50505A", borderRadius: 28 };
   const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
 
   let cuerpo;
@@ -18696,7 +18717,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
       if (v != null && b != null) {
         const d = v - b, umbral = Math.max(0.0001, Math.abs(b) * 0.01);
         if (Math.abs(d) < umbral) flecha = { t: "●", c: "#8A8A8A" };
-        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? "#8A8A8A" : bueno ? "#5BD66B" : "#FFC83D" }; }
+        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? "#8A8A8A" : bueno ? "#5BD66B" : "#FFE06B" }; }
       }
       return { m, cfg, v, b, flecha };
     });
@@ -18734,7 +18755,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             </div>
           ))}
           <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#0A0A0B", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
-            <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#FFC83D", fontSize: 11, marginLeft: -6 }}>▼</span>
+            <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#FFE06B", fontSize: 11, marginLeft: -6 }}>▼</span>
             <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
         </div>
@@ -18805,7 +18826,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
             <div className="num" style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>{recNum(prom, cfg.dec)}<span style={{ fontSize: 26, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
-          <div role="tablist" style={{ display: "flex", background: "#0A0A0B", borderRadius: 18, padding: 5, border: "1px solid #3C3C41", marginTop: 4 }}>
+          <div role="tablist" style={{ display: "flex", background: "#0A0A0B", borderRadius: 18, padding: 5, border: "1px solid #50505A", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
               <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
             ))}
@@ -18813,7 +18834,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "14px 20px 0" }}>
           {delta != null ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? "#262626" : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? "#E0E0E0" : buenoDelta ? "#7BE08A" : "#FFC83D" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? "#262626" : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? "#E0E0E0" : buenoDelta ? "#7BE08A" : "#FFE06B" }}>
               <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
             </span>
           ) : <span />}
@@ -18842,7 +18863,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             ))}
           </div>
         )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#111113" }}>
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#18181B" }}>
           <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {met === "rec" ? "la Recuperación" : met === "sueno" ? "la Calificación del sueño" : met === "rhr" ? "la Frecuencia cardíaca en reposo" : met === "resp" ? "la Frecuencia respiratoria" : "la Variabilidad de la frecuencia cardíaca"}?</div>
           {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
         </div>
@@ -19010,7 +19031,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
             {detalle && detalle.fases && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 2 }}>Composición del sueño (promedio, min)</div>
-                <PieChartBox data={detalle.fases} unit="min" colors={["#9B6BFF", "#4C9AFF", "#19E0C8"]} />
+                <PieChartBox data={detalle.fases} unit="min" colors={["#B28CFF", "#6BB0FF", "#33F0DC"]} />
               </Card>
             )}
             {detalle && (
@@ -20547,9 +20568,9 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   });
   const [modoOrden, setModoOrden] = useState(null);
   useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
-  const COL_COMIDAS = ["#4C9AFF", "#1FE08A", "#FFD21F", "#9B6BFF", "#FF4FA3", "#19E0C8", "#EC4899", "#11D6F5"];
+  const COL_COMIDAS = ["#6BB0FF", "#33F0A0", "#FFE14D", "#B28CFF", "#FF6BBE", "#33F0DC", "#EC4899", "#4DE3FF"];
   const macrosHoy = n.meals.reduce((a, m) => { if (!mealChecks[m.id]) return a; const r = kcalComida(m); return { p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { p: 0, c: 0, f: 0 });
-  const colPct = (p) => (p >= 80 ? "#1FE08A" : p >= 50 ? "#FFD21F" : p > 0 ? "#FF4FA3" : P.s4);
+  const colPct = (p) => (p >= 80 ? "#33F0A0" : p >= 50 ? "#FFE14D" : p > 0 ? "#FF6BBE" : P.s4);
   const kcalPlanned = n.meals.reduce((a, m) => a + mealKcal(m), 0);
   const kcalEaten = n.meals.reduce((a, m) => a + (mealChecks[m.id] ? mealKcal(m) : 0), 0);
   const hasMealKcal = kcalPlanned > 0;
@@ -20679,10 +20700,10 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           return (
             <div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Proporción de macronutrientes">
-                {[[kP, "#4C9AFF"], [kC, "#FFD21F"], [kF, "#FF4D4D"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
+                {[[kP, "#6BB0FF"], [kC, "#FFE14D"], [kF, "#FF6B6B"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
-                {[["Proteína", v.p, kP, "#4C9AFF", macrosHoy.p], ["Carbos", v.c, kC, "#FFD21F", macrosHoy.c], ["Grasas", v.f, kF, "#FF4D4D", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
+                {[["Proteína", v.p, kP, "#6BB0FF", macrosHoy.p], ["Carbos", v.c, kC, "#FFE14D", macrosHoy.c], ["Grasas", v.f, kF, "#FF6B6B", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
                   <div key={l} aria-label={`${l}: ${val ? val + " gramos" : "sin dato"}`}>
                     <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.05, color: val ? P.text : P.textQuaternary }}>
                       {val || "—"}{val ? <span style={{ fontSize: 13, fontWeight: 500, color: P.faint, marginLeft: 2 }}>g</span> : null}
@@ -20871,7 +20892,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
         const fmt = (x) => Math.round(x).toLocaleString("es-CL");
         const macroRow = (r, big) => (
           <div style={{ display: "flex", gap: 10, fontSize: big ? 14 : 11.5, color: P.faint, flexWrap: "wrap" }}>
-            {[["P", r.p, "#4C9AFF"], ["C", r.c, "#FFD21F"], ["G", r.f, "#FF4D4D"]].map(([l, x, col]) => (
+            {[["P", r.p, "#6BB0FF"], ["C", r.c, "#FFE14D"], ["G", r.f, "#FF6B6B"]].map(([l, x, col]) => (
               <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}><i style={{ width: 7, height: 7, borderRadius: 4, background: col, display: "inline-block" }} /><span className="num" style={{ color: P.dim, fontWeight: 700 }}>{Math.round(x * 10) / 10} g</span> {l}</span>
             ))}
           </div>
@@ -20887,7 +20908,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                   <span className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.04em" }}>{fmt(kcalEaten)}</span>
                   <span style={{ fontSize: 15, color: P.faint }}>/ {kcalGoal ? fmt(kcalGoal) : fmt(kcalPlanned)} kcal</span>
                 </div>
-                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#4C9AFF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FFD21F"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF4D4D"]].map(([l, eaten, plan_, meta, col]) => {
+                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#6BB0FF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FFE14D"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF6B6B"]].map(([l, eaten, plan_, meta, col]) => {
                   const tope = +meta || plan_ || 1;
                   return (
                     <div key={l}>
@@ -20967,7 +20988,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                               <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, fontWeight: 700, color: P.faint }}>Cantidad
                                 <input value={it.qty || ""} onChange={(e) => cambiarCantidad(m.id, it.id, e.target.value)} aria-label={`Cantidad de ${it.food}`} style={campo} />
                               </label>
-                              <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, fontWeight: 700, color: "#9B6BFF" }}>{mi && mi.est ? "kcal (estimado)" : "kcal"}
+                              <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, fontWeight: 700, color: "#B28CFF" }}>{mi && mi.est ? "kcal (estimado)" : "kcal"}
                                 <input type="number" inputMode="decimal" value={mi ? mi.kcal : ""} placeholder="—" aria-label={`Calorías de ${it.food}`}
                                   onChange={(e) => editarComida(m.id, (ml) => { const x = (ml.items || []).find((y) => y.id === it.id); if (!x) return; x.kcal = e.target.value === "" ? "" : (+e.target.value || 0); delete x._b; if (e.target.value === "") { delete x.p; delete x.c; delete x.f; } })} style={campo} />
                               </label>
@@ -23761,9 +23782,9 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
         </div>
         <div>
           <div style={{ display: "flex", height: 10, gap: 3 }} role="img" aria-label="Proporción de macronutrientes">
-            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#4C9AFF" }} />
-            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#FFD21F" }} />
-            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#FF4D4D" }} />
+            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#6BB0FF" }} />
+            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#FFE14D" }} />
+            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#FF6B6B" }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
             <span>Proteína {v.pctP} %</span><span>Carbos {v.pctC} %</span><span>Grasas {v.pctF} %</span>
@@ -23776,7 +23797,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
           const meta = +v.tot || +n.kcal || 0;
           if (!suma && !(sp + sc + sf)) return null;
           const dif = meta ? suma - meta : 0;
-          const macros = [["P", sp, +v.p || 0, "#4C9AFF"], ["C", sc, +v.c || 0, "#FFD21F"], ["G", sf, +v.f || 0, "#FF4D4D"]];
+          const macros = [["P", sp, +v.p || 0, "#6BB0FF"], ["C", sc, +v.c || 0, "#FFE14D"], ["G", sf, +v.f || 0, "#FF6B6B"]];
           return (
             <div>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
@@ -23784,7 +23805,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
               </div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
-                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#4C9AFF", "#1FE08A", "#FFD21F", "#9B6BFF", "#FF4FA3", "#19E0C8", "#EC4899", "#11D6F5"][n.meals.indexOf(m) % 8] }} />)}
+                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#6BB0FF", "#33F0A0", "#FFE14D", "#B28CFF", "#FF6BBE", "#33F0DC", "#EC4899", "#4DE3FF"][n.meals.indexOf(m) % 8] }} />)}
               </div>
               {(sp + sc + sf) > 0 && (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginTop: 12 }}>
@@ -23850,7 +23871,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 </div>
                 {ab && (
                   <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 8, padding: "4px 0 8px" }}>
-                    {[["kcal", "kcal", r ? r.kcal : "", "#9B6BFF"], ["p", "P g", r ? r.p : "", "#4C9AFF"], ["c", "C g", r ? r.c : "", "#FFD21F"], ["f", "G g", r ? r.f : "", "#FF4D4D"]].map(([campo, lab, val, col]) => (
+                    {[["kcal", "kcal", r ? r.kcal : "", "#B28CFF"], ["p", "P g", r ? r.p : "", "#6BB0FF"], ["c", "C g", r ? r.c : "", "#FFE14D"], ["f", "G g", r ? r.f : "", "#FF6B6B"]].map(([campo, lab, val, col]) => (
                       <label key={campo} style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, color: col, fontWeight: 700 }}>
                         {lab}
                         <Inp type="number" inputMode="decimal" value={val === "" ? "" : val} placeholder="—" onChange={(e) => setIt(campo, e.target.value)} style={{ ...bare, padding: "8px 6px", borderRadius: 10, background: P.s3, textAlign: "center", fontSize: 15, fontWeight: 700, color: P.text }} />
@@ -29129,13 +29150,13 @@ const fmtWeekRange = (dateObj) => {
 // de color que ya vive en SET_TYPES para que todo el sistema se sienta
 // coherente en vez de tener dos paletas sueltas.
 const EVENT_COLORS = {
-  ember:  { label: "Rojo",     dot: "#FF4747" },
-  orange: { label: "Naranja",  dot: "#FF4FA3" },
+  ember:  { label: "Rojo",     dot: "#FF6B6B" },
+  orange: { label: "Naranja",  dot: "#FF6BBE" },
   gold:   { label: "Dorado",   dot: "#F2B84B" },
   yellow: { label: "Amarillo", dot: "#FACC15" },
   lime:   { label: "Lima",     dot: "#A3E635" },
   green:  { label: "Verde",    dot: "#34D399" },
-  teal:   { label: "Verde azulado", dot: "#19E0C8" },
+  teal:   { label: "Verde azulado", dot: "#33F0DC" },
   cyan:   { label: "Cian",     dot: "#38D9E8" },
   blue:   { label: "Celeste",  dot: "#7DA6C7" },
   indigo: { label: "Índigo",   dot: "#818CF8" },
@@ -29225,7 +29246,7 @@ const EventReminderBanner = ({ events }) => {
 /* Calendario mensual/semanal reutilizado por la Agenda del coach y del
    alumno — mismo look que un Google Calendar simplificado: navegación por
    mes o semana, celdas con puntitos de color por cada evento del día. */
-const CAL_COL = { ok: "#2E9E5B", parcial: "#FFC83D", falta: "#C4524A" };
+const CAL_COL = { ok: "#2E9E5B", parcial: "#FFE06B", falta: "#C4524A" };
 const CalendarGrid = ({ plan, cursor, setCursor, view, setView, selected, setSelected, dayFor, eventsFor, sessionsOnDate, bookingsFor, primera }) => {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   // Estado de entreno de un día: completo (todas las series), incompleto
@@ -36744,8 +36765,12 @@ const MiniSesion = ({ active, onOpen, onClose }) => {
 // Cada pestaña recuerda dónde quedó (como las apps de sistema); tocar la
 // pestaña activa sube suavemente al principio.
 const _tabScroll = {};
-const TabBar = ({ tabs, tab, setTab }) => {
+const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
   const n = tabs.length;
+  // La pestaña tocada se marca al instante; el contenido pesado entra como transición (la app no se queda pegada).
+  const [vis, setVis] = useState(tab);
+  useEffect(() => { setVis(tab); }, [tab]);
+  const setTab = (id) => { setVis(id); startTransition(() => setTabReal(id)); };
   const irPestana = (id) => {
     try {
       if (id === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -36760,7 +36785,7 @@ const TabBar = ({ tabs, tab, setTab }) => {
       background: P.bg, borderTop: `1px solid ${P.line}`, paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div data-fjkeep style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: "var(--fj-w)", padding: "6px 8px 4px" }}>
         {tabs.map(({ id, label, Icon }) => {
-          const on = tab === id;
+          const on = vis === id;
           return (
             <button key={id} onClick={() => irPestana(id)} aria-current={on ? "page" : undefined} aria-label={label} title={label}
               style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, padding: "6px 2px", minWidth: 0, minHeight: 54,
@@ -36916,13 +36941,13 @@ const LD_SLIDES = [
 const LD_MS = 5200;
 const LD_CSS = `
 .ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
-.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1E1E21 0%, #000000 52%, #000 100%); }
+.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #2A2A2F 0%, #000000 52%, #000 100%); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
 .ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
 .ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
-.ld-card { background: #1E1E21; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card { background: #2A2A2F; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -37256,7 +37281,7 @@ const ObCuerpo = ({ zona, vista, w = 70 }) => {
 const OB_CSS = `
 .ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000000; color: #fff; overflow: hidden; }
 .ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #1E1E21; color: #fff; border: 0; padding: 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #2A2A2F; color: #fff; border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
 .ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
@@ -37265,7 +37290,7 @@ const OB_CSS = `
 .ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
 .ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1E1E21; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #2A2A2F; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
 .ob-root .ob-op.sel { border-color: #fff; background: #242321; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
@@ -37277,28 +37302,28 @@ const OB_CSS = `
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1E1E21; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #2A2A2F; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
 .ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
 .ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
-.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #1E1E21; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #2A2A2F; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
 .ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
 .ob-root .ob-dia.hoy { border-color: #fff; }
 .ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
 .ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #1E1E21; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #2A2A2F; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
 .ob-root .ob-zona.sel { border-color: #fff; background: #242321; }
 .ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
 .ob-sx { display: flex; gap: 10px; }
-.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #1E1E21; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #2A2A2F; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
 .ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
-.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #111113; color: #fff; font-size: 20px; }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #18181B; color: #fff; font-size: 20px; }
 .ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
 .ob-caja input::placeholder { color: rgba(255,255,255,.4); }
 .ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ob-root .ob-un { height: 230px; border-radius: 34px; background: #1E1E21; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: #2A2A2F; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
 .ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
 .ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
 .ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
@@ -37308,13 +37333,13 @@ const OB_CSS = `
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
-.ob-day { height: 72px; border-radius: 28px; background: #1E1E21; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day { height: 72px; border-radius: 28px; background: #2A2A2F; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
 .ob-day.act { border-color: #fff; }
 .ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
 .ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
-.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #1E1E21; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #2A2A2F; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
 .ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
