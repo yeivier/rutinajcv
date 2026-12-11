@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v516";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v517";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -130,10 +130,10 @@ const LIGHT_THEME = {
 const DARK_THEME = {
   P: {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
-    // Tono de las fichas de la referencia (v506): fondo #1E1D1B · fichas #32302D ·
-    // pozos #2A2826 · hojas #2C2A28. Un negro cálido, no gris azulado.
-    bg: "#1E1D1B", s1: "#32302D", s2: "#32302D", s3: "#2A2826", s4: "#2C2A28",
-    line: "#4A4743", text: "#FFFFFF", dim: "#EDEDED", faint: "#E2E2E2", faint2: "#D0D0D0",
+    // Tono de las fichas de la referencia (v506): fondo #0F0F0F · fichas #1D1C1A ·
+    // pozos #161514 · hojas #181716. Un negro cálido, no gris azulado.
+    bg: "#0F0F0F", s1: "#1D1C1A", s2: "#1D1C1A", s3: "#161514", s4: "#181716",
+    line: "#2A2927", text: "#FFFFFF", dim: "#EDEDED", faint: "#E2E2E2", faint2: "#D0D0D0",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -143,11 +143,11 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#C9C9D2", red: "#FF8F86",
     prog: "#FFFFFF",
     accent2: "#7DB2FF",
-    frame: "#4A4743", bgGrad: "#1E1D1B",
+    frame: "#2A2927", bgGrad: "#0F0F0F",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#2A2826", separatorStrong: "#57534E",
-    textQuaternary: "#C0C0C0", chevron: "#B4B4B4", dotInactive: "#57534E",
+    fillTertiary: "#161514", separatorStrong: "#33312F",
+    textQuaternary: "#C0C0C0", chevron: "#B4B4B4", dotInactive: "#33312F",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
   // tinta blanca (la del tema oscuro) con texto negro encima.
@@ -209,7 +209,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#1E1D1B", card: "#32302D", campo: "#32302D", line: "#4A4743",
+  bg: "#0F0F0F", card: "#1D1C1A", campo: "#1D1C1A", line: "#2A2927",
   ink: "#FFFFFF", dim: "#E0E0E0", faint: "#D0D0D0",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -6552,7 +6552,7 @@ const RingProgress = ({ pct, size = 56, stroke = 5, color, children }) => {
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={P.s3} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color || "#FF7F50"} strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color || "#FF7040"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c - (clamped / 100) * c} style={{ transition: `stroke-dashoffset 700ms ${EASE_STD}` }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>
@@ -9127,8 +9127,8 @@ const PesoRepsChart = ({ series, mejorE1 }) => {
       <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill={P.faint}>repeticiones</text>
       {curva && <path d={curva} fill="none" stroke={P.faint} strokeWidth="1.5" strokeDasharray="4 4" />}
       {pts.filter((p) => p.si < ult - 1).map((p, i) => <circle key={`o${i}`} cx={X(p.r)} cy={Y(p.w)} r="3" fill={P.faint} opacity=".35" />)}
-      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke="#FF7F50" strokeWidth="1.8" />)}
-      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill="#FF7F50" />)}
+      {pts.filter((p) => p.si === ult - 1).map((p, i) => <circle key={`p${i}`} cx={X(p.r)} cy={Y(p.w)} r="5" fill="none" stroke="#FF7040" strokeWidth="1.8" />)}
+      {pts.filter((p) => p.si === ult).map((p, i) => <circle key={`u${i}`} cx={X(p.r)} cy={Y(p.w)} r="5.5" fill="#FF7040" />)}
     </svg>
   );
 };
@@ -9156,8 +9156,8 @@ const EvolucionChart = ({ data, unit }) => {
       {idxs.map((i) => (
         <text key={`x${i}`} x={X(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} fontSize="11" fill={P.faint}>{data[i].d}</text>
       ))}
-      <path d={path} fill="none" stroke="#FF7F50" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? "#FF7F50" : P.bg} stroke="#FF7F50" strokeWidth="1.8" />)}
+      <path d={path} fill="none" stroke="#FF7040" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map((d, i) => <circle key={i} cx={X(i)} cy={Y(d.v)} r={i === last ? 5 : 3} fill={i === last ? "#FF7040" : P.bg} stroke="#FF7040" strokeWidth="1.8" />)}
     </svg>
   );
 };
@@ -15407,7 +15407,7 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
   const paso = (d) => { setBuf(null); onPaso(d); };
   const base = { height: 58, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink };
   const dig = (d) => <button key={d} onClick={() => tecla(String(d))} aria-label={String(d)} className="num" style={{ ...base, background: SES.campo, fontSize: 40, fontWeight: 700 }}>{d}</button>;
-  const lat = { ...base, background: "#23211F", fontSize: 22, fontWeight: 600 };
+  const lat = { ...base, background: "#141312", fontSize: 22, fontWeight: 600 };
   const stp = decimal ? 5 : 1;
   return (
     <div data-dock className="ord-group" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center" }}>
@@ -15709,14 +15709,14 @@ const fmtDist = (km) => (km < 1 ? `${Math.round(km * 1000 / 10) * 10} m` : `${km
 // Código del tiempo (WMO) → texto, ícono y color.
 const climaDe = (code, dia) => {
   const c = +code;
-  if (c === 0) return { txt: dia ? "Despejado" : "Noche despejada", Icon: dia ? Sun : Moon, col: dia ? "#FFB224" : "#A27BFF" };
-  if (c === 1 || c === 2) return { txt: c === 1 ? "Casi despejado" : "Parcialmente nublado", Icon: dia ? CloudSun : CloudMoon, col: "#FFB224" };
+  if (c === 0) return { txt: dia ? "Despejado" : "Noche despejada", Icon: dia ? Sun : Moon, col: dia ? "#FFB000" : "#9B6BFF" };
+  if (c === 1 || c === 2) return { txt: c === 1 ? "Casi despejado" : "Parcialmente nublado", Icon: dia ? CloudSun : CloudMoon, col: "#FFB000" };
   if (c === 3) return { txt: "Nublado", Icon: Cloud, col: "#64748B" };
   if (c === 45 || c === 48) return { txt: "Niebla", Icon: CloudFog, col: "#64748B" };
-  if (c >= 51 && c <= 57) return { txt: "Llovizna", Icon: CloudDrizzle, col: "#5B9BFF" };
-  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { txt: c >= 80 ? "Chubascos" : "Lluvia", Icon: CloudRain, col: "#5B9BFF" };
-  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { txt: "Nieve", Icon: CloudSnow, col: "#22D3EE" };
-  if (c >= 95) return { txt: "Tormenta", Icon: CloudLightning, col: "#A27BFF" };
+  if (c >= 51 && c <= 57) return { txt: "Llovizna", Icon: CloudDrizzle, col: "#4C9AFF" };
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { txt: c >= 80 ? "Chubascos" : "Lluvia", Icon: CloudRain, col: "#4C9AFF" };
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { txt: "Nieve", Icon: CloudSnow, col: "#11D6F5" };
+  if (c >= 95) return { txt: "Tormenta", Icon: CloudLightning, col: "#9B6BFF" };
   return { txt: "—", Icon: Cloud, col: "#64748B" };
 };
 // Clima de un punto: se refresca solo cada 10 min y al volver a la app.
@@ -15804,7 +15804,7 @@ const ClimaPronostico = ({ d, vista }) => {
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: i ? `0.5px solid ${P.line}` : "none" }}>
               <div style={{ width: 54, fontSize: 15, fontWeight: 700, textTransform: "capitalize" }}>{i === 0 ? "hoy" : DIAS_C[fecha.getDay()] + " " + fecha.getDate()}</div>
               <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
-              <div className="num" style={{ width: 44, fontSize: 13, color: "#5B9BFF", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
+              <div className="num" style={{ width: 44, fontSize: 13, color: "#4C9AFF", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
               <span style={{ flex: 1 }} />
               <div className="num" style={{ fontSize: 15, color: P.faint, fontWeight: 600 }}>{Math.round(dd.temperature_2m_min[i])}°</div>
               <div className="num" style={{ width: 38, textAlign: "right", fontSize: 15, fontWeight: 800 }}>{Math.round(dd.temperature_2m_max[i])}°</div>
@@ -15831,7 +15831,7 @@ const ClimaPronostico = ({ d, vista }) => {
             <div className="num" style={{ fontSize: 12.5, color: P.faint, fontWeight: 600 }}>{vista === "hoy" && k === 0 ? "ahora" : String(hora).padStart(2, "0")}</div>
             <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
             <div className="num" style={{ fontSize: 15, fontWeight: 800 }}>{Math.round(h.temperature_2m[i])}°</div>
-            <div className="num" style={{ fontSize: 11.5, color: "#5B9BFF", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
+            <div className="num" style={{ fontSize: 11.5, color: "#4C9AFF", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
           </div>
         );
       })}
@@ -15972,18 +15972,18 @@ const MapaGimnasios = ({ centro, yo, gyms, selId, onSel, oscuro, radioKm = 5, al
   useEffect(() => {
     if (!listo || !mapa.current) return;
     const lf = L.current; anillo.current.clearLayers();
-    const c = lf.circle([centro.lat, centro.lon], { radius: radioKm * 1000, color: "#FF7F50", weight: 1.5, opacity: .7, fillColor: "#FF7F50", fillOpacity: .06, interactive: false }).addTo(anillo.current);
+    const c = lf.circle([centro.lat, centro.lon], { radius: radioKm * 1000, color: "#FF7040", weight: 1.5, opacity: .7, fillColor: "#FF7040", fillOpacity: .06, interactive: false }).addTo(anillo.current);
     mapa.current.invalidateSize();
     mapa.current.fitBounds(c.getBounds(), { padding: [16, 16], animate: false });
   }, [listo, centro.lat, centro.lon, radioKm, full]);
   useEffect(() => {
     if (!listo || !capa.current) return;
     const lf = L.current; capa.current.clearLayers();
-    if (yo) lf.marker([yo.lat, yo.lon], { icon: lf.divIcon({ className: "", iconSize: [18, 18], html: '<div class="fj-pin" style="width:18px;height:18px;background:#5B9BFF"></div>' }) }).addTo(capa.current);
+    if (yo) lf.marker([yo.lat, yo.lon], { icon: lf.divIcon({ className: "", iconSize: [18, 18], html: '<div class="fj-pin" style="width:18px;height:18px;background:#4C9AFF"></div>' }) }).addTo(capa.current);
     gyms.forEach((g) => {
       const sel = g.id === selId;
       const m = lf.marker([g.lat, g.lon], { icon: lf.divIcon({ className: "", iconSize: [sel ? 30 : 24, sel ? 30 : 24], iconAnchor: [sel ? 15 : 12, sel ? 15 : 12],
-        html: `<div class="fj-pin" style="width:${sel ? 30 : 24}px;height:${sel ? 30 : 24}px;background:#FF7F50;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${sel ? 13 : 11}px sans-serif">${sel ? "●" : ""}</div>` }) });
+        html: `<div class="fj-pin" style="width:${sel ? 30 : 24}px;height:${sel ? 30 : 24}px;background:#FF7040;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${sel ? 13 : 11}px sans-serif">${sel ? "●" : ""}</div>` }) });
       m.on("click", () => onSel(g.id)); m.addTo(capa.current);
     });
   }, [listo, gyms, selId, yo]);
@@ -16050,7 +16050,7 @@ const GimnasiosCerca = () => {
     return (
       <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
         <Card style={{ padding: 20, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <MapPin size={34} color="#FF7F50" />
+          <MapPin size={34} color="#FF7040" />
           <div style={{ fontSize: 17, fontWeight: 800 }}>Gimnasios cerca y clima</div>
           <div style={{ fontSize: 14, color: P.dim, lineHeight: 1.5 }}>{msg || "Activa tu ubicación para ver el mapa de gimnasios cercanos y el clima en tiempo real. Se guarda solo en tu teléfono."}</div>
           <button onClick={activar} disabled={cargando} style={{ height: 46, padding: "0 22px", borderRadius: 23, background: PLATE_GRAD, color: PLATE_FG, fontSize: 15, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -16104,7 +16104,7 @@ const GimnasiosCerca = () => {
           <Maximize2 size={18} />
         </button>
         <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
-          style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#5B9BFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
+          style={{ position: "absolute", top: 10, right: 10, zIndex: 500, width: 42, height: 42, borderRadius: 21, background: P.s1, color: "#4C9AFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 6px rgba(0,0,0,.3)" }}>
           {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={19} />}
         </button>
       </div>
@@ -16137,7 +16137,7 @@ const GimnasiosCerca = () => {
               </button>
             </div>
             <button onClick={irAMiUbicacion} aria-label="Ir a mi ubicación"
-              style={{ position: "absolute", top: "calc(70px + env(safe-area-inset-top))", right: 12, zIndex: 1000, width: 44, height: 44, borderRadius: 22, background: P.s1, color: "#5B9BFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
+              style={{ position: "absolute", top: "calc(70px + env(safe-area-inset-top))", right: 12, zIndex: 1000, width: 44, height: 44, borderRadius: 22, background: P.s1, color: "#4C9AFF", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 8px rgba(0,0,0,.3)" }}>
               {cargando ? <Loader2 size={18} className="fj-spin" /> : <Crosshair size={20} />}
             </button>
             <div style={{ position: "absolute", left: 12, right: 64, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
@@ -16166,10 +16166,10 @@ const GimnasiosCerca = () => {
           const sel = g.id === selId;
           return (
             <Card key={g.id} onClick={() => setSelId(sel ? null : g.id)} role="button" aria-pressed={sel}
-              style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #FF7F50` : "none", cursor: "pointer" }}>
+              style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #FF7040` : "none", cursor: "pointer" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{g.nombre}</span>
-                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#FF7F50", flexShrink: 0 }}>{fmtDist(g.km)}</span>
+                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#FF7040", flexShrink: 0 }}>{fmtDist(g.km)}</span>
               </div>
               {g.dir && <div style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>{g.dir}</div>}
               {sel && (
@@ -17447,8 +17447,8 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
 };
 // Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
 // ficha, su gráfico y su detalle, para reconocerla de un vistazo.
-const COL_M = { peso: "#5B9BFF", sueno: "#A27BFF", pasos: "#2FD08A", recup: "#2DD4BF", volumen: "#FFB224", racha: "#FF7F50",
-  comidas: "#2FD08A", fuerza: "#FF7F50", rhr: "#FF5C5C", hrv: "#22D3EE", strain: "#FFB224", series: "#A27BFF", sesiones: "#5B9BFF" };
+const COL_M = { peso: "#4C9AFF", sueno: "#9B6BFF", pasos: "#1FE08A", recup: "#19E0C8", volumen: "#FFB000", racha: "#FF7040",
+  comidas: "#1FE08A", fuerza: "#FF7040", rhr: "#FF4D4D", hrv: "#11D6F5", strain: "#FFB000", series: "#9B6BFF", sesiones: "#4C9AFF" };
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={accent} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={color || P.text} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -18653,7 +18653,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
       <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
-  const tarjeta = { background: "#32302D", border: "1px solid #4A4743", borderRadius: 28 };
+  const tarjeta = { background: "#1D1C1A", border: "1px solid #2A2927", borderRadius: 28 };
   const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
 
   let cuerpo;
@@ -18713,7 +18713,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
               </div>
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#2A2826", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#161514", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
             <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#F5A24A", fontSize: 11, marginLeft: -6 }}>▼</span>
             <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
@@ -18785,7 +18785,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
             <div className="num" style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>{recNum(prom, cfg.dec)}<span style={{ fontSize: 26, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
-          <div role="tablist" style={{ display: "flex", background: "#2A2826", borderRadius: 18, padding: 5, border: "1px solid #4A4743", marginTop: 4 }}>
+          <div role="tablist" style={{ display: "flex", background: "#161514", borderRadius: 18, padding: 5, border: "1px solid #2A2927", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
               <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
             ))}
@@ -18822,7 +18822,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
             ))}
           </div>
         )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#2C2A28" }}>
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#181716" }}>
           <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {met === "rec" ? "la Recuperación" : met === "sueno" ? "la Calificación del sueño" : met === "rhr" ? "la Frecuencia cardíaca en reposo" : met === "resp" ? "la Frecuencia respiratoria" : "la Variabilidad de la frecuencia cardíaca"}?</div>
           {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
         </div>
@@ -18990,7 +18990,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
             {detalle && detalle.fases && (
               <Card style={{ padding: "15px 15px 6px" }}>
                 <div style={{ fontSize: 13, color: P.faint2, marginBottom: 2 }}>Composición del sueño (promedio, min)</div>
-                <PieChartBox data={detalle.fases} unit="min" colors={["#A27BFF", "#5B9BFF", "#2DD4BF"]} />
+                <PieChartBox data={detalle.fases} unit="min" colors={["#9B6BFF", "#4C9AFF", "#19E0C8"]} />
               </Card>
             )}
             {detalle && (
@@ -20470,9 +20470,9 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   const [detalle, setDetalle] = useState(null);   // { t: "dia" | "semana" | "comida", id }
   const [modoOrden, setModoOrden] = useState(null);
   useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
-  const COL_COMIDAS = ["#5B9BFF", "#2FD08A", "#FFB224", "#A27BFF", "#FF7F50", "#2DD4BF", "#EC4899", "#22D3EE"];
+  const COL_COMIDAS = ["#4C9AFF", "#1FE08A", "#FFB000", "#9B6BFF", "#FF7040", "#19E0C8", "#EC4899", "#11D6F5"];
   const macrosHoy = n.meals.reduce((a, m) => { if (!mealChecks[m.id]) return a; const r = kcalComida(m); return { p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { p: 0, c: 0, f: 0 });
-  const colPct = (p) => (p >= 80 ? "#2FD08A" : p >= 50 ? "#FFB224" : p > 0 ? "#FF7F50" : P.s4);
+  const colPct = (p) => (p >= 80 ? "#1FE08A" : p >= 50 ? "#FFB000" : p > 0 ? "#FF7040" : P.s4);
   const kcalPlanned = n.meals.reduce((a, m) => a + mealKcal(m), 0);
   const kcalEaten = n.meals.reduce((a, m) => a + (mealChecks[m.id] ? mealKcal(m) : 0), 0);
   const hasMealKcal = kcalPlanned > 0;
@@ -20602,10 +20602,10 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           return (
             <div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Proporción de macronutrientes">
-                {[[kP, "#5B9BFF"], [kC, "#FFB224"], [kF, "#FF5C5C"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
+                {[[kP, "#4C9AFF"], [kC, "#FFB000"], [kF, "#FF4D4D"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
-                {[["Proteína", v.p, kP, "#5B9BFF", macrosHoy.p], ["Carbos", v.c, kC, "#FFB224", macrosHoy.c], ["Grasas", v.f, kF, "#FF5C5C", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
+                {[["Proteína", v.p, kP, "#4C9AFF", macrosHoy.p], ["Carbos", v.c, kC, "#FFB000", macrosHoy.c], ["Grasas", v.f, kF, "#FF4D4D", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
                   <div key={l} aria-label={`${l}: ${val ? val + " gramos" : "sin dato"}`}>
                     <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.05, color: val ? P.text : P.textQuaternary }}>
                       {val || "—"}{val ? <span style={{ fontSize: 13, fontWeight: 500, color: P.faint, marginLeft: 2 }}>g</span> : null}
@@ -20792,7 +20792,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
         const fmt = (x) => Math.round(x).toLocaleString("es-CL");
         const macroRow = (r, big) => (
           <div style={{ display: "flex", gap: 10, fontSize: big ? 14 : 11.5, color: P.faint, flexWrap: "wrap" }}>
-            {[["P", r.p, "#5B9BFF"], ["C", r.c, "#FFB224"], ["G", r.f, "#FF5C5C"]].map(([l, x, col]) => (
+            {[["P", r.p, "#4C9AFF"], ["C", r.c, "#FFB000"], ["G", r.f, "#FF4D4D"]].map(([l, x, col]) => (
               <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}><i style={{ width: 7, height: 7, borderRadius: 4, background: col, display: "inline-block" }} /><span className="num" style={{ color: P.dim, fontWeight: 700 }}>{Math.round(x * 10) / 10} g</span> {l}</span>
             ))}
           </div>
@@ -20808,7 +20808,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                   <span className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.04em" }}>{fmt(kcalEaten)}</span>
                   <span style={{ fontSize: 15, color: P.faint }}>/ {kcalGoal ? fmt(kcalGoal) : fmt(kcalPlanned)} kcal</span>
                 </div>
-                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#5B9BFF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FFB224"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF5C5C"]].map(([l, eaten, plan_, meta, col]) => {
+                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#4C9AFF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FFB000"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF4D4D"]].map(([l, eaten, plan_, meta, col]) => {
                   const tope = +meta || plan_ || 1;
                   return (
                     <div key={l}>
@@ -23671,9 +23671,9 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
         </div>
         <div>
           <div style={{ display: "flex", height: 10, gap: 3 }} role="img" aria-label="Proporción de macronutrientes">
-            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#5B9BFF" }} />
-            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#FFB224" }} />
-            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#FF5C5C" }} />
+            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#4C9AFF" }} />
+            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#FFB000" }} />
+            <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#FF4D4D" }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
             <span>Proteína {v.pctP} %</span><span>Carbos {v.pctC} %</span><span>Grasas {v.pctF} %</span>
@@ -23691,7 +23691,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
               </div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
-                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#5B9BFF", "#2FD08A", "#FFB224", "#A27BFF", "#FF7F50", "#2DD4BF", "#EC4899", "#22D3EE"][n.meals.indexOf(m) % 8] }} />)}
+                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#4C9AFF", "#1FE08A", "#FFB000", "#9B6BFF", "#FF7040", "#19E0C8", "#EC4899", "#11D6F5"][n.meals.indexOf(m) % 8] }} />)}
               </div>
             </div>
           );
@@ -28996,7 +28996,7 @@ const EVENT_COLORS = {
   yellow: { label: "Amarillo", dot: "#FACC15" },
   lime:   { label: "Lima",     dot: "#A3E635" },
   green:  { label: "Verde",    dot: "#34D399" },
-  teal:   { label: "Verde azulado", dot: "#2DD4BF" },
+  teal:   { label: "Verde azulado", dot: "#19E0C8" },
   cyan:   { label: "Cian",     dot: "#38D9E8" },
   blue:   { label: "Celeste",  dot: "#7DA6C7" },
   indigo: { label: "Índigo",   dot: "#818CF8" },
@@ -36777,13 +36777,13 @@ const LD_SLIDES = [
 const LD_MS = 5200;
 const LD_CSS = `
 .ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
-.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #32302D 0%, #1E1D1B 52%, #000 100%); }
+.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1D1C1A 0%, #0F0F0F 52%, #000 100%); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
 .ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
 .ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
-.ld-card { background: #32302D; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card { background: #1D1C1A; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -37115,9 +37115,9 @@ const ObCuerpo = ({ zona, vista, w = 70 }) => {
   );
 };
 const OB_CSS = `
-.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #1E1D1B; color: #fff; overflow: hidden; }
+.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #0F0F0F; color: #fff; overflow: hidden; }
 .ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #32302D; color: #fff; border: 0; padding: 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #1D1C1A; color: #fff; border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
 .ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
@@ -37126,7 +37126,7 @@ const OB_CSS = `
 .ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
 .ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #32302D; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1D1C1A; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
 .ob-root .ob-op.sel { border-color: #fff; background: #242321; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
@@ -37138,28 +37138,28 @@ const OB_CSS = `
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #32302D; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1D1C1A; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
 .ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
 .ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
-.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #32302D; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #1D1C1A; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
 .ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
 .ob-root .ob-dia.hoy { border-color: #fff; }
 .ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
 .ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #32302D; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #1D1C1A; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
 .ob-root .ob-zona.sel { border-color: #fff; background: #242321; }
 .ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
 .ob-sx { display: flex; gap: 10px; }
-.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #32302D; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #1D1C1A; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
 .ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
-.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #2C2A28; color: #fff; font-size: 20px; }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #181716; color: #fff; font-size: 20px; }
 .ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
 .ob-caja input::placeholder { color: rgba(255,255,255,.4); }
 .ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ob-root .ob-un { height: 230px; border-radius: 34px; background: #32302D; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: #1D1C1A; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
 .ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
 .ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
 .ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
@@ -37169,13 +37169,13 @@ const OB_CSS = `
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
-.ob-day { height: 72px; border-radius: 28px; background: #32302D; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day { height: 72px; border-radius: 28px; background: #1D1C1A; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
 .ob-day.act { border-color: #fff; }
 .ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
 .ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
-.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #32302D; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #1D1C1A; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
 .ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -37230,7 +37230,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const listoYa = fase === "listo";
     const chips = [r.objetivo, r.nivel, nDias ? `${nDias} días/semana` : null, r.lugar, r.foco && r.foco !== "Programa equilibrado" ? r.foco : null].filter(Boolean);
     return (
-      <div className="fj ob-root ob-load" style={{ background: "#1E1D1B" }}>
+      <div className="fj ob-root ob-load" style={{ background: "#0F0F0F" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-lbrand">{BRAND.name}</div>
         <h1 className="ob-lh">Tu programa está tomando forma</h1>
@@ -37254,7 +37254,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const hoyI = (new Date().getDay() + 6) % 7;
     const d0 = { ...r, at: Date.now() };
     return (
-      <div className="fj ob-root" style={{ background: "#1E1D1B" }}>
+      <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={() => setFase(null)}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
         <div className="ob-head"><h1 className="ob-h">Tu programa sugerido</h1><p className="ob-d">Con lo que nos contaste, este es para ti. Lo cambias cuando quieras.</p></div>
@@ -37346,7 +37346,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     </div>
   );
   return (
-    <div className="fj ob-root" style={{ background: "#1E1D1B" }}>
+    <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top">
         {(paso > 0 || onBack) && <button className="ob-back" aria-label="Paso anterior" onClick={() => (paso ? setPaso(paso - 1) : onBack())}><ChevronLeft size={22} strokeWidth={2.4} /></button>}
@@ -37380,7 +37380,7 @@ const RegistroPantalla = ({ onBack, onRegister }) => {
     if (e) setErr(e);
   };
   return (
-    <div className="fj ob-root" style={{ background: "#1E1D1B" }}>
+    <div className="fj ob-root" style={{ background: "#0F0F0F" }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={onBack}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
       <div className="ob-head"><h1 className="ob-h">Crea tu cuenta</h1><p className="ob-d">Solo tres datos. Después armamos tu programa.</p></div>
@@ -40100,7 +40100,7 @@ const App = () => {
   const enSesion = tab === "entrenar" && (!sub || sub === "sesion") && !!active;
 
   // Sin pantalla de carga: mientras se verifica la sesión solo hay fondo negro (sin destello de la landing).
-  if (loading) return <div style={{ minHeight: "100dvh", background: "#1E1D1B" }} />;
+  if (loading) return <div style={{ minHeight: "100dvh", background: "#0F0F0F" }} />;
 
   if (faceLock) {
     return <FaceIdLock label={faceLock.label} verify={() => faceIdVerify(faceLock.who)}
