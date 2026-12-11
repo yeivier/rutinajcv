@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v514";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v515";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -7057,18 +7057,19 @@ function arrastrable(clave, ids, i, alSoltar, opts) {
 // con lo guardado. Solo la grilla cuya `clave === modoOrden` está en
 // edición (tiembla); la pestaña controla `modoOrden`/`setModoOrden` y
 // comparte un único botón "Listo".
-const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modoOrden, setModoOrden, render }) => {
+const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modoOrden, setModoOrden, render, orden: ordenProp, onOrden }) => {
   const keys = items.map((i) => i.key);
-  const [order, setOrder] = useState(() => loadOrdIds(clave, keys));
+  const ctrl = Array.isArray(ordenProp);
+  const [order, setOrder] = useState(() => (ctrl ? reconcileOrd(ordenProp, keys) : loadOrdIds(clave, keys)));
   const keysSig = keys.join("|");
-  useEffect(() => { setOrder((prev) => reconcileOrd(prev, keys)); }, [keysSig]);
+  useEffect(() => { setOrder((prev) => reconcileOrd(ctrl ? ordenProp : prev, keys)); }, [keysSig, ctrl ? ordenProp.join("|") : ""]);
 
   const byKey = new Map(items.map((i) => [i.key, i]));
   const idsPresentes = order.filter((k) => byKey.has(k));
   const ordered = idsPresentes.map((k) => byKey.get(k));
   const editando = orderable && modoOrden === clave;
 
-  const guardarNuevoOrden = (nuevo) => { setOrder(nuevo); saveOrdIds(clave, nuevo); };
+  const guardarNuevoOrden = (nuevo) => { setOrder(nuevo); if (ctrl) { if (onOrden) onOrden(nuevo); } else saveOrdIds(clave, nuevo); };
 
   return (
     <div className={"ord-grilla" + (editando ? " editando" : "")}
@@ -7078,7 +7079,7 @@ const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modo
           style={it.span === "full" ? { gridColumn: "1 / -1" } : it.span ? { gridColumn: `span ${it.span}` } : undefined}
           {...(orderable ? arrastrable(clave, idsPresentes, i, guardarNuevoOrden,
             { delay: editando ? 130 : 430, editando, onActivar: () => setModoOrden(clave) }) : {})}>
-          {render(it, editando, i, ordered.length)}
+          {render(it, editando, i, ordered.length, ordered)}
         </div>
       ))}
     </div>
@@ -7096,6 +7097,16 @@ const OrderDoneBar = ({ show, onDone }) => show ? (
     </button>
   </div>
 ) : null;
+// Columna de tarjetas reordenables (mantener pulsado y arrastrar): `items` = [{ key, node }]; lo falso se omite.
+const OrdenCol = ({ clave, items, gap = 16, modoOrden, setModoOrden }) => (
+  <>
+    <div className="ord-group">
+      <OrderableGrid clave={clave} cols={1} gap={gap} modoOrden={modoOrden} setModoOrden={setModoOrden} render={(it) => it.node}
+        items={items.filter((x) => x && x.node)} />
+    </div>
+    <OrderDoneBar show={modoOrden === clave} onDone={() => setModoOrden(null)} />
+  </>
+);
 function useExitEditOnOutside(active, onExit) {
   useEffect(() => {
     if (!active) return;
@@ -16824,15 +16835,20 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const agregar = (k) => { if (esOpc(k)) setW([...idsOrden, k], wCfg.ocultos, [...wCfg.extra.filter((x) => x !== k), k]); else setW(idsOrden, wCfg.ocultos.filter((x) => x !== k)); };
   const disponibles = idsTodos.filter((k) => (esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k)));
   const widgetsNodo = (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-      {idsVisibles.map((k, i) => {
-        const w = WID[k];
-        if (w.full) return <div key={k} style={{ gridColumn: "1 / -1", minWidth: 0 }}>{w.nodo}</div>;
-        let ini = i; while (ini > 0 && WID[idsVisibles[ini - 1]].tile) ini--;
-        let fin = i; while (fin < idsVisibles.length - 1 && WID[idsVisibles[fin + 1]].tile) fin++;
-        const solo = (fin - ini + 1) % 2 === 1 && i === fin;
-        return <MetricCard key={k} {...w.tile} onClick={w.tile.on} wide={solo} />;
-      })}
+    <div className="ord-group">
+      <OrderableGrid clave={claveHome + "-w"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
+        orden={idsVisibles} onOrden={(nuevo) => setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos)}
+        items={idsVisibles.map((k, i) => {
+          if (WID[k].full) return { key: k, span: "full" };
+          let ini = i; while (ini > 0 && WID[idsVisibles[ini - 1]].tile) ini--;
+          let fin = i; while (fin < idsVisibles.length - 1 && WID[idsVisibles[fin + 1]].tile) fin++;
+          return { key: k, span: (fin - ini + 1) % 2 === 1 && i === fin ? "full" : undefined };
+        })}
+        render={(it) => {
+          const w = WID[it.key];
+          if (w.full) return <div style={{ minWidth: 0 }}>{w.nodo}</div>;
+          return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
+        }} />
     </div>
   );
   const widgetsSheet = (
@@ -16994,7 +17010,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <TodayRow Icon={MessageSquare} title="Nota del coach"
           detail={plan.instructions[0].title || `${instrCount} indicaciones`} dot onClick={() => setShowInstr(true)} />
       )}
-      <OrderDoneBar show={modoOrden === claveHome} onDone={() => setModoOrden(null)} />
+      <OrderDoneBar show={modoOrden === claveHome + "-w"} onDone={() => setModoOrden(null)} />
       {instrSheet}
       {widgetsSheet}
 
@@ -19413,6 +19429,8 @@ const RegistrosSheet = ({ open, onClose, history, saveHistory, toast }) => {
 };
 
 const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, onOpenCheckin, toast, sinFotos }) => {
+  const [modoOrden, setModoOrden] = useState(null);
+  useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
   const [sub, setSub] = useState("fuerza");
   const [exId, setExId] = useState("");
   const [measureOpen, setMeasureOpen] = useState(false);
@@ -19510,21 +19528,19 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
               Acá se MUESTRA lo registrado y se enlaza allá: antes esta
               pantalla repetía los cuatro formularios enteros, así que el
               mismo dato se podía cargar en dos sitios distintos. */}
-          <TrendCard label="Peso corporal" value={bwEntries.length ? kg(bwEntries[bwEntries.length - 1].kg) : "—"}
-            unit="kg" delta={bwDelta} deltaUnit=" kg" points={bwPoints} />
-
-          <RowGroup label="Hoy" rows={[
+          <OrdenCol clave="progreso-cuerpo" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
+            { key: "peso", node: <TrendCard label="Peso corporal" value={bwEntries.length ? kg(bwEntries[bwEntries.length - 1].kg) : "—"}
+            unit="kg" delta={bwDelta} deltaUnit=" kg" points={bwPoints} /> },
+            { key: "hoy", node: <RowGroup label="Hoy" rows={[
             { label: "Peso", value: bwEntries.length ? `${kg(bwEntries[bwEntries.length - 1].kg)} kg` : "Sin registrar", onClick: onOpenCheckin },
             { label: "Pasos", value: stepsEntries.length ? Math.round(stepsEntries[stepsEntries.length - 1].count).toLocaleString("es-CL") : "Sin registrar", onClick: onOpenCheckin },
             { label: "Sueño", value: sleepEntries.length ? `${kg(sleepEntries[sleepEntries.length - 1].hours)} h` : "Sin registrar", onClick: onOpenCheckin },
-          ]} />
-
-          <RowGroup rows={[
+          ]} /> },
+            { key: "recup", node: <RowGroup rows={[
             { label: "Recuperación", value: "Anillo, métricas y tendencias", onClick: () => setRecupOpen(true) },
             { label: "Dashboard de salud", value: "Sueño, recuperación y más", onClick: () => setDashboardOpen(true) },
-          ]} />
-
-          <RowGroup label="Cuerpo" rows={[
+          ]} /> },
+            { key: "cuerpo", node: <RowGroup label="Cuerpo" rows={[
             { label: "Medidas", value: lastMeasure ? daysAgoLabel(lastMeasure.date) : "—", onClick: () => setMeasureOpen(true) },
             !sinFotos && { label: "Fotos", value: photos.length ? String(photos.length) : "—", onClick: () => setCompareOpen(true) },
             { label: "Análisis de físico", value: (() => { const u = (history?.physiqueScans || []).slice(-1)[0]; return u && u.general != null ? `${u.general}/10` : "IA 1–10"; })(), onClick: () => setFisicoOpen(true) },
@@ -19533,6 +19549,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
             // verde solo cuando es buena (≥70%), gris el resto — nunca en
             // rojo de alarma. El mismo dato se lee igual en los dos lados.
             { label: "Adherencia", value: adherence == null ? "—" : `${Math.round(adherence)}%`, tone: adherence != null && adherence >= 70 ? SES.acc : undefined },
+          ]} /> },
           ]} />
         </>
       )}
@@ -19541,20 +19558,22 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
         <>
           {/* Primero la película (cómo viene cada músculo semana a semana),
               después la foto (cómo va esta semana contra MEV/MAV/MRV). */}
-          <MuscleEvolution plan={plan} history={history} />
-          <MuscleAgeCard plan={plan} history={history} />
-          <AthleteVolumePanel plan={plan} history={history} />
+          <OrdenCol clave="progreso-volumen" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
+            { key: "evol", node: <MuscleEvolution plan={plan} history={history} /> },
+            { key: "edad", node: <MuscleAgeCard plan={plan} history={history} /> },
+            { key: "vol", node: <AthleteVolumePanel plan={plan} history={history} /> },
+          ]} />
         </>
       )}
 
       {sub === "logros" && (
         <>
-          <LevelCard history={history} />
-          <div style={{ fontSize: 13.5, color: P.faint, fontStyle: "italic", lineHeight: 1.5, padding: "0 2px" }}>
-            "{fraseDelDia()}"
-          </div>
-          <WeeklyChallengesCard history={history} />
-          <AchievementGrid history={history} />
+          <OrdenCol clave="progreso-logros" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
+            { key: "nivel", node: <LevelCard history={history} /> },
+            { key: "frase", node: <div style={{ fontSize: 13.5, color: P.faint, fontStyle: "italic", lineHeight: 1.5, padding: "0 2px" }}>"{fraseDelDia()}"</div> },
+            { key: "retos", node: <WeeklyChallengesCard history={history} /> },
+            { key: "logros", node: <AchievementGrid history={history} /> },
+          ]} />
         </>
       )}
 
@@ -20438,6 +20457,11 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   // 2.600" permanente sería peor que no decir nada.
   const mealKcal = (m) => kcalComida(m).kcal;
   const [detalle, setDetalle] = useState(null);   // { t: "dia" | "semana" | "comida", id }
+  const [modoOrden, setModoOrden] = useState(null);
+  useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
+  const COL_COMIDAS = ["#3B82F6", "#22A06B", "#F59E0B", "#8B5CF6", "#EF6A3C", "#14B8A6", "#EC4899", "#06B6D4"];
+  const macrosHoy = n.meals.reduce((a, m) => { if (!mealChecks[m.id]) return a; const r = kcalComida(m); return { p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { p: 0, c: 0, f: 0 });
+  const colPct = (p) => (p >= 80 ? "#22A06B" : p >= 50 ? "#F59E0B" : p > 0 ? "#EF6A3C" : P.s4);
   const kcalPlanned = n.meals.reduce((a, m) => a + mealKcal(m), 0);
   const kcalEaten = n.meals.reduce((a, m) => a + (mealChecks[m.id] ? mealKcal(m) : 0), 0);
   const hasMealKcal = kcalPlanned > 0;
@@ -20524,7 +20548,9 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
 
       {/* Resumen del día (v463): anillo de kcal, reparto por comida y, si el
           plan trae macros, su proporción. Todo en tarjetas modulares. */}
-      <Card style={{ padding: 20, display: "flex", flexDirection: "column", gap: 18, cursor: "pointer" }} onClick={(e) => { if (!e.target.closest("button")) setDetalle({ t: "dia" }); }}>
+      <div className="ord-group"><OrderableGrid clave="nutricion" cols={1} gap={14} modoOrden={modoOrden} setModoOrden={setModoOrden} render={(it) => it.node} items={[
+        { key: "resumen", node: (
+<Card style={{ padding: 20, display: "flex", flexDirection: "column", gap: 18, cursor: "pointer" }} onClick={(e) => { if (!e.target.closest("button")) setDetalle({ t: "dia" }); }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <Anillo pct={pctKcal} size={116} stroke={11} color={COL_M.comidas}>
             <span style={{ textAlign: "center", lineHeight: 1.05 }}>
@@ -20551,7 +20577,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
               {n.meals.filter((m) => mealKcal(m) > 0).map((m) => (
                 <button key={m.id} onClick={() => { const el = document.querySelector(`[data-meal="${m.id}"]`); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); }}
                   aria-label={`${m.name}: ${mealKcal(m)} kcal`}
-                  style={{ flex: mealKcal(m), minWidth: 6, borderRadius: 5, background: mealChecks[m.id] ? COL_M.comidas : P.s4, transition: `background ${DUR_ROW}ms ${EASE_STD}` }} />
+                  style={{ flex: mealKcal(m), minWidth: 6, borderRadius: 5, background: COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length], opacity: mealChecks[m.id] ? 1 : .32, transition: `background ${DUR_ROW}ms ${EASE_STD}` }} />
               ))}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
@@ -20568,12 +20594,18 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                 {[[kP, "#3B82F6"], [kC, "#F59E0B"], [kF, "#EF4444"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
-                {[["Proteína", v.p, kP], ["Carbos", v.c, kC], ["Grasas", v.f, kF]].map(([l, val, kk]) => (
+                {[["Proteína", v.p, kP, "#3B82F6", macrosHoy.p], ["Carbos", v.c, kC, "#F59E0B", macrosHoy.c], ["Grasas", v.f, kF, "#EF4444", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
                   <div key={l} aria-label={`${l}: ${val ? val + " gramos" : "sin dato"}`}>
                     <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.05, color: val ? P.text : P.textQuaternary }}>
                       {val || "—"}{val ? <span style={{ fontSize: 13, fontWeight: 500, color: P.faint, marginLeft: 2 }}>g</span> : null}
                     </div>
                     <div style={{ fontSize: 12, color: P.faint, fontWeight: 500, marginTop: 3 }}>{l}{val ? ` · ${Math.round((kk / tot) * 100)} %` : ""}</div>
+                    {val ? (
+                      <>
+                        <div style={{ height: 6, borderRadius: 3, background: `${col}26`, overflow: "hidden", marginTop: 7 }}><i style={{ display: "block", height: "100%", width: `${Math.min(100, (comido / val) * 100)}%`, background: col, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} /></div>
+                        <div className="num" style={{ fontSize: 11, color: P.faint, marginTop: 3 }}>{Math.round(comido)} / {Math.round(val)} g</div>
+                      </>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -20581,28 +20613,26 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
           );
         })()}
       </Card>
-
-      {/* Atajos con número: suplementos, compras y adherencia de la semana. */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        <button onClick={onOpenSupplements} disabled={!onOpenSupplements} aria-label={`Suplementos: ${supplements.length ? `${suppDone} de ${supplements.length}` : "sin cargar"}`}
-          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><Pill size={15} /> Suplementos</span>
-          <span className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{supplements.length ? suppDone : "—"}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}>{supplements.length ? ` / ${supplements.length}` : ""}</span></span>
-          <span style={{ display: "block", height: 5, borderRadius: 3, background: P.s4, overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: `${supplements.length ? (suppDone / supplements.length) * 100 : 0}%`, background: P.prog, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
-          </span>
+        ) },
+        { key: "atajos", node: (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <button onClick={() => setFoodOpen(true)} aria-label="Buscar alimento o escanear código de barras"
+          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: `linear-gradient(150deg, ${COL_M.peso}33, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><ScanLine size={15} /> Alimentos</span>
+          <span style={{ width: 46, height: 46, borderRadius: 14, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center" }}><ScanLine size={26} /></span>
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: P.dim }}>Escanear o buscar</span>
         </button>
         <button onClick={() => setShopOpen(true)} aria-label={`Lista de compras: ${shopping.length ? `${shopPending} pendientes` : "vacía"}`}
           style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
           <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><ShoppingCart size={15} /> Compras</span>
           <span className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{shopping.length ? shopPending : "—"}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}>{shopping.length ? " por comprar" : ""}</span></span>
           <span style={{ display: "block", height: 5, borderRadius: 3, background: P.s4, overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: `${shopping.length ? ((shopping.length - shopPending) / shopping.length) * 100 : 0}%`, background: P.prog, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
+            <i style={{ display: "block", height: "100%", width: `${shopping.length ? ((shopping.length - shopPending) / shopping.length) * 100 : 0}%`, background: COL_M.volumen, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
           </span>
         </button>
       </div>
-
-      {n.meals.length > 0 && (
+        ) },
+        { key: "semana", node: n.meals.length > 0 && (
         <Card style={{ padding: "16px 18px 14px", cursor: "pointer" }} onClick={() => setDetalle({ t: "semana" })} role="button" aria-label="Ver el detalle de los últimos 7 días">
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 }}>
             <span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}>Cumplimiento · 7 días</span>
@@ -20612,15 +20642,15 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
             {semana.map((d, i) => (
               <div key={d.key} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}
                 aria-label={`${d.dia}: ${Math.round(d.pct)} % de las comidas`}>
-                <span style={{ width: "100%", height: `${Math.max(6, d.pct * 0.46)}px`, borderRadius: 6, background: i === semana.length - 1 ? COL_M.comidas : (d.pct > 0 ? `${COL_M.comidas}88` : P.s4), opacity: d.pct > 0 ? 1 : .6, transition: `height ${DUR_ROW}ms ${EASE_STD}` }} />
+                <span style={{ width: "100%", height: `${Math.max(6, d.pct * 0.46)}px`, borderRadius: 6, background: d.pct > 0 ? colPct(d.pct) : P.s4, opacity: d.pct > 0 ? (i === semana.length - 1 ? 1 : .8) : .6, transition: `height ${DUR_ROW}ms ${EASE_STD}` }} />
                 <span style={{ fontSize: 11, fontWeight: i === semana.length - 1 ? 700 : 500, color: i === semana.length - 1 ? P.text : P.faint }}>{d.dia}</span>
               </div>
             ))}
           </div>
         </Card>
-      )}
-
-      {n.meals.length === 0 ? (
+      ) },
+        { key: "comidas", node: (
+        n.meals.length === 0 ? (
         <Card style={{ padding: "18px 0" }}>
           <Empty icon={Utensils} title="Sin plan de comidas" body="Tu coach aún no carga las comidas del plan." />
           {savePlan && (
@@ -20676,6 +20706,7 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                   </button>
                 )}
                 </div>
+                {mealKcal(m) > 0 && <div style={{ height: 5, borderRadius: 3, background: `${COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length]}26`, overflow: "hidden", marginTop: 12 }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, share)}%`, background: COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length], borderRadius: 3 }} /></div>}
                 {comidasAb[m.id] && <>
                 {items.length > 0 && (
                   <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
@@ -20726,7 +20757,25 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
             );
           })}
         </div>
-      )}
+      )
+        ) },
+        { key: "suplementos", node: (
+        <button onClick={onOpenSupplements} disabled={!onOpenSupplements} aria-label={`Suplementos: ${supplements.length ? `${suppDone} de ${supplements.length}` : "sin cargar"}`}
+          style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
+          <span style={{ width: 46, height: 46, borderRadius: 14, background: `${COL_M.sueno}26`, color: COL_M.sueno, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Pill size={22} /></span>
+          <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
+            <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: P.faint }}>Suplementos</span>
+              <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{supplements.length ? suppDone : "—"}<span style={{ fontSize: 13, fontWeight: 500, color: P.faint }}>{supplements.length ? ` / ${supplements.length}` : ""}</span></span>
+            </span>
+            <span style={{ display: "block", height: 7, borderRadius: 4, background: P.s4, overflow: "hidden" }}>
+              <i style={{ display: "block", height: "100%", width: `${supplements.length ? (suppDone / supplements.length) * 100 : 0}%`, background: COL_M.sueno, borderRadius: 4, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
+            </span>
+          </span>
+        </button>
+        ) },
+      ].filter((x) => x.node)} /></div>
+      <OrderDoneBar show={modoOrden === "nutricion"} onDone={() => setModoOrden(null)} />
 
       {(() => {
         const fmt = (x) => Math.round(x).toLocaleString("es-CL");
@@ -23631,7 +23680,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
               </div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
-                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: COL_M.comidas, opacity: .85 }} />)}
+                {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#3B82F6", "#22A06B", "#F59E0B", "#8B5CF6", "#EF6A3C", "#14B8A6", "#EC4899", "#06B6D4"][n.meals.indexOf(m) % 8] }} />)}
               </div>
             </div>
           );
