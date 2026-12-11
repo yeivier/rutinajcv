@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v520";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v521";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -20528,6 +20528,23 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   // 2.600" permanente sería peor que no decir nada.
   const mealKcal = (m) => kcalComida(m).kcal;
   const [detalle, setDetalle] = useState(null);   // { t: "dia" | "semana" | "comida", id }
+  const [foodMeal, setFoodMeal] = useState(null);   // comida a la que se agrega un alimento (aunque ya esté hecha)
+  // Edita una comida del plan (agregar / quitar / cambiar alimentos) sin importar si ya está marcada como hecha.
+  const editarComida = (mealId, fn) => {
+    if (!savePlan) return;
+    const p = structuredClone(plan); const ml = ((p.nutrition && p.nutrition.meals) || []).find((x) => x.id === mealId); if (!ml) return;
+    fn(ml); if (!ml.kcalManual) ml.kcal = kcalComida(ml).kcal;
+    p.updatedAt = todayISO(); savePlan(p);
+  };
+  const cambiarCantidad = (mealId, itemId, val) => editarComida(mealId, (ml) => {
+    const it = (ml.items || []).find((x) => x.id === itemId); if (!it) return;
+    const g1 = gramosDe(val);
+    if (it.kcal !== "" && it.kcal != null && isFinite(+it.kcal)) {
+      if (!it._b) { const g0 = gramosDe(it.qty); if (g0 > 0) it._b = { k: (+it.kcal / g0) * 100, p: ((+it.p || 0) / g0) * 100, c: ((+it.c || 0) / g0) * 100, f: ((+it.f || 0) / g0) * 100 }; }
+      if (it._b && g1 != null && g1 >= 0) { const k = g1 / 100; it.kcal = Math.round(it._b.k * k); it.p = Math.round(it._b.p * k * 10) / 10; it.c = Math.round(it._b.c * k * 10) / 10; it.f = Math.round(it._b.f * k * 10) / 10; }
+    }
+    it.qty = val;
+  });
   const [modoOrden, setModoOrden] = useState(null);
   useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
   const COL_COMIDAS = ["#4C9AFF", "#1FE08A", "#FFB000", "#9B6BFF", "#FF7040", "#19E0C8", "#EC4899", "#11D6F5"];
@@ -20779,6 +20796,8 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                 </div>
                 {mealKcal(m) > 0 && <div style={{ height: 5, borderRadius: 3, background: `${COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length]}26`, overflow: "hidden", marginTop: 12 }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, share)}%`, background: COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length], borderRadius: 3 }} /></div>}
                 {comidasAb[m.id] && <>
+                <button onClick={() => setDetalle({ t: "comida", id: m.id })} aria-label={`Editar los alimentos de ${m.name}`}
+                  style={{ marginTop: 10, height: 38, padding: "0 14px", borderRadius: 19, background: P.s3, color: P.text, display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 700 }}><Pencil size={15} /> Editar alimentos</button>
                 {items.length > 0 && (
                   <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
                     {items.map((it, ii) => (
@@ -20933,27 +20952,35 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
                       {m.time ? <span style={{ fontSize: 14, color: P.faint }}>{m.time}</span> : null}
                     </div>
                     {r.de === "items" && macroRow(r, true)}
-                    {its.length > 0 && (
-                      <div style={{ display: "flex", flexDirection: "column" }}>
-                        {its.map((it, i) => {
-                          const mi = macrosItem(it);
-                          return (
-                            <div key={it.id || i} style={{ padding: "11px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
-                              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
-                                <span style={{ fontSize: 15.5, color: P.text, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>{it.food}</span>
-                                <span className="num" style={{ fontSize: 15, fontWeight: 800, flexShrink: 0 }}>{(it.qty || "").trim()}</span>
-                              </div>
-                              {mi ? (
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                                  {macroRow(mi)}
-                                  <span className="num" style={{ fontSize: 13.5, fontWeight: 700, color: P.dim }}>{mi.est ? "~ " : ""}{mi.kcal} kcal</span>
-                                </div>
-                              ) : <div style={{ fontSize: 12, color: P.faint, marginTop: 3 }}>Sin calorías registradas</div>}
+                    <div style={{ display: "flex", flexDirection: "column" }}>
+                      {its.map((it, i) => {
+                        const mi = macrosItem(it);
+                        const campo = { padding: "10px 8px", borderRadius: 12, background: P.s2, border: `1px solid ${P.line}`, textAlign: "center", fontSize: 15, fontWeight: 700, color: P.text, minWidth: 0, width: "100%", boxSizing: "border-box" };
+                        return (
+                          <div key={it.id || i} style={{ padding: "11px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+                              <span style={{ fontSize: 15.5, color: P.text, lineHeight: 1.35, minWidth: 0, flex: 1, overflowWrap: "anywhere" }}>{it.food}</span>
+                              <button onClick={() => editarComida(m.id, (ml) => { ml.items = (ml.items || []).filter((x) => x.id !== it.id); })} aria-label={`Quitar ${it.food}`} title="Quitar"
+                                style={{ width: 34, height: 34, borderRadius: 17, background: P.s3, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Trash2 size={16} /></button>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
+                              <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, fontWeight: 700, color: P.faint }}>Cantidad
+                                <input value={it.qty || ""} onChange={(e) => cambiarCantidad(m.id, it.id, e.target.value)} aria-label={`Cantidad de ${it.food}`} style={campo} />
+                              </label>
+                              <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, fontWeight: 700, color: "#9B6BFF" }}>{mi && mi.est ? "kcal (estimado)" : "kcal"}
+                                <input type="number" inputMode="decimal" value={mi ? mi.kcal : ""} placeholder="—" aria-label={`Calorías de ${it.food}`}
+                                  onChange={(e) => editarComida(m.id, (ml) => { const x = (ml.items || []).find((y) => y.id === it.id); if (!x) return; x.kcal = e.target.value === "" ? "" : (+e.target.value || 0); delete x._b; if (e.target.value === "") { delete x.p; delete x.c; delete x.f; } })} style={campo} />
+                              </label>
+                            </div>
+                            {mi && <div style={{ marginTop: 6 }}>{macroRow(mi)}</div>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <button onClick={() => setFoodMeal(m.id)} aria-label="Agregar un alimento a esta comida"
+                      style={{ height: 48, borderRadius: 24, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 15, fontWeight: 700 }}>
+                      <Plus size={19} /> Agregar alimento
+                    </button>
                     {r.est && <div style={{ fontSize: 12, color: P.faint }}>~ estimado con la base de Chile según los gramos; escanea el producto para el valor exacto.</div>}
                     {note && <div style={{ fontSize: 14.5, color: P.dim, lineHeight: 1.5, whiteSpace: "pre-line" }}>{note}</div>}
                     <button onClick={() => toggleMeal(m.id)} aria-label={done ? "Desmarcar la comida" : "Marcar como hecha"}
@@ -20968,8 +20995,8 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
         );
       })()}
 
-      <FoodLookupSheet open={foodOpen} onClose={() => setFoodOpen(false)} toast={toast}
-        meals={savePlan ? n.meals : null}
+      <FoodLookupSheet open={foodOpen || !!foodMeal} onClose={() => { setFoodOpen(false); setFoodMeal(null); }} toast={toast}
+        meals={savePlan ? (foodMeal ? n.meals.filter((x) => x.id === foodMeal) : n.meals) : null}
         onAdd={savePlan ? (mealId, it) => {
           const p = structuredClone(plan); const ml = (p.nutrition.meals || []).find((x) => x.id === mealId); if (!ml) return;
           ml.items = [...(ml.items || []).filter((x) => (x.food || "").trim()), { id: uid(), ...it }];
