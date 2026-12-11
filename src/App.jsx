@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v527";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v528";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -5976,7 +5976,8 @@ function instalarRevelado() {
       el.dataset.fjv = "1";
       const r = el.getBoundingClientRect();
       if (r.top < window.innerHeight * 0.98) { el.style.setProperty("--i", String(Math.min(n++, 9))); entra(el); }
-      else { el.classList.add("fj-pre"); io.observe(el); }
+      // Las fichas de más abajo ya NO esperan invisibles para "aparecer" al llegar: ese pop-in durante el
+      // desplazamiento era lo que hacía sentir el scroll a tirones. Quedan visibles desde el inicio.
     };
     const barre = (raiz) => {
       if (!raiz || raiz.nodeType !== 1) return;
@@ -6015,7 +6016,7 @@ const NavTituloCompacto = ({ clave }) => {
       opacity: on ? 1 : 0, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
       <div style={{ maxWidth: "var(--fj-w)", margin: "0 auto", height: "calc(44px + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: `${P.bg}EB`, backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)",
+        background: P.bg,
         borderBottom: `0.5px solid ${P.separatorStrong || P.line}` }}>
         <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: P.text, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
       </div>
@@ -6197,6 +6198,8 @@ const GlobalStyle = () => {
     @keyframes fjPing { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.9); opacity: 0; } }
     .fj .fj-ping { animation: fjPing 2.2s ${EASE_OUT} infinite; }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+    html, body { -webkit-overflow-scrolling: touch; overscroll-behavior-y: auto; }
+    .fj .fj-pre { opacity: 1 !important; transform: none !important; }
 
     /* Creador de rutinas: las tarjetas entran con el mismo fjUp de
        siempre, pero escalonadas por índice (--i, puesto inline en cada
@@ -8356,7 +8359,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
         zIndex: 70, display: "flex", flexDirection: "column", background: MONO.bg, color: P.text }}>
         {/* Cabecera: volver, avatar y nombre. Siempre visible. */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "calc(8px + env(safe-area-inset-top)) 12px 10px 8px",
-          background: `${P.s1}F2`, backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)",
+          background: P.s1,
           borderBottom: `0.5px solid ${P.separatorStrong || P.line}`, flexShrink: 0 }}>
           <button onClick={onBack} aria-label="Volver" title="Volver"
             style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 }}>
@@ -8441,7 +8444,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
 
         {/* Barra de escribir: adjuntar, campo que crece con el texto y enviar. */}
         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "8px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0,
-          background: `${P.s1}F2`, backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)",
+          background: P.s1,
           borderTop: `0.5px solid ${P.separatorStrong || P.line}` }}>
           <ChatPlusButton onAttached={sendAttach} />
           <textarea ref={inputRef} value={text} rows={1} enterKeyHint="send"
@@ -36802,7 +36805,7 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
       _tabScroll[tab] = window.scrollY;
       setTab(id);
       const y = _tabScroll[id] || 0;
-      [40, 160].forEach((ms) => setTimeout(() => { try { window.scrollTo({ top: y }); } catch {} }, ms));
+      [40, 160].forEach((ms) => setTimeout(() => { try { window.scrollTo({ top: y, behavior: "instant" }); } catch {} }, ms));
     } catch { setTab(id); }
   };
   return (
