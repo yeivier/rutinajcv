@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v524";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v525";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -12971,7 +12971,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </div>
         <button onClick={() => setHerrOpen(true)} aria-label="Herramientas de la sesión" title="Herramientas"
           style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: SES.card, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Timer size={23} strokeWidth={1.8} />
+          <MoreHorizontal size={26} strokeWidth={2.2} />
         </button>
         <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
           style={{ height: 38, padding: "0 14px", borderRadius: 19, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 14, fontWeight: 700 }}>
@@ -13719,29 +13719,46 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       <Sheet open={herrOpen} onClose={() => setHerrOpen(false)} title="Herramientas">
         {(() => {
           const isLight = themeMode !== "dark";
-          const fila = (Icon, label, onClick, valor, on) => (
+          const fila = (Icon, label, onClick, valor, on, desc) => (
             <button key={label} onClick={onClick}
-              style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "15px 4px" }}>
+              style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "13px 4px" }}>
               <span style={{ width: 38, height: 38, borderRadius: 19, background: P.s2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: on ? SES.acc : P.text }}>
                 <Icon size={19} />
               </span>
-              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{label}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{label}</span>
+                {desc && <span style={{ display: "block", fontSize: 13, color: P.faint, fontWeight: 400, marginTop: 2, lineHeight: 1.3 }}>{desc}</span>}
+              </span>
               {valor != null && <span style={{ fontSize: 14, color: P.faint, fontWeight: 600 }}>{valor}</span>}
             </button>
           );
           const hrTap = hr.connected ? onOpenDevices : (hr.supported ? hr.connect : onOpenDevices);
           return (
             <div>
-              {fila(HeartPulse, "Pulsómetro", () => { setHerrOpen(false); hrTap(); }, hr.connected ? (hr.bpm != null ? `${hr.bpm} lpm` : "conectado") : null, hr.connected)}
-              {fila(isLight ? Moon : Sun, isLight ? "Modo oscuro" : "Modo claro", () => setThemeMode(isLight ? "dark" : "light"))}
-              {fila(Timer, "Descanso a mano (2 min)", () => { onStartRest && onStartRest(120, 0, 0); setHerrOpen(false); }, null, !!timer)}
-              {fila(Undo2, "Deshacer", () => { if (undoStack.length) undo(); setHerrOpen(false); })}
-              {fila(Redo2, "Rehacer", () => { if (redoStack.length) redo(); setHerrOpen(false); })}
-              {fila(ArrowUpDown, "Unidad de peso", () => setWeightUnit(weightUnit === "kg" ? "lb" : "kg"), weightUnit.toUpperCase())}
-              {onBrowseRoutine && fila(List, "Ver la rutina completa", () => { setHerrOpen(false); onBrowseRoutine(); })}
-              {fila(BarChart3, "Cómo va la sesión", () => { setHerrOpen(false); setExiting(true); })}
-              {onGuardarRutina && exs.some((ex) => (ex.name || "").trim() && seriesDeTrabajo(ex.sets).length > 0) && fila(ClipboardList, "Guardar como rutina", () => { setHerrOpen(false); onGuardarRutina(); })}
-              {fila(Camera, "Video y fotos de la sesión", () => { setHerrOpen(false); setMediaOpen(true); }, (active.attachIds || []).length ? String((active.attachIds || []).length) : null, (active.attachIds || []).length > 0)}
+              <div style={{ padding: "13px 4px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <span style={{ width: 38, height: 38, borderRadius: 19, background: P.s2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: timer ? SES.acc : P.text }}><Timer size={19} /></span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>Temporizador de descanso</span>
+                    <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 2, lineHeight: 1.3 }}>Cuenta atrás a mano entre series; avisa al terminar.</span>
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  {[[60, "1 min"], [90, "1:30"], [120, "2 min"], [180, "3 min"], [300, "5 min"]].map(([sg, lb]) => (
+                    <button key={sg} onClick={() => { onStartRest && onStartRest(sg, 0, 0); setHerrOpen(false); }} aria-label={`Descanso de ${lb}`}
+                      style={{ flex: 1, height: 42, borderRadius: 21, background: P.s2, color: P.text, fontSize: 13.5, fontWeight: 700 }}>{lb}</button>
+                  ))}
+                </div>
+              </div>
+              {fila(HeartPulse, "Pulsómetro", () => { setHerrOpen(false); hrTap(); }, hr.connected ? (hr.bpm != null ? `${hr.bpm} lpm` : "conectado") : null, hr.connected, "Conecta tu banda o reloj para ver las pulsaciones.")}
+              {fila(Undo2, "Deshacer", () => { if (undoStack.length) undo(); setHerrOpen(false); }, null, false, "Anula el último cambio que hiciste en la sesión.")}
+              {fila(Redo2, "Rehacer", () => { if (redoStack.length) redo(); setHerrOpen(false); }, null, false, "Vuelve a poner el cambio que acabas de deshacer.")}
+              {fila(ArrowUpDown, "Unidad de peso", () => setWeightUnit(weightUnit === "kg" ? "lb" : "kg"), weightUnit.toUpperCase(), false, "Cambia entre kilos y libras.")}
+              {onBrowseRoutine && fila(List, "Ver la rutina completa", () => { setHerrOpen(false); onBrowseRoutine(); }, null, false, "Mira todos los días y ejercicios de tu rutina.")}
+              {fila(BarChart3, "Cómo va la sesión", () => { setHerrOpen(false); setExiting(true); }, null, false, "Resumen con series, volumen y tiempo hasta ahora.")}
+              {onGuardarRutina && exs.some((ex) => (ex.name || "").trim() && seriesDeTrabajo(ex.sets).length > 0) && fila(ClipboardList, "Guardar como rutina", () => { setHerrOpen(false); onGuardarRutina(); }, null, false, "Guarda esta sesión como una rutina para repetirla.")}
+              {fila(Camera, "Video y fotos de la sesión", () => { setHerrOpen(false); setMediaOpen(true); }, (active.attachIds || []).length ? String((active.attachIds || []).length) : null, (active.attachIds || []).length > 0, "Adjunta un video o fotos de tus series.")}
+              {fila(isLight ? Moon : Sun, isLight ? "Modo oscuro" : "Modo claro", () => setThemeMode(isLight ? "dark" : "light"), null, false, "Cambia entre fondo claro y oscuro.")}
             </div>
           );
         })()}
