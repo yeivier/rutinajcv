@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v517";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v518";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -20074,11 +20074,43 @@ const CL_BRANDS = [
   ["Jumbo", "Pan de molde", 265, 8, 49, 3.5], ["Lider", "Arroz grado 1 crudo", 360, 7, 79, 0.6], ["Lider", "Atún en agua", 116, 26, 0, 1], ["Unimarc", "Leche entera", 61, 3.2, 4.8, 3.3], ["Santa Isabel", "Leche entera", 61, 3.2, 4.8, 3.3],
 ];
 CL_BRANDS.forEach(([brand, name, kcal, p, c, f]) => CL_INDEX.push({ id: "clb-" + normaTxt(brand + name).replace(/\W+/g, "-"), name: `${name} — ${brand}`, brand: `${brand} · aprox., ver etiqueta`, kcal, p, c, f, serving: 0, src: "local", _n: normaTxt(`${name} ${brand}`) }));
+// Distancia de edición ≤ 1 (una letra de más, de menos o cambiada): tolera errores de tipeo.
+function cerca1(a, b) {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0; while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  if (la > lb) return a.slice(i + 1) === b.slice(i);
+  return a.slice(i) === b.slice(i + 1);
+}
+// Relevancia de un nombre frente a lo escrito (menor = mejor): 0 empieza igual · 1 una palabra empieza igual ·
+// 2 lo contiene · 3 parecido (con un error de tipeo) · -1 no coincide. Todas las palabras escritas deben calzar.
+function relevancia(nombre, q) {
+  const n = normaTxt(nombre), toks = normaTxt(q).split(/\s+/).filter(Boolean);
+  if (!toks.length) return -1;
+  const palabras = n.split(/[^a-z0-9]+/).filter(Boolean);
+  let peor = 0, fuzzy = false;
+  for (const t of toks) {
+    let r;
+    if (palabras.some((w) => w.startsWith(t))) r = 1;
+    else if (n.includes(t)) r = 2;
+    else if (t.length >= 4 && palabras.some((w) => cerca1(t, w) || cerca1(t, w.slice(0, t.length)))) { r = 3; fuzzy = true; }
+    else return -1;
+    if (r > peor) peor = r;
+  }
+  if (!fuzzy && n.startsWith(toks.join(" "))) return 0;
+  if (!fuzzy && n.startsWith(toks[0])) return Math.min(peor, 1);
+  return peor;
+}
+function rankear(lista, q, limite = 80, filtrar = true) {
+  const rel = (a) => { const r = relevancia(a.src === "local" ? a.name : `${a.name} ${a.brand || ""}`, q); return r < 0 && !filtrar ? 4 : r; };
+  return lista.map((a, i) => ({ a, i, r: rel(a) })).filter((x) => x.r >= 0)
+    .sort((x, y) => x.r - y.r || x.a.name.length - y.a.name.length || x.i - y.i).slice(0, limite).map((x) => x.a);
+}
 function buscarLocal(q) {
-  const toks = normaTxt(q).split(/\s+/).filter(Boolean);
-  if (!toks.length) return [];
-  return CL_INDEX.filter((a) => toks.every((t) => a._n.includes(t)))
-    .sort((a, b) => (a._n.startsWith(toks[0]) ? 0 : 1) - (b._n.startsWith(toks[0]) ? 0 : 1) || a.name.length - b.name.length).slice(0, 30);
+  if (normaTxt(q).replace(/\s+/g, "").length < 3) return [];
+  return rankear(CL_INDEX, q, 80);
 }
 const OFF_FIELDS = "code,product_name,product_name_es,brands,nutriments,serving_quantity,quantity";
 const num1 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
@@ -20307,10 +20339,11 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   const [grams, setGrams] = useState("100");
   const [scan, setScan] = useState(false);
   const [codigo, setCodigo] = useState("");
+  const [manual, setManual] = useState(false);
   const reqId = useRef(0);
 
   const buscar = async (texto = q, sc = scope) => {
-    if (texto.trim().length < 2) return;
+    if (texto.trim().length < 3) return;
     const id = ++reqId.current; setBusy(true); setMsg("");
     const locales = sc === "usda" ? [] : buscarLocal(texto);
     if (locales.length) setRes(locales);
@@ -20319,7 +20352,7 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
       if (id !== reqId.current) return;
       if (!r.length && sc === "cl") { r = await buscarAlimentos(texto, "world"); if (id !== reqId.current) return; if (r.length) setMsg("Sin productos de Chile para esa búsqueda: resultados del mundo."); }
       const vistos = new Set(locales.map((x) => normaTxt(x.name)));
-      r = [...locales, ...r.filter((x) => !vistos.has(normaTxt(x.name)))];
+      r = rankear([...locales, ...r.filter((x) => !vistos.has(normaTxt(x.name)))], texto, 120, false);
       setRes(r); if (!r.length) setMsg("Sin resultados.");
     } catch { if (id === reqId.current) { setRes(locales); setMsg(locales.length ? "" : "No se pudo consultar la base. Revisa tu conexión."); } }
     finally { if (id === reqId.current) setBusy(false); }
@@ -20339,7 +20372,7 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   useEffect(() => {
     if (!open) return;
     const t = q.trim();
-    if (t.length < 2) { setRes([]); setMsg(""); return; }
+    if (t.length < 3) { setRes([]); setMsg(""); return; }
     const loc = scope === "usda" ? [] : buscarLocal(t);
     if (loc.length) setRes(loc);
     const h = setTimeout(() => buscar(t, scope), 400);
@@ -20363,26 +20396,32 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   return (
     <Sheet open={open} onClose={() => { setScan(false); onClose(); }} title="Alimentos" tall>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", gap: 8 }}>
-          <div style={{ position: "relative", flex: 1 }}>
-            <Search size={16} color={P.faint} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
-            <input value={q} onChange={(e) => { setQ(e.target.value); setSel(null); }} onKeyDown={(e) => e.key === "Enter" && buscar()} placeholder="Escribe un alimento (ej. pollo, palta, marraqueta)" aria-label="Buscar alimento"
-              style={{ width: "100%", padding: "11px 12px 11px 34px", borderRadius: 12, background: P.s3, fontSize: 15 }} />
-          </div>
+        <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => setScan((v) => !v)} aria-label="Escanear código de barras" title="Escanear código de barras"
-            style={{ width: 46, borderRadius: 12, background: scan ? P.text : P.s3, color: scan ? P.bg : P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <ScanLine size={21} />
+            style={{ flex: 1, height: 68, borderRadius: 22, background: scan ? P.text : `linear-gradient(135deg, ${COL_M.peso}38, ${COL_M.peso}12), ${P.s3}`, color: scan ? P.bg : P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontSize: 17, fontWeight: 700, boxShadow: `inset 0 0 0 1.5px ${scan ? P.text : COL_M.peso + "66"}` }}>
+            <ScanLine size={34} strokeWidth={1.9} color={scan ? P.bg : COL_M.peso} /> {scan ? "Cerrar cámara" : "Escanear código"}
           </button>
+          <button onClick={() => setManual((v) => !v)} aria-label="Escribir el código a mano" title="Escribir el código" aria-pressed={manual}
+            style={{ width: 68, height: 68, borderRadius: 22, background: manual ? P.text : P.s3, color: manual ? P.bg : P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Keyboard size={26} strokeWidth={1.8} />
+          </button>
+        </div>
+        {scan && <BarcodeScanner onCode={porCodigo} onClose={() => setScan(false)} />}
+        {(manual || scan) && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <input value={codigo} onChange={(e) => setCodigo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && porCodigo(codigo)} inputMode="numeric" placeholder="Código de barras" aria-label="Código de barras"
+              style={{ flex: 1, padding: "12px 14px", borderRadius: 14, background: P.s3, fontSize: 16 }} />
+            <button onClick={() => porCodigo(codigo)} aria-label="Buscar código" style={{ width: 52, borderRadius: 14, background: P.text, color: P.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><ArrowRight size={20} /></button>
+          </div>
+        )}
+        <div style={{ position: "relative" }}>
+          <Search size={18} color={P.faint} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+          <input value={q} onChange={(e) => { setQ(e.target.value); setSel(null); }} onKeyDown={(e) => e.key === "Enter" && buscar()} placeholder="Buscar alimento: escribe 3 letras" aria-label="Buscar alimento"
+            style={{ width: "100%", padding: "14px 14px 14px 42px", borderRadius: 16, background: P.s3, fontSize: 16 }} />
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {chip("cl", "Chile")}{chip("world", "Mundo")}{chip("usda", "USDA")}
           {busy && <Loader2 size={16} color={P.faint} style={{ marginLeft: 4, animation: "fjSpin 1s linear infinite" }} />}
-        </div>
-        {scan && <BarcodeScanner onCode={porCodigo} onClose={() => setScan(false)} />}
-        <div style={{ display: "flex", gap: 8 }}>
-          <input value={codigo} onChange={(e) => setCodigo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && porCodigo(codigo)} inputMode="numeric" placeholder="Código de barras" aria-label="Código de barras"
-            style={{ flex: 1, padding: "9px 12px", borderRadius: 12, background: P.s3, fontSize: 14 }} />
-          <button onClick={() => porCodigo(codigo)} aria-label="Buscar código" style={{ width: 46, borderRadius: 12, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><ArrowRight size={18} /></button>
         </div>
         {msg && <div style={{ fontSize: 13.5, color: P.faint, textAlign: "center" }}>{msg}</div>}
 
