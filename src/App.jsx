@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v523";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v524";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6434,6 +6434,8 @@ const GlobalStyle = () => {
     .fj button[style*="width: 100%"]:not(:disabled):active, .fj button[style*="flex: 1"]:not(:disabled):active { transform: scale(.985); opacity: .9; background-color: unset; }
     .fj .fj-card[role="button"]:active { transform: scale(.985); opacity: .92; background-color: unset; }
     .fj .fj-step, .fj .fj-step:active { transition: none !important; }
+    @keyframes fjPop { from { transform: scale(.82); opacity: .35; } to { transform: scale(1); opacity: 1; } }
+    .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjTabIn2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .fj .tabIn { animation: fjTabIn2 380ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -15346,6 +15348,12 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
   const [manual, setManual] = useState(false);
   const [txt, setTxt] = useState("");
   const [ayuda, setAyuda] = useState(false);
+  const [fp, setFp] = useState(null);   // posición fraccional del dedo (0..4) mientras se arrastra
+  const mueveDedo = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (e.clientX - r.left - 25) / Math.max(1, r.width - 50))) * 4;
+    setFp(f); const v = [4, 3, 2, 1, 0][Math.round(f)]; setSel((x) => (x === v ? x : v));
+  };
   useEffect(() => {
     if (open) { setSel(value === "" || value == null ? 2 : nearestWheelRir(value)); setManual(false); setTxt(""); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15373,20 +15381,22 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
                   <input type="text" inputMode="numeric" autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={String(sel)} aria-label="RIR a mano"
                     style={{ marginTop: 34, width: 120, textAlign: "center", fontSize: 64, fontWeight: 800, color: SES.ink, background: "transparent", border: "none", outline: "none", fontFamily: "inherit" }} />
                 ) : (
-                  <div className="num" style={{ marginTop: 28, fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: nv.c }}>{sel}</div>
+                  <div key={sel} className="num fj-pop" style={{ marginTop: 28, fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: nv.c, transition: "color .2s ease-out" }}>{sel}</div>
                 )}
                 <div style={{ fontSize: 22, fontWeight: 700, color: nv.c, marginTop: 8 }}>{nv.t}</div>
                 <div style={{ fontSize: 17, color: SES.faint, textAlign: "center", marginTop: 2, padding: "0 6px" }}>{nv.d}</div>
                 <div style={{ flex: 1 }} />
                 <div role="radiogroup" aria-label="RIR"
-                  onPointerDown={(e) => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); const r = e.currentTarget.getBoundingClientRect(); setManual(false); setSel([4, 3, 2, 1, 0][Math.max(0, Math.min(4, Math.floor(((e.clientX - r.left) / r.width) * 5)))]); }}
-                  onPointerMove={(e) => { if (e.buttons === 0 && e.pointerType === "mouse") return; const r = e.currentTarget.getBoundingClientRect(); const v = [4, 3, 2, 1, 0][Math.max(0, Math.min(4, Math.floor(((e.clientX - r.left) / r.width) * 5)))]; setSel((x) => (x === v ? x : v)); }}
-                  style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: 999, padding: 3, marginTop: 14, boxSizing: "border-box", touchAction: "none", cursor: "grab",
+                  onPointerDown={(e) => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); setManual(false); mueveDedo(e); }}
+                  onPointerMove={(e) => { if (fp == null) return; mueveDedo(e); }}
+                  onPointerUp={() => setFp(null)} onPointerCancel={() => setFp(null)}
+                  style={{ position: "relative", width: "100%", height: 52, display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: 999, padding: 3, marginTop: 14, boxSizing: "border-box", touchAction: "none", cursor: "grab", userSelect: "none", WebkitUserSelect: "none",
                   background: `linear-gradient(90deg, ${rirNivel(4).c}, ${rirNivel(3).c}, ${rirNivel(2).c}, ${rirNivel(1).c}, ${rirNivel(0).c})` }}>
+                  <span aria-hidden style={{ position: "absolute", top: 3, left: `calc(3px + (100% - 50px) * ${(fp != null ? fp : [4, 3, 2, 1, 0].indexOf(sel)) / 4})`, width: 44, height: 44, borderRadius: 22, background: nv.c, border: "3px solid #fff", boxSizing: "border-box", boxShadow: "0 2px 10px rgba(0,0,0,.35)",
+                    transition: fp != null ? "background-color .18s ease-out" : `left 260ms ${EASE_STD}, background-color .2s ease-out`, pointerEvents: "none" }} />
                   {[4, 3, 2, 1, 0].map((n) => (
                     <button key={n} role="radio" aria-checked={sel === n} aria-label={`RIR ${n}`} onClick={() => { setManual(false); setSel(n); }}
-                      style={{ pointerEvents: "none", width: 44, height: 44, borderRadius: 22, fontSize: 18, fontWeight: 700, color: "#000",
-                        background: sel === n ? rirNivel(n).c : "transparent", border: sel === n ? "3px solid #fff" : "3px solid transparent", boxSizing: "border-box" }}>{n}</button>
+                      style={{ position: "relative", pointerEvents: "none", width: 44, height: 44, borderRadius: 22, fontSize: sel === n ? 20 : 18, fontWeight: 700, color: "#000", background: "transparent", border: "none", transition: "font-size .2s ease-out" }}>{n}</button>
                   ))}
                 </div>
               </div>
@@ -15435,15 +15445,13 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
       <div style={{ width: "100%", maxWidth: "var(--fj-w)", background: SES.bg, borderTop: `1px solid ${SES.line}`, padding: "12px 12px calc(12px + env(safe-area-inset-bottom))", boxSizing: "border-box", height: `calc(${DOCK_H}px + env(safe-area-inset-bottom))`,
         display: "grid", gridTemplateColumns: "1fr 1fr 1fr 0.95fr", gridAutoRows: "58px", gap: 8, alignContent: "start" }}>
         {[1, 2, 3].map(dig)}
-        <button onClick={() => paso(-stp)} aria-label={`Menos ${stp}`} style={lat}>−{stp}</button>
+        <button onClick={borrar} aria-label="Borrar" style={{ ...base, gridRow: "span 2", height: "auto", background: SES.campo }}><Delete size={32} strokeWidth={1.6} /></button>
         {[4, 5, 6].map(dig)}
-        <button onClick={() => paso(stp)} aria-label={`Más ${stp}`} style={lat}>+{stp}</button>
         {[7, 8, 9].map(dig)}
         <button onClick={onCerrar} aria-label="Ocultar el teclado" style={{ ...lat, flexDirection: "column", gap: 0 }}><Keyboard size={24} strokeWidth={1.6} /><ChevronDown size={20} strokeWidth={2.4} style={{ marginTop: -1 }} /></button>
         <button onClick={coma} aria-label="Coma decimal" className="num" style={{ ...base, background: decimal ? SES.campo : "transparent", fontSize: 40, fontWeight: 700, opacity: decimal ? 1 : 0, pointerEvents: decimal ? "auto" : "none" }}>,</button>
         {dig(0)}
-        <button onClick={borrar} aria-label="Borrar" style={{ ...base, background: SES.campo }}><Delete size={28} strokeWidth={1.6} /></button>
-        <button onClick={onSig} aria-label="Siguiente" style={{ ...base, background: SES.ink, color: SES.card }}><ArrowRight size={30} strokeWidth={2.2} /></button>
+        <button onClick={onSig} aria-label="Siguiente" style={{ ...base, gridColumn: "span 2", background: SES.ink, color: SES.card }}><ArrowRight size={32} strokeWidth={2.2} /></button>
       </div>
     </div>
   );
