@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v529";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v530";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -11613,10 +11613,29 @@ function aplicarSugEj(exx, entries, deload) {
     const sg = sug.sets[k++];
     if (!sg) return;
     s.sugReps = sg.reps; s.sugW = sg.w; s.sugLegs = sg.legs || null;
-    // El peso sugerido se precarga (editable) y se marca: si la serie no se
-    // toca ni se marca, al terminar se descarta y no ensucia el historial.
-    if (s.weight === "" && s.reps === "" && s.rir === "" && sg.w !== "") { s.weight = String(sg.w); s.prefilled = true; }
+    // La serie llega COMPLETA (peso, reps y RIR objetivo) y editable: al hacerla solo se marca el ✓.
+    // Si no se toca ni se marca, al terminar se descarta y no ensucia el historial.
+    if (s.weight === "" && s.reps === "" && s.rir === "" && (sg.w !== "" || sg.reps)) {
+      if (sg.w !== "") s.weight = String(sg.w);
+      if (sg.reps) s.reps = String(sg.reps);
+      if (s.rirT !== "" && s.rirT != null && /\d/.test(String(s.rirT))) s.rir = String((String(s.rirT).match(/\d+/) || [])[0]);
+      s.prefilled = true;
+    }
   });
+  // Aproximaciones: peso = % del peso de trabajo más pesado de la sesión de hoy (redondeado a discos reales).
+  const topW = Math.max(0, ...exx.sets.filter((x) => x.type !== "warmup").map((x) => +x.sugW || 0));
+  if (topW > 0) {
+    exx.sets.forEach((s) => {
+      if (s.type !== "warmup" || s.weight !== "" || s.reps !== "" || s.rir !== "") return;
+      const pct = +((String(s.pctT || "").match(/(\d+)\s*%/) || [])[1] || 0);
+      if (!pct) return;
+      const w = Math.max(2.5, Math.round((topW * pct / 100) / 2.5) * 2.5);   // mismo redondeo que la línea «Hacer» de la serie
+      const rg = parseRangoReps(s.repsT);
+      s.weight = String(Math.round(w * 100) / 100);
+      if (rg) s.reps = String(rg.lo);
+      s.prefilled = true;
+    });
+  }
   return true;
 }
 
@@ -12097,7 +12116,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   };
   // Todo lo anotado en una serie: peso, reps, RIR, comentario, adjuntos,
   // partes extra (drop/rest-pause) y la marca de hecha.
-  const tieneDatos = (st) => !!st && ((st.weight !== "" && st.weight != null) || (st.reps !== "" && st.reps != null) || (st.rir !== "" && st.rir != null)
+  const tieneDatos = (st) => !!st && (!st.prefilled && ((st.weight !== "" && st.weight != null) || (st.reps !== "" && st.reps != null) || (st.rir !== "" && st.rir != null))
     || !!st.comment || (st.attachIds || []).length > 0 || (st.drops || []).length > 0 || !!st.done);
   const clearSet = (ei, si) => {
     const s = exs[ei].sets[si];
@@ -38957,6 +38976,8 @@ const App = () => {
   // en "none") sobre un ancestro puede descolocar los elementos fijos en iOS.
   const [appEntrada, setAppEntrada] = useState(true);
   useEffect(() => { const t = setTimeout(() => setSplashMinDone(true), 2300); return () => clearTimeout(t); }, []);
+  // La pantalla de arranque (HTML, con la animación de FORJA) se retira en cuanto la app ya tiene sus datos.
+  useEffect(() => { if (!loading && typeof window !== "undefined" && window.fjSplashOff) window.fjSplashOff(); }, [loading]);
   useEffect(() => {
     if (loading || !splashMinDone || splashGone) return;
     setSplashExiting(true);
