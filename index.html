@@ -102,7 +102,7 @@
       } catch (e) { document.documentElement.className = "fj-sp-dark"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=541" />
+  <link rel="modulepreload" href="/bundle.js?v=542" />
   <style>
     html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
     html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #FFFFFF; }
@@ -116,11 +116,18 @@
     html.fj-sp-light #fj-splash .glow { background: radial-gradient(circle, rgba(0,0,0,.08) 0%, rgba(0,0,0,0) 62%); }
     #fj-splash .word { position: relative; display: flex; font: 800 clamp(46px, 16vw, 78px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; letter-spacing: .08em; padding-left: .08em; animation: fjSpTrack 1.1s cubic-bezier(.45,0,.2,1) 2.35s forwards; transition: transform .9s cubic-bezier(.5,0,.2,1), filter .9s ease, opacity .9s ease; }
     #fj-splash.off .word { transform: scale(1.35); filter: blur(7px); opacity: 0; }
-    #fj-splash .beam { position: absolute; left: 50%; top: 50%; width: min(80vw, 420px); height: 2px; margin: -1px 0 0 calc(min(80vw, 420px) / -2); opacity: 0; transform: scaleX(0);
-      background: linear-gradient(90deg, transparent, rgba(160,205,255,.95), transparent); box-shadow: 0 0 22px rgba(120,180,255,.7); animation: fjSpBeam 1.1s cubic-bezier(.45,0,.2,1) 2.35s forwards; }
-    html.fj-sp-light #fj-splash .beam { background: linear-gradient(90deg, transparent, rgba(0,0,0,.6), transparent); box-shadow: none; }
     #fj-splash .word span { display: inline-block; opacity: 0; transform-origin: 50% 100%; will-change: transform, opacity;
       animation: fjSpDrop 1.6s linear forwards, fjSpForja 1.1s cubic-bezier(.45,0,.2,1) 2.35s forwards; animation-delay: calc(var(--i) * 170ms + 80ms), 2.35s; }
+    /* Rayo: se dibuja de golpe, parpadea como una descarga y deja un destello azul. */
+    #fj-splash .flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(170,210,255,.5), rgba(170,210,255,0) 62%); animation: fjSpFlash .8s ease-out 2.3s forwards; }
+    #fj-splash .bolt { position: absolute; left: 50%; top: 50%; width: min(86vw, 400px); height: auto; transform: translate(-50%, -50%); opacity: 0; overflow: visible; pointer-events: none;
+      filter: drop-shadow(0 0 5px #9cc8ff) drop-shadow(0 0 16px #4a90ff); animation: fjSpBolt 1s linear 2.3s forwards; }
+    #fj-splash .bolt path { fill: none; stroke: #eaf4ff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 460; stroke-dashoffset: 460; animation: fjSpDraw .3s cubic-bezier(.3,.6,.4,1) 2.3s forwards; }
+    #fj-splash .bolt path.b { stroke-width: 1.7; animation-delay: 2.36s; }
+    html.fj-sp-light #fj-splash .bolt { filter: drop-shadow(0 0 6px rgba(40,100,220,.6)); }
+    html.fj-sp-light #fj-splash .bolt path { stroke: #1a4fb8; }
+    html.fj-sp-light #fj-splash .flash { display: none; }
+    #fj-splash .tag { position: relative; margin-top: 20px; white-space: nowrap; font: 600 clamp(8.5px, 2.5vw, 10.5px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; opacity: 0; color: currentColor; animation: fjSpTag 1.2s cubic-bezier(.2,.7,.2,1) 2.85s forwards; }
     /* Caída con rebote, estilo apertura de película: cae, se aplasta un poco al tocar y rebota dos veces cada vez menos. */
     @keyframes fjSpDrop {
       0%   { opacity: 0; transform: translateY(-170%) rotate(-3deg) scale(.97, 1.06); animation-timing-function: cubic-bezier(.55, .05, .85, .45); }
@@ -133,18 +140,27 @@
     }
     @keyframes fjSpForja { 0% { text-shadow: 0 0 0 rgba(120,180,255,0); } 45% { text-shadow: 0 0 34px rgba(150,200,255,.95), 0 0 70px rgba(100,170,255,.5); } 100% { text-shadow: 0 0 18px rgba(120,180,255,.4); } }
     @keyframes fjSpTrack { 0% { letter-spacing: .08em; } 50% { letter-spacing: .2em; } 100% { letter-spacing: .12em; } }
-    @keyframes fjSpBeam { 0% { opacity: 0; transform: scaleX(0); } 35% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.25); } }
+    @keyframes fjSpDraw { to { stroke-dashoffset: 0; } }
+    @keyframes fjSpBolt { 0% { opacity: 0; } 4% { opacity: 1; } 16% { opacity: .2; } 26% { opacity: 1; } 40% { opacity: .35; } 52% { opacity: .9; } 100% { opacity: 0; } }
+    @keyframes fjSpFlash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fjSpTag { from { opacity: 0; letter-spacing: .7em; filter: blur(4px); } to { opacity: .8; letter-spacing: .42em; filter: blur(0); } }
     @keyframes fjSpGlow { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
     @keyframes fjSpFade { to { opacity: 1; } }
     @keyframes fjSpSweep { from { left: -45%; } to { left: 100%; } }
-    @media (prefers-reduced-motion: reduce) { #fj-splash .word span, #fj-splash .glow { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
+    @media (prefers-reduced-motion: reduce) { #fj-splash .tag, #fj-splash .bolt, #fj-splash .word span, #fj-splash .glow { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
   </style>
 </head>
 <body>
   <div id="fj-splash" aria-hidden="true">
     <div class="glow"></div>
     <div class="word"><span style="--i:0">F</span><span style="--i:1">O</span><span style="--i:2">R</span><span style="--i:3">J</span><span style="--i:4">A</span></div>
-    <div class="beam"></div>
+    <div class="flash"></div>
+    <svg class="bolt" viewBox="0 0 360 220" aria-hidden="true">
+      <path d="M232 -30 L206 40 L226 46 L186 108 L204 114 L166 178 L178 182 L146 250"/>
+      <path class="b" d="M186 108 L234 124 L224 130 L268 156"/>
+      <path class="b" d="M206 40 L158 58 L168 64 L112 92"/>
+    </svg>
+    <div class="tag">The ultimate bodybuilding app</div>
   </div>
   <script>
     // La app llama a fjSplashOff() cuando ya tiene datos; se mantiene un mínimo para que la animación se lea completa.
@@ -152,7 +168,7 @@
       var t0 = Date.now(), quitado = false;
       window.fjSplashOff = function () {
         if (quitado) return; quitado = true;
-        var resto = Math.max(0, 3500 - (Date.now() - t0));
+        var resto = Math.max(0, 4300 - (Date.now() - t0));
         setTimeout(function () {
           var el = document.getElementById("fj-splash"); if (!el) return;
           el.className = "off"; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
@@ -170,7 +186,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=541"></script>
+  <script type="module" src="/bundle.js?v=542"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
