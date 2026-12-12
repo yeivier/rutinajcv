@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v541";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v542";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -36769,12 +36769,15 @@ const PushHeader = ({ title, onBack }) => (
 // (`tabs`), nunca encima — en iOS el nombre de la pantalla manda y el
 // selector es subordinado. `sub` es UNA línea: si hace falta un párrafo
 // para explicar la pantalla, el problema es la pantalla.
+const GRECA_MASK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 8"><path d="M0 7.2H1.5V.8H9V7.2H14M9 5.2H4.5V3.2H6.8" fill="none" stroke="#000" stroke-width="1.1"/></svg>')}")`;
 const ScreenTitle = ({ eyebrow, title, right, sub, tabs, actions }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: SP.md, marginBottom: SP.lg }}>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: SP.md }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, flex: 1 }}>
         {eyebrow && <div className="mono" style={{ letterSpacing: ".16em" }}>{eyebrow}</div>}
         <h1 style={{ margin: 0, ...TYPE.large }}>{title}</h1>
+        {/* Greca griega (meandro): firma sutil bajo cada título. */}
+        <div aria-hidden="true" style={{ height: 9, width: 96, marginTop: 8, background: P.faint, opacity: .42, WebkitMaskImage: GRECA_MASK, maskImage: GRECA_MASK, WebkitMaskRepeat: "repeat-x", maskRepeat: "repeat-x", WebkitMaskSize: "auto 9px", maskSize: "auto 9px" }} />
         {sub && String(sub).length <= 32 && (
           <div style={{ ...TYPE.footnote, color: P.faint, overflow: "hidden", textOverflow: "ellipsis",
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{sub}</div>
