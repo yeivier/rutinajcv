@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v555";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v556";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -14963,6 +14963,14 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           body={`Se descartará «${active ? active.dayName : ""}» con todo lo que lleves registrado y empezará «${confirmSwitch ? confirmSwitch.name : ""}». Esta acción no se puede deshacer.`}
           okLabel="Descartar y empezar" onCancel={() => setConfirmSwitch(null)}
           onOk={() => { const day = confirmSwitch; setConfirmSwitch(null); discardSession(); setPreviewDay(day); }} />
+        <div style={{ marginTop: 28 }}>
+          <FilasIOS grupos={[{ label: "Herramientas", rows: [
+            { key: "atlas", Icon: Library, color: IOS_COL.azul, label: "Ejercicios", sub: "Catálogo con técnica y músculos", onClick: () => TOOLS.openAtlas && TOOLS.openAtlas() },
+            { key: "timer", Icon: Timer, color: IOS_COL.naranja, label: "Temporizador", sub: "Descansos, intervalos y cuenta regresiva", onClick: () => TOOLS.openUtility && TOOLS.openUtility("timer") },
+            TOOLS.coach && { key: "comparar", Icon: Columns2, color: IOS_COL.violeta, label: "Comparar rutinas o sesiones", sub: "Lado a lado", onClick: TOOLS.coach.onOpenCompare },
+            TOOLS.coach && TOOLS.coach.onResetPlan && { key: "vaciar", Icon: Trash2, color: IOS_COL.rojo, danger: true, label: "Vaciar el plan y empezar de cero", sub: "Pide confirmación", onClick: TOOLS.coach.onResetPlan },
+          ] }]} />
+        </div>
         {summarySheet}
       </div>
     );
@@ -17560,6 +17568,14 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           style={{ alignSelf: "center", height: 46, padding: "0 22px", borderRadius: 23, background: P.s2, color: P.text, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 15.5, fontWeight: 600 }}>
           <LayoutGrid size={18} /> Editar widgets
         </button>
+      )}
+      {!fechaVista && (
+        <FilasIOS grupos={[{ label: "Explorar", rows: [
+          { key: "cal", Icon: Calendar, color: IOS_COL.rojo, label: "Calendario", sub: "Tus entrenos, tu semana y tus turnos", onClick: () => TOOLS.openUtility && TOOLS.openUtility("agenda") },
+          { key: "mapa", Icon: MapPin, color: IOS_COL.verde, label: "Gimnasios y clima", sub: "Mapa cerca de ti y clima ahora", onClick: () => TOOLS.openUtility && TOOLS.openUtility("mapa") },
+          { key: "ciencia", Icon: Sparkles, color: IOS_COL.violeta, label: "Ciencia al día", sub: "Estudios y novedades de entrenamiento", onClick: () => TOOLS.openScience && TOOLS.openScience() },
+          { key: "com", Icon: Users, color: IOS_COL.celeste, label: "Comunidad", sub: "Desafíos, personas y publicaciones", onClick: () => TOOLS.openComunidad && TOOLS.openComunidad() },
+        ] }]} />
       )}
 
       {/* Solo cuando hay algo que atender: el check-in del día y la nota del coach. */}
@@ -20248,6 +20264,20 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
             { label: "Pasos", value: stepsEntries.length ? Math.round(stepsEntries[stepsEntries.length - 1].count).toLocaleString("es-CL") : "Sin registrar", onClick: onOpenCheckin },
             { label: "Sueño", value: sleepEntries.length ? `${kg(sleepEntries[sleepEntries.length - 1].hours)} h` : "Sin registrar", onClick: onOpenCheckin },
           ]} /> },
+            { key: "herr", node: <FilasIOS grupos={[
+              { label: "Seguimiento físico", rows: [
+                { key: "checkin", Icon: Camera, color: IOS_COL.naranja, label: "Check-in", sub: "Peso, sueño, fotos y cómo te sientes", onClick: () => TOOLS.openCheckin && TOOLS.openCheckin() },
+                TOOLS.openPhotos && { key: "fotos", Icon: Columns2, color: IOS_COL.azul, label: "Comparar fotos", sub: "Antes y después", onClick: TOOLS.openPhotos },
+              ] },
+              { label: "Culturismo", rows: [
+                { key: "posing", Icon: PersonStanding, color: IOS_COL.rojo, label: "Posing", sub: "Práctica de poses reglamentarias", onClick: () => TOOLS.openPosing && TOOLS.openPosing() },
+                { key: "prep", Icon: Trophy, color: IOS_COL.oro, label: "Competition Prep", sub: "Cuenta regresiva, categoría y peak week", onClick: () => TOOLS.openCompPrep && TOOLS.openCompPrep() },
+              ] },
+              { label: "Salud & IA", rows: [
+                { key: "labs", Icon: Activity, color: IOS_COL.teal, label: "Analítica", sub: "Historial de biomarcadores y peso", onClick: () => TOOLS.openLabs && TOOLS.openLabs() },
+                { key: "exam", Icon: FileText, color: IOS_COL.verde, label: "Exámenes con IA", sub: "Análisis inteligente de biomarcadores", onClick: () => TOOLS.openExams && TOOLS.openExams() },
+              ] },
+            ]} /> },
             { key: "cuerpo", node: <RowGroup label="Cuerpo" rows={[
             { label: "Medidas", value: lastMeasure ? daysAgoLabel(lastMeasure.date) : "—", onClick: () => setMeasureOpen(true) },
             !sinFotos && { label: "Fotos", value: photos.length ? String(photos.length) : "—", onClick: () => setCompareOpen(true) },
@@ -33290,6 +33320,21 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
         </SettingGroup>
       )}
 
+      <div style={{ marginBottom: 20 }}>
+        <FilasIOS grupos={[
+          { label: "Herramientas", rows: [
+            { key: "dev", Icon: Watch, color: IOS_COL.teal, label: "Dispositivos", sub: "WHOOP, Garmin o Salud", onClick: () => { onClose(); TOOLS.openDevices && TOOLS.openDevices(); } },
+            { key: "atajos", Icon: Smartphone, color: IOS_COL.gris, label: "Atajos de iPhone", sub: "Registrar con un toque desde la pantalla de inicio", onClick: () => { onClose(); TOOLS.openUtility && TOOLS.openUtility("atajos"); } },
+            { key: "guia", Icon: BookOpen, color: IOS_COL.azul, label: "Guía de términos", sub: "Qué significa cada etiqueta", onClick: () => { onClose(); TOOLS.openUtility && TOOLS.openUtility("guia"); } },
+            { key: "centro", Icon: LayoutGrid, color: IOS_COL.violeta, label: "Centro de control", sub: "Accesos rápidos", onClick: () => { onClose(); TOOLS.openControlCenter && TOOLS.openControlCenter(); } },
+          ] },
+          TOOLS.coach && { label: "Gestión", rows: [
+            TOOLS.coach.access && TOOLS.coach.access.agenda && { key: "agc", Icon: Calendar, color: IOS_COL.rojo, label: "Calendario del coach", sub: "Turnos y sesiones con tus atletas", onClick: () => { onClose(); TOOLS.coach.onOpenAgendaCoach(); } },
+            TOOLS.coach.canManageTeam && { key: "eq", Icon: Award, color: IOS_COL.oro, label: "Equipo y roles", sub: "Coaches, nutricionistas y permisos", onClick: () => { onClose(); TOOLS.coach.onOpenTeam(); } },
+          ] },
+        ].filter(Boolean)} />
+      </div>
+
       <SettingGroup label="Interfaz">
         <SettingRow Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Tema"
           hint={bg ? "Personalizado" : theme === "auto" ? "Automático (según tu teléfono)" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
@@ -33600,23 +33645,18 @@ const TABS = {
   // acceso rápido.
   alumno: [
     { id: "hoy", label: "Hoy", Icon: Home },
-    { id: "progreso", label: "Progreso", Icon: BarChart3 },
-    // "Entrenar" al medio (es lo que más se toca).
     { id: "entrenar", label: "Entrenar", Icon: Dumbbell },
-    // Nutrición ocupa el lugar de Agenda en la barra (se usa a diario);
-    // Agenda sigue accesible desde "Más".
     { id: "nutricion", label: "Nutrición", Icon: Utensils },
-    { id: "mas", label: "Más", Icon: MoreHorizontal },
+    { id: "progreso", label: "Progreso", Icon: BarChart3 },
   ],
-  // Plataforma unificada: ya no hay «modo coach» y «modo atleta». Una sola barra; las funciones de
-  // gestión viven en secciones dentro de Entrenar, Nutrición y Atletas.
+  // Plataforma unificada: una sola barra de 5 pestañas como máximo (guías de Apple). Lo que vivía en «Más»
+  // ahora está donde se usa (Progreso, Nutrición, Entrenar, Hoy) y lo de cuenta/sistema, en el avatar.
   todos: [
     { id: "hoy", label: "Hoy", Icon: Home },
-    { id: "progreso", label: "Progreso", Icon: BarChart3 },
     { id: "entrenar", label: "Entrenar", Icon: Dumbbell, sections: ["sesion", "rutina", "creador", "borradores", "indicaciones", "ia"] },
     { id: "nutricion", label: "Nutrición", Icon: Utensils, sections: ["plan", "editor"] },
+    { id: "progreso", label: "Progreso", Icon: BarChart3 },
     { id: "atletas", label: "Atletas", Icon: Users, sections: ["dashboard", "actividad", "progresion", "rankings", "cobros", "leads", "chat"] },
-    { id: "mas", label: "Más", Icon: MoreHorizontal },
   ],
   coach: [
     { id: "dashboard", label: "Panel", Icon: LayoutDashboard, sections: ["dashboard"] },
@@ -33634,7 +33674,7 @@ const NAV_VIEJA = {
   dashboard: () => ["atletas", "dashboard"],
   rutina: (sec) => (sec === "nutricion" ? ["nutricion", "editor"] : ["entrenar", sec || "rutina"]),
   indicaciones: (sec) => (sec === "chat" ? ["atletas", "chat"] : ["entrenar", "indicaciones"]),
-  cmas: () => ["mas", null],
+  cmas: () => ["hoy", null],
 };
 const SECTION_ICONS = {
   sesion: Play, plan: Utensils, editor: PencilLine,
@@ -33989,7 +34029,7 @@ const UTILITY_SCREENS = {
 
 // Easy Mode deja solo lo imprescindible en la barra inferior. Todo lo
 // demás sigue existiendo: vuelve al toque con el switch de Interfaz.
-const EASY_TAB_IDS = { coach: ["dashboard", "atletas", "rutina", "cmas"], alumno: ["hoy", "progreso", "entrenar", "nutricion", "mas"] };
+const EASY_TAB_IDS = { coach: ["dashboard", "atletas", "rutina", "cmas"], alumno: ["hoy", "progreso", "entrenar", "nutricion"] };
 const EASY_TAB_LABELS = { rutina: "Rutinas", agenda: "Calendario", cmas: "Más", nutricion: "Nutrición", hoy: "Inicio", entrenar: "Entrenar", progreso: "Progreso", dashboard: "Panel", atletas: "Atletas", mas: "Más" };
 
 /* ============================================================
@@ -37041,6 +37081,41 @@ const MasAcordeon = ({ groups, onOpenSearch }) => {
   );
 };
 
+/* ── Herramientas repartidas por la app (antes vivían todas en «Más») ──
+   `TOOLS` lo llena App en cada render con los mismos manejadores que usaba «Más»;
+   así cualquier pantalla abre una herramienta sin recibir 20 props. */
+const TOOLS = {};
+const IOS_COL = { naranja: "#FF9F0A", azul: "#0A84FF", rojo: "#FF453A", oro: "#E0A800", teal: "#2FA8C4", verde: "#30D158", violeta: "#8E6CF0", gris: "#7C7C84", celeste: "#32ADE6" };
+// Lista agrupada estilo Ajustes/Salud de iPhone: título de grupo en mayúsculas chicas, tarjeta con filas
+// de ícono de color + título + subtítulo + chevron, y separador fino que parte después del ícono.
+const FilasIOS = ({ grupos }) => (
+  <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    {grupos.map((g) => {
+      const rows = (g.rows || []).filter(Boolean);
+      if (!rows.length) return null;
+      return (
+        <div key={g.label}>
+          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: P.faint2, margin: "0 16px 8px" }}>{g.label}</div>
+          <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
+            {rows.map((r, i) => (
+              <button key={r.key || r.label} onClick={r.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "11px 14px", color: r.danger ? P.red : P.text }}>
+                <span style={{ width: 36, height: 36, borderRadius: 9, flexShrink: 0, background: r.color || IOS_COL.gris, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <r.Icon size={20} strokeWidth={2} />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: r.danger ? P.red : P.text }}>{r.label}</span>
+                  {r.sub && <span style={{ display: "block", fontSize: 14, color: P.faint, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.sub}</span>}
+                </span>
+                <ChevronRight size={18} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />
+                {i < rows.length - 1 && <span aria-hidden style={{ position: "absolute", left: 64, right: 0, bottom: 0, height: 1, background: P.line }} />}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
 const MasTab = ({ toast, sid, isDelegate, coach, onOpenComunidad, onOpenUtility, onOpenDevices, onOpenSettings, onOpenCheckin, onOpenPosing, onOpenAIChat, onOpenCompPrep, onOpenScience, onOpenAtlas, onOpenSupplements, onOpenLabs, onOpenPhotos, onOpenNutrition, onOpenExams, onOpenSearch, onOpenControlCenter }) => {
   // Cuatro grupos plegados. Mensajes, Nutrición y Coach IA ya tienen su sitio
   // (barra de pestañas y cabecera), así que no se repiten acá.
@@ -37396,7 +37471,6 @@ const HeaderActions = ({ sid, initial, onAI, onChat, onProfile, inbox }) => {
   const btn = { position: "relative", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 };
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, padding: "calc(2px + env(safe-area-inset-top)) 12px 0" }}>
-      <ThemeCycle />
       {inbox && (
         <button onClick={inbox.onOpen} aria-label={inbox.count ? `Bandeja de entrada: ${inbox.count} nuevos` : "Bandeja de entrada"} title="Bandeja de entrada" style={btn}>
           <Inbox size={22} strokeWidth={1.8} />
@@ -41001,6 +41075,19 @@ const App = () => {
   // no se cambia de sección, y cada franja que queda arriba o abajo es
   // alto que le falta a lo único que importa —la serie que toca—.
   const enSesion = tab === "entrenar" && (!sub || sub === "sesion") && !!active;
+  // Herramientas que antes colgaban de «Más»: ahora las abren las pantallas donde se usan.
+  Object.assign(TOOLS, {
+    openComunidad: () => setComunidadOpen(true), openUtility: (id) => setUtility(id), openDevices: () => setDevicesOpen(true),
+    openControlCenter: () => setControlCenterOpen(true), openSettings: () => setMoreOpen(true),
+    openCheckin: () => { setTab("hoy"); setAutoOpenCheckin(true); }, openPosing: () => { setTab("hoy"); setAutoOpenPosing(true); },
+    openCompPrep: () => setCompPrepOpen(true), openScience: () => setScienceOpen(true),
+    openAtlas: () => { setAtlasInitialQuery(""); setAtlasOpen(true); }, openSupplements: () => setSupplementsOpen(true),
+    openLabs: () => setLabsOpen(true), openExams: () => setExamsOpen(true),
+    openPhotos: myTeamId ? undefined : () => setPhotosOpen(true),
+    coach: canCoach ? { access: roleTabAccess, canManageTeam: myRoleMeta.manageTeam, onGo: irA, onOpenTeam: () => setEquipoOpen(true),
+      onOpenCompare: () => setCompareOpen(true), onOpenAgendaCoach: () => setUtility("agenda-coach"),
+      onResetPlan: roleTabAccess.rutina === "edit" ? () => setConfirmReset(true) : null } : null,
+  });
 
   // Sin pantalla de carga: mientras se verifica la sesión solo hay fondo negro (sin destello de la landing).
   if (loading) return <div style={{ minHeight: "100dvh", background: "#000000" }} />;
