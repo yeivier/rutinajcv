@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v548";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v549";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -14750,6 +14750,8 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
 
   const empezarDia = (d) => {
     if (active) { setConfirmSwitch(d); return; }
+    // Con «Armar mi plan al empezar» activado (por defecto), cualquier rutina abre primero la pantalla animada del plan de hoy.
+    if (planAutoActivo() && !d.free && !d._fecha) { setPreviewDay(diaConComplementos(plan.days, d)); return; }
     if (gymDef) { recordarGimnasio(gymDef); startSession(d, gymDef, d._fecha); }
     else setPidiendoGym(d);
   };
