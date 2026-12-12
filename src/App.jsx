@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v537";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v538";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -17662,10 +17662,29 @@ const serieDe = (arr, campo) => (arr || [])
   .filter((x) => x.date && isFinite(x.v));
 // Métricas de salud (reloj + check-in) con la misma lógica de fichas de Nutrición: anillo, mini-gráfico y detalle al tocar.
 // Cada una trae su serie, el último valor, el % del anillo y el color.
-function saludMetricas(history) {
+// Fecha (YYYY-MM-DD) del dato de salud más reciente (nunca futura): los paneles se anclan ahí, no a «hoy».
+function saludAncla(history) {
   const h = history || {};
-  const ult = (a) => (a && a.length ? a[a.length - 1] : null);
+  const hoy = diaCL(Date.now());
+  let m = "";
+  [h.physio, h.sleep, h.steps, h.bodyweight].forEach((a) => (a || []).forEach((e) => { const k = String(e.date || "").slice(0, 10); if (k && k <= hoy && k > m) m = k; }));
+  return m || hoy;
+}
+function saludMetricas(history, opts = {}) {
+  const h = history || {};
+  const { dias, hasta, semana } = opts;
+  const desde = dias && hasta ? new Date(new Date(hasta + "T12:00:00").getTime() - dias * 86400000).toISOString().slice(0, 10) : null;
   const nf = (v, d = 0) => (d ? v.toFixed(d).replace(".", ",") : String(Math.round(v)));
+  const vent = (serie) => {
+    let r = serie;
+    if (desde) r = r.filter((x) => { const k = String(x.date).slice(0, 10); return k >= desde && (!hasta || k <= hasta); });
+    if (semana && r.length) {
+      const g = new Map();
+      r.forEach((x) => { const k = weekKey(x.date); const c = g.get(k) || { s: 0, n: 0 }; c.s += x.v; c.n++; g.set(k, c); });
+      r = [...g.entries()].sort((p, q) => p[0] - q[0]).map(([k, c]) => ({ date: new Date(k).toISOString(), d: fmtDate(new Date(k)), v: Math.round((c.s / c.n) * 10) / 10 }));
+    }
+    return r;
+  };
   const defs = [
     { k: "recup", label: "Recuperación", Icon: HeartPulse, serie: serieDe(h.physio, "recovery").filter((x) => x.v > 0), unit: "%", dec: 0, kind: "bar", anillo: (v) => v },
     { k: "calsueno", label: "Calificación del sueño", Icon: Moon, serie: serieDe(h.sleep, (e) => (e.scorePct != null ? +e.scorePct : e.efficiencyPct != null ? +e.efficiencyPct : NaN)).filter((x) => x.v > 0), unit: "%", dec: 0, kind: "bar", anillo: (v) => v },
@@ -17676,10 +17695,11 @@ function saludMetricas(history) {
     { k: "rhr", label: "Pulso en reposo", Icon: Heart, serie: serieDe(h.physio, "restingHr").filter((x) => x.v > 0), unit: "lpm", dec: 0, kind: "line", anillo: null },
     { k: "hrv", label: "Variabilidad (HRV)", Icon: Activity, serie: serieDe(h.physio, "hrv").filter((x) => x.v > 0), unit: "ms", dec: 0, kind: "line", anillo: null },
   ];
-  return defs.filter((m) => m.serie.length > 0).map((m) => {
-    const u = ult(m.serie);
+  return defs.map((m) => ({ ...m, serie: vent(m.serie) })).filter((m) => m.serie.length > 0).map((m) => {
+    const u = m.serie[m.serie.length - 1];
+    const prom = m.serie.reduce((a, x) => a + x.v, 0) / m.serie.length;
     const val = m.k === "pasos" ? Math.round(u.v).toLocaleString("es-CL") : nf(u.v, m.dec);
-    return { ...m, ultimo: u, value: val, ring: m.anillo ? Math.max(0, Math.min(100, m.anillo(u.v))) : undefined,
+    return { ...m, ultimo: u, prom, value: val, ring: m.anillo ? Math.max(0, Math.min(100, m.anillo(u.v))) : undefined, ringProm: m.anillo ? Math.max(0, Math.min(100, m.anillo(prom))) : undefined,
       spark: m.serie.slice(-14).map((x) => x.v), sub: u.d ? `Último dato · ${u.d}` : "" };
   });
 }
@@ -19021,207 +19041,159 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
 // las métricas fisiológicas diarias de WHOOP — recuperación, FC en
 // reposo, HRV, esfuerzo…) en una sola pantalla con gráficos.
 const HealthDashboardSheet = ({ open, onClose, history }) => {
-  const [dias, setDias] = useState(14);
-  const [vista, setVista] = useState("dia"); // "dia" | "semana"
-  useEffect(() => { if (!open) { setDias(14); setVista("dia"); } }, [open]);
-
-  const bw = history.bodyweight || [];
-  const steps = history.steps || [];
-  const sleep = history.sleep || [];
-  const physio = history.physio || [];
-
-  // Cada serie sale por día o por semana según la vista elegida.
-  const serieDe = (entries, field) => vista === "semana" ? porSemanaSerie(entries, field, dias) : ultimosDias(entries, field, dias);
-  const pesoSerie = useMemo(() => serieDe(bw, "kg"), [bw, dias, vista]);
-  const pasosSerie = useMemo(() => serieDe(steps, "count"), [steps, dias, vista]);
-  const suenoSerie = useMemo(() => serieDe(sleep, "hours"), [sleep, dias, vista]);
-  const recuperacionSerie = useMemo(() => serieDe(physio, "recovery"), [physio, dias, vista]);
-  const rhrSerie = useMemo(() => serieDe(physio, "restingHr"), [physio, dias, vista]);
-  const hrvSerie = useMemo(() => serieDe(physio, "hrv"), [physio, dias, vista]);
-  const strainSerie = useMemo(() => serieDe(physio, "strain"), [physio, dias, vista]);
-
-  const recovAvg = useMemo(() => promedioCampo(physio, "recovery", dias), [physio, dias]);
-  const physioStats = useMemo(() => {
-    const stats = [];
-    const add = (field, label, unit, dec = 0) => {
-      const a = promedioCampo(physio, field, dias);
-      if (a != null) stats.push({ label, unit, value: dec ? a.toFixed(dec).replace(".", ",") : Math.round(a).toLocaleString("es-CL") });
-    };
-    add("spo2", "Oxígeno en sangre", "%", 1);
-    add("skinTemp", "Temp. cutánea", "°C", 1);
-    add("maxHr", "FC máxima", "lpm");
-    add("avgHr", "FC promedio", "lpm");
-    add("calories", "Energía quemada", "cal");
-    return stats;
-  }, [physio, dias]);
-
-  // Detalle y fases del sueño: solo lo trae un reloj importado, no el
-  // check-in manual — se promedia sobre las noches que sí lo tienen.
-  const detalle = useMemo(() => {
-    const cutoff = Date.now() - dias * 86400000;
-    const recientes = sleep.filter((e) => new Date(e.date).getTime() >= cutoff && e.efficiencyPct != null);
-    if (!recientes.length) return null;
-    const avg = (f) => { const v = recientes.filter((e) => e[f] != null); return v.length ? v.reduce((s, e) => s + e[f], 0) / v.length : null; };
-    const conNecesidad = recientes.filter((e) => e.needMin);
-    const necesidadCubierta = conNecesidad.length
-      ? Math.round((conNecesidad.reduce((s, e) => s + (e.hours || 0) / (e.needMin / 60), 0) / conNecesidad.length) * 100)
-      : null;
+  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
+  const [dias, setDias] = useState(30);
+  const [semana, setSemana] = useState(false);
+  const [foco, setFoco] = useState("recup");
+  const [detalleK, setDetalleK] = useState(null);
+  useEffect(() => { if (open) { setDias(30); setSemana(false); setFoco("recup"); setDetalleK(null); } }, [open]);
+  const hist = history || {};
+  const ancla = useMemo(() => saludAncla(hist), [hist]);
+  const hoy = diaCL(Date.now());
+  const ms = useMemo(() => saludMetricas(hist, { dias, hasta: ancla, semana }), [hist, dias, ancla, semana]);
+  const msDia = useMemo(() => saludMetricas(hist, { dias, hasta: ancla }), [hist, dias, ancla]);
+  const porK = (k) => ms.find((m) => m.k === k);
+  const mFoco = porK(foco) || ms[0];
+  const desdeKey = new Date(new Date(ancla + "T12:00:00").getTime() - dias * 86400000).toISOString().slice(0, 10);
+  const enV = (e) => { const k = String(e.date || "").slice(0, 10); return k >= desdeKey && k <= ancla; };
+  const physio = (hist.physio || []).filter(enV), sleep = (hist.sleep || []).filter(enV);
+  const prom = (arr, f) => { const v = arr.filter((e) => e[f] != null && isFinite(+e[f])).map((e) => +e[f]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const stats = [
+    ["spo2", "Oxígeno en sangre", "%", 1, "#4DE3FF"], ["skinTemp", "Temp. cutánea", "°C", 1, "#FF6B6B"], ["maxHr", "FC máxima", "lpm", 0, "#FF6B6B"],
+    ["avgHr", "FC promedio", "lpm", 0, "#FFE14D"], ["calories", "Energía quemada", "cal", 0, "#33F0A0"],
+  ].map(([f, label, unit, dec, col]) => { const a = prom(physio, f); return a == null ? null : { label, unit, col, value: dec ? a.toFixed(dec).replace(".", ",") : Math.round(a).toLocaleString("es-CL") }; }).filter(Boolean);
+  const detalle = (() => {
+    const rec = sleep.filter((e) => e.efficiencyPct != null);
+    if (!rec.length) return null;
+    const avg = (f) => { const v = rec.filter((e) => e[f] != null); return v.length ? v.reduce((s2, e) => s2 + e[f], 0) / v.length : null; };
+    const conNec = rec.filter((e) => e.needMin);
+    const necesidad = conNec.length ? Math.round((conNec.reduce((s2, e) => s2 + (e.hours || 0) / (e.needMin / 60), 0) / conNec.length) * 100) : null;
     const light = avg("lightMin"), deep = avg("deepMin"), rem = avg("remMin");
-    const fases = (light || deep || rem) ? [
-      { name: "Ligero", value: Math.round(light || 0) },
-      { name: "Profundo", value: Math.round(deep || 0) },
-      { name: "REM", value: Math.round(rem || 0) },
-    ] : null;
-    return {
-      n: recientes.length,
-      efficiency: Math.round(avg("efficiencyPct")),
-      consistency: avg("consistencyPct") != null ? Math.round(avg("consistencyPct")) : null,
-      necesidadCubierta, fases,
-      score: avg("scorePct") != null ? Math.round(avg("scorePct")) : null,
-      respRate: avg("respRate"),
-      inBedMin: avg("inBedMin") != null ? Math.round(avg("inBedMin")) : null,
-      awakeMin: avg("awakeMin") != null ? Math.round(avg("awakeMin")) : null,
-      debtMin: avg("debtMin") != null ? Math.round(avg("debtMin")) : null,
-    };
-  }, [sleep, dias]);
-
-  const hayPhysio = recuperacionSerie.length || physioStats.length || rhrSerie.length;
-  const hayDatos = pesoSerie.length || pasosSerie.length || suenoSerie.length || hayPhysio;
+    return { n: rec.length, efficiency: Math.round(avg("efficiencyPct")), consistency: avg("consistencyPct") != null ? Math.round(avg("consistencyPct")) : null, necesidad,
+      fases: (light || deep || rem) ? [{ name: "Ligero", value: Math.round(light || 0) }, { name: "Profundo", value: Math.round(deep || 0) }, { name: "REM", value: Math.round(rem || 0) }] : null,
+      inBed: avg("inBedMin") != null ? Math.round(avg("inBedMin")) : null, awake: avg("awakeMin") != null ? Math.round(avg("awakeMin")) : null, deuda: avg("debtMin") != null ? Math.round(avg("debtMin")) : null,
+      resp: avg("respRate") };
+  })();
+  if (!rendered) return null;
   const nl = (n) => n.toLocaleString("es-CL");
-
+  const bg = { position: "fixed", inset: 0, zIndex: 55, background: "linear-gradient(180deg,#141414 0%,#070707 55%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
+  const tarjeta = { background: "#0F0F11", border: "1px solid #2C2C32", borderRadius: 28 };
+  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 700, background: on ? "#fff" : "#1A1A1D", color: on ? "#000" : "#E4E4E4", flexShrink: 0 });
+  const hero = ["recup", "calsueno", "esfuerzo"].map((k) => porK(k)).filter(Boolean);
+  const resto = ms.filter((m) => !["recup", "calsueno", "esfuerzo"].includes(m.k));
+  const dsel = ms.find((m) => m.k === detalleK) || msDia.find((m) => m.k === detalleK);
+  const barraProg = (label, pct, col) => (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: "#E4E4E4", marginBottom: 6 }}><span>{label}</span><span className="num" style={{ fontWeight: 800, color: "#fff" }}>{pct}%</span></div>
+      <div style={{ height: 9, borderRadius: 5, background: `${col}26`, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, background: col, borderRadius: 5, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} /></div>
+    </div>
+  );
   return (
-    <Sheet open={open} onClose={onClose} title="Dashboard de salud" tall>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <SectionSwitch value={dias} onChange={setDias}
-          items={[{ id: 14, label: "14 días" }, { id: 30, label: "30 días" }, { id: 90, label: "90 días" }]} />
-        <SectionSwitch value={vista} onChange={setVista}
-          items={[{ id: "dia", label: "Por día" }, { id: "semana", label: "Por semana" }]} />
-
-        <MetricasSaludGrid history={history} />
-        {!hayDatos ? (
-          <Card style={{ padding: 22, textAlign: "center" }}>
-            <div style={{ fontSize: 14, color: P.faint2, lineHeight: 1.5 }}>
-              Todavía no hay datos en este periodo. Se cargan desde el Check-in, o de una sola
-              vez importando el archivo de tu reloj (Más → Dispositivos).
+    <SheetPortal>
+      <div className={closing ? "scrimOut" : "scrimIn"}>
+        <div style={bg}>
+          <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
+            <button onClick={onClose} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
+            <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>Salud</div>
+          </div>
+          <div style={{ padding: "6px 18px 0", display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
+              {[7, 14, 30, 90].map((d) => <button key={d} onClick={() => setDias(d)} aria-pressed={dias === d} style={pill(dias === d)}>{d} días</button>)}
+              <span style={{ width: 8, flexShrink: 0 }} />
+              <button onClick={() => setSemana(false)} aria-pressed={!semana} style={pill(!semana)}>Por día</button>
+              <button onClick={() => setSemana(true)} aria-pressed={semana} style={pill(semana)}>Por semana</button>
             </div>
-          </Card>
-        ) : (
-          <>
-            {/* ---------- Recuperación (reloj) ---------- */}
-            {recuperacionSerie.length > 0 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
-                  <div>
-                    <div style={{ fontSize: 13, color: P.faint2 }}>Recuperación</div>
-                    {recovAvg != null && (
-                      <div className="num" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>
-                        {Math.round(recovAvg)}<span style={{ fontSize: 13, color: P.faint2, marginLeft: 3 }}>% promedio</span>
-                      </div>
-                    )}
+            {ancla < hoy && ms.length > 0 && <div style={{ fontSize: 13, color: "#BDBDBD", marginTop: -4 }}>Mostrando hasta tu último dato importado: <b style={{ color: "#fff" }}>{fmtDate(ancla + "T12:00:00")}</b></div>}
+
+            {ms.length === 0 ? (
+              <div style={{ ...tarjeta, padding: 26, textAlign: "center", color: "#BDBDBD", fontSize: 15.5, lineHeight: 1.5 }}>
+                Todavía no hay datos de salud. Súbelos desde <b style={{ color: "#fff" }}>Dispositivos</b> (WHOOP, Garmin o Salud) o regístralos en el Check-in, y aquí verás anillos, gráficos y tendencias.
+              </div>
+            ) : (
+              <>
+                {hero.length > 0 && (
+                  <div style={{ ...tarjeta, padding: "20px 12px 16px", display: "grid", gridTemplateColumns: `repeat(${hero.length}, 1fr)`, gap: 4 }}>
+                    {hero.map((m) => (
+                      <button key={m.k} onClick={() => setFoco(m.k)} aria-label={`${m.label}: ${m.value}. Ver gráfico`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, opacity: foco === m.k ? 1 : .72, transition: "opacity .25s ease" }}>
+                        <Anillo pct={m.ringProm != null ? m.ringProm : m.ring} size={96} stroke={9} color={COL_M[m.k]}>
+                          <span className="num" style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-.03em" }}>{m.k === "esfuerzo" ? m.prom.toFixed(1).replace(".", ",") : Math.round(m.prom)}</span>
+                        </Anillo>
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: foco === m.k ? COL_M[m.k] : "#E4E4E4", textAlign: "center", lineHeight: 1.2 }}>{m.label.replace(" (0–21)", "")}</span>
+                        <span style={{ fontSize: 11.5, color: "#BDBDBD" }}>promedio</span>
+                      </button>
+                    ))}
                   </div>
-                  {recovAvg != null && <Ring pct={recovAvg} size={62} stroke={8} />}
-                </div>
-                <BarChartBox data={recuperacionSerie} unit="%" color={COL_M.recup} height={150} />
-              </Card>
-            )}
-            {rhrSerie.length >= 2 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Frecuencia cardíaca en reposo (lpm)</div>
-                <ChartBox data={rhrSerie} unit="lpm" accent={COL_M.rhr} />
-              </Card>
-            )}
-            {hrvSerie.length >= 2 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Variabilidad de la FC — HRV (ms)</div>
-                <ChartBox data={hrvSerie} unit="ms" accent={COL_M.hrv} />
-              </Card>
-            )}
-            {strainSerie.length > 0 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Esfuerzo diario</div>
-                <BarChartBox data={strainSerie} unit="" color={COL_M.strain} />
-              </Card>
-            )}
-            {physioStats.length > 0 && (
-              <Card style={{ padding: 16 }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 12 }}>Promedios del periodo</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-                  {physioStats.map((s, i) => <DashStat key={i} label={s.label} value={s.value} unit={s.unit} />)}
-                </div>
-              </Card>
-            )}
+                )}
 
-            {/* ---------- Básicos (check-in) ---------- */}
-            {pesoSerie.length > 0 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Peso corporal (kg)</div>
-                <ChartBox data={pesoSerie} unit="kg" accent={COL_M.peso} />
-              </Card>
-            )}
-            {pasosSerie.length > 0 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Pasos</div>
-                <BarChartBox data={pasosSerie} unit="pasos" color={COL_M.pasos} />
-              </Card>
-            )}
-
-            {/* ---------- Sueño ---------- */}
-            {suenoSerie.length > 0 && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 6 }}>Horas de sueño</div>
-                <BarChartBox data={suenoSerie} unit="h" color={COL_M.sueno} />
-              </Card>
-            )}
-            {detalle && detalle.fases && (
-              <Card style={{ padding: "15px 15px 6px" }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 2 }}>Composición del sueño (promedio, min)</div>
-                <PieChartBox data={detalle.fases} unit="min" colors={["#B28CFF", "#6BB0FF", "#33F0DC"]} />
-              </Card>
-            )}
-            {detalle && (
-              <Card style={{ padding: 16 }}>
-                <div style={{ fontSize: 13, color: P.faint2, marginBottom: 14 }}>
-                  Detalle de sueño — promedio de {detalle.n} {detalle.n === 1 ? "noche" : "noches"} con datos de reloj
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: 14, marginBottom: 14 }}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                    <Ring pct={detalle.efficiency} size={80} stroke={9} />
-                    <span style={{ fontSize: 12, color: P.faint2 }}>Eficiencia</span>
+                {mFoco && (
+                  <div style={{ ...tarjeta, padding: "16px 14px 10px" }}>
+                    <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 12 }}>
+                      {ms.map((m) => <button key={m.k} onClick={() => setFoco(m.k)} aria-pressed={foco === m.k} style={{ ...pill(foco === m.k), background: foco === m.k ? COL_M[m.k] : "#1A1A1D", color: foco === m.k ? "#000" : "#E4E4E4", height: 32, fontSize: 12.5 }}>{m.label.replace(" (0–21)", "")}</button>)}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", padding: "0 4px" }}>
+                      <span style={{ fontSize: 13, color: "#BDBDBD" }}>{mFoco.label}</span>
+                      <button onClick={() => setDetalleK(mFoco.k)} style={{ fontSize: 13, fontWeight: 700, color: COL_M[mFoco.k], display: "inline-flex", alignItems: "center", gap: 3 }}>Detalle <ChevronRight size={15} /></button>
+                    </div>
+                    <div key={foco + String(semana) + dias} className="tabIn">
+                      <ScrubChart data={mFoco.serie} unit={mFoco.unit} color={COL_M[mFoco.k]} kind={mFoco.kind} dec={mFoco.dec} height={200} />
+                    </div>
                   </div>
-                  {detalle.consistency != null && (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                      <Ring pct={detalle.consistency} size={80} stroke={9} />
-                      <span style={{ fontSize: 12, color: P.faint2 }}>Regularidad</span>
-                    </div>
-                  )}
-                  {detalle.necesidadCubierta != null && (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                      <Ring pct={detalle.necesidadCubierta} size={80} stroke={9} />
-                      <span style={{ fontSize: 12, color: P.faint2 }}>Necesidad cubierta</span>
-                    </div>
-                  )}
-                </div>
-                <RowGroup rows={[
-                  detalle.score != null && { label: "Calificación del sueño (prom.)", value: `${detalle.score}%` },
-                  detalle.inBedMin != null && { label: "Tiempo en la cama (prom.)", value: `${nl(detalle.inBedMin)} min` },
-                  detalle.awakeMin != null && { label: "Tiempo despierto (prom.)", value: `${nl(detalle.awakeMin)} min` },
-                  detalle.debtMin != null && { label: "Deuda de sueño (prom.)", value: `${nl(detalle.debtMin)} min` },
-                  detalle.respRate != null && { label: "Frecuencia respiratoria (prom.)", value: `${detalle.respRate.toFixed(1).replace(".", ",")} rpm` },
-                ].filter(Boolean)} />
-              </Card>
-            )}
-          </>
-        )}
+                )}
 
-        {/* Lo que trae el reloj y NO es una métrica diaria: las actividades
-            (cardio, deporte) y el diario de conductas. Van acá y no entre
-            las sesiones de fuerza a propósito — una corrida no tiene
-            series ni repeticiones, y sumarla al tonelaje sería mentir. */}
-        <ActividadesImportadas history={history} />
-        <CruceDiario history={history} />
-        <DiarioImportado history={history} />
+                {resto.length > 0 && (
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
+                    {resto.map((m, i) => (
+                      <MetricCard key={m.k} k={m.k} Icon={m.Icon} label={m.label} value={m.value} unit={m.unit} ring={m.ring} spark={m.spark} sparkKind={m.kind === "bar" ? "bar" : undefined} sub={m.sub}
+                        color={COL_M[m.k]} wide={resto.length % 2 === 1 && i === resto.length - 1} onClick={() => setDetalleK(m.k)} />
+                    ))}
+                  </div>
+                )}
+
+                {detalle && (
+                  <div style={{ ...tarjeta, padding: "18px 18px 20px" }}>
+                    <div style={{ fontSize: 13, color: "#BDBDBD", marginBottom: 14 }}>Sueño · promedio de {detalle.n} {detalle.n === 1 ? "noche" : "noches"}</div>
+                    {detalle.fases && <PieChartBox data={detalle.fases} unit="min" colors={["#B28CFF", "#6BB0FF", "#33F0DC"]} />}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: detalle.fases ? 6 : 0 }}>
+                      {barraProg("Eficiencia", detalle.efficiency, "#33F0DC")}
+                      {detalle.consistency != null && barraProg("Regularidad", detalle.consistency, "#6BB0FF")}
+                      {detalle.necesidad != null && barraProg("Necesidad de sueño cubierta", Math.min(100, detalle.necesidad), "#B28CFF")}
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
+                      {[["En la cama", detalle.inBed, "min"], ["Despierto", detalle.awake, "min"], ["Deuda", detalle.deuda, "min"], ["Respiración", detalle.resp != null ? detalle.resp.toFixed(1).replace(".", ",") : null, "rpm"]].filter((x) => x[1] != null).map(([l, v, u]) => (
+                        <div key={l} style={{ background: "#1A1A1D", borderRadius: 18, padding: "12px 14px" }}>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{u}</span></div>
+                          <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{l}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {stats.length > 0 && (
+                  <div style={{ ...tarjeta, padding: "16px 16px 18px" }}>
+                    <div style={{ fontSize: 13, color: "#BDBDBD", marginBottom: 12 }}>Promedios del periodo</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                      {stats.map((st) => (
+                        <div key={st.label} style={{ background: "#1A1A1D", borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{st.value}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{st.unit}</span></div>
+                          <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{st.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <ActividadesImportadas history={history} />
+            <CruceDiario history={history} />
+            <DiarioImportado history={history} />
+          </div>
+        </div>
       </div>
-    </Sheet>
+      <MetricSheet open={!!dsel} onClose={() => setDetalleK(null)} title={dsel ? dsel.label : ""} serie={dsel ? dsel.serie : []} unit={dsel ? dsel.unit : ""}
+        color={dsel ? COL_M[dsel.k] : undefined} kind={dsel ? dsel.kind : "line"} dec={dsel ? dsel.dec : 1} goal={dsel ? dsel.goal : undefined} goalLabel={dsel ? dsel.goalLabel : undefined} />
+    </SheetPortal>
   );
 };
 
