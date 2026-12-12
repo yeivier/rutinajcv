@@ -23,7 +23,7 @@
 // número no borra nada nuevo — el cache-busting de arriba es por el shell,
 // no por el código del propio worker — pero sirve para que quede registrado
 // cuándo se agregó esta capacidad.
-const CACHE_NAME = "forja-shell-v6";
+const CACHE_NAME = "forja-shell-v7";
 const SHELL_URLS = ["/", "/index.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -36,11 +36,19 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((names) => Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    // Había una caché de una versión anterior: quien tenga la app abierta (por ejemplo una pestaña de Safari que
+    // quedó con una copia vieja) la recarga UNA vez para pasar a la versión actual. En una instalación nueva no hay
+    // nada viejo, así que no recarga (y no puede entrar en un bucle: este service worker ya queda activo).
+    const habiaViejo = names.some((n) => n !== CACHE_NAME);
+    await Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)));
+    await self.clients.claim();
+    if (habiaViejo) {
+      const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      cs.forEach((c) => { try { c.navigate(c.url); } catch (e) {} });
+    }
+  })());
 });
 
 // Lo que NO cambia para una URL dada: bundle.js?v=NN, los trozos con hash
