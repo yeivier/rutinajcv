@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v553";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v554";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -17219,7 +17219,13 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           : { pct: cl((v / 21) * 100), l1: "Meta 14 de 21", l2: v >= 14 ? "Carga alta" : `Faltan ${f1(14 - v)}` };
         return { k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, meta, on: () => { setRecupFoco({ recup: "rec", calsueno: "sueno", esfuerzo: "esfuerzo" }[m.k] || "rec"); setRecupOpen(true); } };
       }),
-      { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
+      { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", on: () => setStatDetail("volumen"),
+        meta: (() => {
+          const prev = vs.slice(-5, -1).map((x) => x.v).filter((x) => x > 0), cur = vs[vs.length - 1].v;
+          const prom = prev.length ? prev.reduce((s, x) => s + x, 0) / prev.length : 0;
+          if (!prom) return { pct: cur > 0 ? 100 : 0, l1: "Esta semana", l2: "Aún sin promedio previo" };
+          return { pct: cl((cur / prom) * 100), l1: `Promedio 4 sem: ${f1(prom)} t`, l2: cur >= prom ? "Superas tu promedio" : `Faltan ${f1(prom - cur)} t` };
+        })() },
       { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", meta: { pct: d.adherence == null ? 0 : cl(d.adherence), l1: d.adherence == null ? "Sin datos aún" : `Adherencia ${Math.round(d.adherence)} %`, l2: "Meta 80 %" }, on: () => setStatDetail("racha") },
       mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: kcalMeta > 0 ? kcalComidas.toLocaleString("es-CL") : `${mealsDoneCount}/${mealsTotal}`, unit: kcalMeta > 0 ? "kcal" : "", meta: comidasMeta, on: onOpenNutrition },
     ].filter(Boolean);
@@ -17365,12 +17371,14 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   {
     const mesN = new Date().toLocaleDateString("es-CL", { month: "long", timeZone: TZ_CL });
     const diasMes = new Set((history.sessions || []).map((x) => diaCL(new Date(x.date).getTime())).filter((k) => k.slice(0, 7) === todayKey.slice(0, 7))).size;
-    WID.reto = { Icon: Trophy, label: "Reto del mes", desc: "Días entrenados este mes, meta 20", opcional: true, tile: { k: "reto", Icon: Trophy, label: "Reto del mes", value: String(diasMes), unit: "/ 20", ring: Math.min(100, diasMes / 20 * 100), sub: `Reto de ${mesN}`, on: () => setStatDetail("racha") } };
+    WID.reto = { Icon: Trophy, label: "Reto del mes", desc: "Días entrenados este mes, meta 20", opcional: true, tile: { k: "reto", Icon: Trophy, label: "Reto del mes", value: String(diasMes), unit: "/ 20", meta: { pct: Math.min(100, diasMes / 20 * 100), l1: "Meta 20 días", l2: diasMes >= 20 ? "Reto cumplido" : `Faltan ${20 - diasMes} · ${mesN}` }, on: () => setStatDetail("racha") } };
     const ultS = [...(history.sessions || [])].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
     const sinEnt = ultS ? Math.max(0, Math.round((new Date(todayKey + "T12:00:00") - new Date(diaCL(new Date(ultS.date).getTime()) + "T12:00:00")) / 864e5)) : null;
-    WID.descanso = { Icon: Moon, label: "Días sin entrenar", desc: "Cuánto llevas desde tu último entreno", opcional: true, tile: { k: "descanso", Icon: Moon, label: "Sin entrenar", value: sinEnt == null ? "—" : String(sinEnt), unit: sinEnt === 1 ? "día" : "días", sub: sinEnt == null ? "Aún sin sesiones" : sinEnt === 0 ? "Hoy entrenaste" : "desde tu último entreno", on: () => setStatDetail("racha") } };
+    WID.descanso = { Icon: Moon, label: "Días sin entrenar", desc: "Cuánto llevas desde tu último entreno", opcional: true, tile: { k: "descanso", Icon: Moon, label: "Sin entrenar", value: sinEnt == null ? "—" : String(sinEnt), unit: sinEnt === 1 ? "día" : "días",
+      meta: sinEnt == null ? { pct: 0, l1: "Aún sin sesiones", l2: "Registra tu primer entreno" } : { pct: Math.max(0, 100 - sinEnt * 25), color: sinEnt <= 1 ? "#6BE87B" : sinEnt <= 3 ? "#FFE35E" : "#EA3434", l1: "Ideal: entrenar cada 1–2 días", l2: sinEnt === 0 ? "Hoy entrenaste" : sinEnt <= 1 ? "Vas al día" : "Hace rato sin entrenar" }, on: () => setStatDetail("racha") } };
     const cd = plan && plan.athlete && plan.athlete.compDate ? Math.ceil((new Date(plan.athlete.compDate + "T12:00:00") - new Date(todayKey + "T12:00:00")) / 864e5) : null;
-    WID.competencia = { Icon: Award, label: "Competencia", desc: "Cuenta atrás a tu competencia", opcional: true, tile: { k: "competencia", Icon: Award, label: "Competencia", value: cd != null && cd >= 0 ? String(cd) : "—", unit: "días", sub: cd != null && cd >= 0 ? "para tu competencia" : "Sin fecha definida", on: () => setStatDetail("racha") } };
+    WID.competencia = { Icon: Award, label: "Competencia", desc: "Cuenta atrás a tu competencia", opcional: true, tile: { k: "competencia", Icon: Award, label: "Competencia", value: cd != null && cd >= 0 ? String(cd) : "—", unit: "días",
+      meta: cd != null && cd >= 0 ? { pct: Math.max(0, Math.min(100, 100 * (1 - cd / 112))), l1: "Cuenta regresiva", l2: cd > 112 ? "Falta para tu prep de 16 sem" : "Prep de 16 semanas" } : { pct: 0, l1: "Sin fecha definida", l2: "Fíjala en tu perfil" }, on: () => setStatDetail("racha") } };
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
   const esOpc = (k) => !!(WID[k] && WID[k].opcional);
