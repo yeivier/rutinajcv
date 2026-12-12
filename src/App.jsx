@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v550";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v551";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16904,6 +16904,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const swDia = useRef(null);
   const [recupOpen, setRecupOpen] = useState(false);
   const [recupFoco, setRecupFoco] = useState("rec");
+  const [metaPesoOpen, setMetaPesoOpen] = useState(false);
+  const [metaPesoTxt, setMetaPesoTxt] = useState("");
   const [statDetail, setStatDetail] = useState(null);  // "adherencia" | "racha" | "peso" | "volumen" | "pasos" | "agua" | "sueno"
   const [checkinOpen, setCheckinOpen] = useState(false);
   // Qué ficha del check-in está abierta (null = la grilla).
@@ -17183,14 +17185,41 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     const vs = volumenSemanal(history.sessions, 8), ss = sesionesSemanales(history.sessions, 8);
     const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
     const dBw = bw.length > 1 ? bw[bw.length - 1].v - bw[bw.length - 2].v : null;
+    const hoyK = todayISO().slice(0, 10);
+    const pm = +((history.metas || {}).peso) || 0;
+    const cl = (x) => Math.max(0, Math.min(100, x));
+    const f1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+    const lastBw = last(bw), lastSl = last(sl), lastSt = last(st);
+    const pesoMeta = (() => {
+      if (!lastBw) return { pct: 0, l1: "Sin peso aún", l2: "Registra tu primer peso" };
+      if (!pm) return { pct: 0, l1: "Fija tu peso objetivo", l2: "Toca para elegirlo" };
+      const ini = (bw.filter((x) => new Date(x.date).getTime() >= Date.now() - 120 * 86400000)[0] || bw[0]).v;
+      const cur = lastBw.v, falta = Math.abs(cur - pm);
+      const pct = Math.abs(ini - pm) < 0.05 ? (falta <= 0.5 ? 100 : 0) : cl(((ini - cur) / (ini - pm)) * 100);
+      return { pct: falta <= 0.3 ? 100 : pct, l1: `Meta ${kg(pm)} kg`, l2: falta <= 0.3 ? "Meta cumplida" : `Faltan ${f1(falta)} kg` };
+    })();
+    const metaH = (v, m, u, fmt) => ({ pct: cl((v / m) * 100), l1: `Meta ${fmt(m)}${u}`, l2: v >= m ? "Meta cumplida" : `Faltan ${fmt(m - v)}${u}` });
+    const pasosFmt = (x) => Math.round(x).toLocaleString("es-CL");
+    const mealsDoneArr = mealsHoy.filter((m) => history.mealChecks && history.mealChecks[hoyK] && history.mealChecks[hoyK][m.id]);
+    const kcalComidas = mealsDoneArr.reduce((s, m) => s + kcalComida(m).kcal, 0);
+    const kcalMeta = +macros.kcal || mealsHoy.reduce((s, m) => s + kcalComida(m).kcal, 0);
+    const comidasMeta = kcalMeta > 0
+      ? { pct: cl((kcalComidas / kcalMeta) * 100), l1: `Meta ${kcalMeta.toLocaleString("es-CL")} kcal`, l2: `${mealsDoneCount}/${mealsTotal} comidas${kcalComidas < kcalMeta ? ` · faltan ${(kcalMeta - kcalComidas).toLocaleString("es-CL")}` : " · meta cumplida"}` }
+      : { pct: mealsTotal ? cl((mealsDoneCount / mealsTotal) * 100) : 0, l1: `${mealsDoneCount} de ${mealsTotal} comidas`, l2: "Sin meta de kcal" };
     const tiles = [
-      { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
-      { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
-      { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
-      ...saludMetricas(history).filter((m) => ["recup", "calsueno", "esfuerzo"].includes(m.k)).map((m) => ({ k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, ring: m.ring, spark: m.spark, sparkKind: "bar", sub: m.sub, on: () => { setRecupFoco({ recup: "rec", calsueno: "sueno", esfuerzo: "esfuerzo" }[m.k] || "rec"); setRecupOpen(true); } })),
+      { k: "peso", Icon: Scale, label: "Peso", value: lastBw ? kg(lastBw.v) : "—", unit: "kg", meta: pesoMeta, on: () => (pm || !lastBw ? setStatDetail("peso") : setMetaPesoOpen(true)) },
+      { k: "sueno", Icon: Moon, label: "Sueño", value: lastSl ? hm(lastSl.v) : "—", unit: "h", meta: lastSl ? metaH(lastSl.v, 8, " h", f1) : { pct: 0, l1: "Meta 8 h", l2: "Sin dato" }, on: () => setStatDetail("sueno") },
+      { k: "pasos", Icon: Footprints, label: "Pasos", value: lastSt ? pasosFmt(lastSt.v) : "—", meta: lastSt ? metaH(lastSt.v, 12000, "", pasosFmt) : { pct: 0, l1: "Meta 12.000", l2: "Sin dato" }, on: () => setStatDetail("pasos") },
+      ...saludMetricas(history).filter((m) => ["recup", "calsueno", "esfuerzo"].includes(m.k)).map((m) => {
+        const v = m.ultimo.v;
+        const meta = m.k === "recup" ? { pct: cl(v), color: recZona(v), l1: "Óptimo desde 67 %", l2: v >= 67 ? "Zona verde" : v >= 34 ? "Zona amarilla" : "Zona roja" }
+          : m.k === "calsueno" ? { pct: cl(v), l1: "Meta 85 %", l2: v >= 85 ? "Meta cumplida" : (() => { const q = Math.max(1, Math.round(85 - v)); return q === 1 ? "Falta 1 punto" : `Faltan ${q} puntos`; })() }
+          : { pct: cl((v / 21) * 100), l1: "Meta 14 de 21", l2: v >= 14 ? "Carga alta" : `Faltan ${f1(14 - v)}` };
+        return { k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, meta, on: () => { setRecupFoco({ recup: "rec", calsueno: "sueno", esfuerzo: "esfuerzo" }[m.k] || "rec"); setRecupOpen(true); } };
+      }),
       { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
-      { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
-      mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
+      { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", meta: { pct: d.adherence == null ? 0 : cl(d.adherence), l1: d.adherence == null ? "Sin datos aún" : `Adherencia ${Math.round(d.adherence)} %`, l2: "Meta 80 %" }, on: () => setStatDetail("racha") },
+      mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: kcalMeta > 0 ? kcalComidas.toLocaleString("es-CL") : `${mealsDoneCount}/${mealsTotal}`, unit: kcalMeta > 0 ? "kcal" : "", meta: comidasMeta, on: onOpenNutrition },
     ].filter(Boolean);
     return tiles;
       })();
@@ -17580,6 +17609,20 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
 
       <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} focoInicial={recupFoco} />
 
+      <Sheet open={metaPesoOpen} onClose={() => setMetaPesoOpen(false)} title="Peso objetivo">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.45 }}>El anillo del inicio mide cuánto te falta para llegar a este peso desde donde empezaste (sube o baja según tu meta).</div>
+          <input value={metaPesoTxt} onChange={(e) => setMetaPesoTxt(e.target.value)} inputMode="decimal" placeholder="Ej.: 82,5" aria-label="Peso objetivo en kilos" autoFocus
+            style={{ height: 56, borderRadius: 16, background: P.s3, border: `1px solid ${P.line}`, color: P.text, fontSize: 24, fontWeight: 700, padding: "0 16px", outline: "none", textAlign: "center" }} />
+          <Btn kind="ember" onClick={() => {
+            const n = parseFloat(String(metaPesoTxt).replace(",", "."));
+            if (!isFinite(n) || n < 30 || n > 300 || !saveHistory) return;
+            const h = structuredClone(history); h.metas = { ...(h.metas || {}), peso: Math.round(n * 10) / 10 }; saveHistory(h); setMetaPesoOpen(false);
+          }} style={{ width: "100%" }}>Guardar objetivo</Btn>
+          {(history.metas || {}).peso ? <Btn kind="line" onClick={() => { const h = structuredClone(history); if (h.metas) delete h.metas.peso; saveHistory && saveHistory(h); setMetaPesoOpen(false); }} style={{ width: "100%" }}>Quitar objetivo</Btn> : null}
+        </div>
+      </Sheet>
+
       {/* Detalle de cada ficha de "Resumen": el número solo no alcanza, así
           que al tocar se explica qué significa y, cuando existe un lugar
           con más profundidad (el gráfico de Progreso), se ofrece saltar
@@ -17588,7 +17631,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         const irCuerpo = (sub) => () => { onOpenProgress && onOpenProgress(sub); setStatDetail(null); };
         const registrar = { label: "Registrar hoy", Icon: Plus, onClick: () => { setStatDetail(null); setCheckinOpen(true); } };
         const M = {
-          peso: { title: "Peso corporal", serie: serieDe(history.bodyweight, "kg"), unit: "kg", dec: 1, acciones: [registrar, { label: "Ver en Progreso", Icon: BarChart3, onClick: irCuerpo("cuerpo") }] },
+          peso: { title: "Peso corporal", serie: serieDe(history.bodyweight, "kg"), unit: "kg", dec: 1, acciones: [registrar, { label: "Peso objetivo", Icon: Pencil, onClick: () => { setStatDetail(null); setMetaPesoTxt(((history.metas || {}).peso || "") + ""); setMetaPesoOpen(true); } }, { label: "Ver en Progreso", Icon: BarChart3, onClick: irCuerpo("cuerpo") }] },
           sueno: { title: "Sueño", serie: serieDe(history.sleep, "hours"), unit: "h", dec: 1, kind: "bar", goal: 8, goalLabel: "8 h",
             nota: d.lastSleep ? sleepQuality(d.lastSleep.hours) : "Registra tus horas de sueño para ver cómo viene tu recuperación.", acciones: [registrar] },
           pasos: { title: "Pasos", serie: serieDe(history.steps, "count"), unit: "pasos", dec: 0, kind: "bar", goal: 12000, goalLabel: "12.000", acciones: [registrar] },
@@ -18029,7 +18072,29 @@ const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) =>
   </button>
 );
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
-const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color }) => { const col = color || COL_M[k]; return (
+const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color, meta }) => { const col = color || COL_M[k];
+  // Modo «meta»: anillo grande con el avance hacia el objetivo (o lo óptimo) y, debajo, la meta y lo que falta — igual que la tarjeta de Nutrición.
+  if (meta) return (
+    <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. ${meta.l1}. ${meta.l2}`}
+      style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "center", width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+        padding: "16px 12px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minHeight: 196 }}>
+      <span style={{ alignSelf: "stretch", display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint, textAlign: "left" }}>
+        {Icon && <Icon size={15} strokeWidth={2} color={meta.color || col || undefined} />}{label}
+        <span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
+      </span>
+      <Anillo pct={meta.pct} size={96} stroke={10} color={meta.color || col || undefined}>
+        <span style={{ textAlign: "center", lineHeight: 1.05 }}>
+          <span className="num" style={{ display: "block", fontSize: String(value).length >= 6 ? 20 : String(value).length >= 5 ? 23 : 27, fontWeight: 800, letterSpacing: "-.04em", color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
+          {unit && value !== "—" && <span style={{ display: "block", fontSize: 11, fontWeight: 500, color: P.faint2, marginTop: 2 }}>{unit}</span>}
+        </span>
+      </Anillo>
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+        <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-.01em" }}>{meta.l1}</span>
+        <span style={{ fontSize: 12, color: P.faint, lineHeight: 1.25 }}>{meta.l2}</span>
+      </span>
+    </button>
+  );
+  return (
   <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
     style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
       padding: "18px 18px 16px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
