@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v536";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v537";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16813,7 +16813,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda} />
     ) },
     clima: { Icon: Cloud, label: "Clima", desc: "Clima y gimnasios cerca", full: true, nodo: <ClimaCard onAbrir={onOpenMapa} /> },
-    checkin: { Icon: ClipboardList, label: "Check-in", desc: "Peso, medidas, recuperación y poses del día", full: true, nodo: (
+    checkin: { Icon: ClipboardList, label: "Check-in", desc: "Peso, medidas, recuperación y poses del día", flex: true,
+      nodoMedio: <FichaAccionMedia Icon={ClipboardList} label="Check-in" color={COL_M.pasos} titulo="Check-in de hoy" sub={`${ciDoneCount} de 4 registros`} aria="Abrir el check-in de hoy" onClick={() => setCheckinOpen(true)} />, nodo: (
       <button onClick={() => setCheckinOpen(true)} aria-label="Abrir el check-in de hoy"
         style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
         <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.pasos}26`, color: COL_M.pasos, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ClipboardList size={28} strokeWidth={1.9} /></span>
@@ -16829,7 +16830,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <ChevronRight size={18} color={P.faint} />
       </button>
     ) },
-    dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Sube el export de WHOOP, Garmin, Apple Salud u otros", full: true, nodo: (
+    dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Sube el export de WHOOP, Garmin, Apple Salud u otros", flex: true,
+      nodoMedio: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />, nodo: (
       <button onClick={() => onOpenDevices && onOpenDevices()} aria-label="Abrir dispositivos y subir datos"
         style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
         <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.recup}2E`, color: COL_M.recup, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Watch size={28} strokeWidth={1.9} /></span>
@@ -16840,7 +16842,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <Upload size={20} color={COL_M.recup} />
       </button>
     ) },
-    alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Busca o escanea un alimento y súmalo a tus comidas", full: true, nodo: (
+    alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Busca o escanea un alimento y súmalo a tus comidas", flex: true,
+      nodoMedio: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />, nodo: (
       <button onClick={() => setFoodHoy(true)} aria-label="Escanear o buscar un alimento"
         style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
         <span style={{ width: 62, height: 62, borderRadius: 20, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ScanLine size={36} strokeWidth={1.9} /></span>
@@ -16962,13 +16965,15 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         orden={idsVisibles} onOrden={(nuevo) => setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos)}
         items={idsVisibles.map((k, i) => {
           if (WID[k].full) return { key: k, span: "full" };
-          let ini = i; while (ini > 0 && WID[idsVisibles[ini - 1]].tile) ini--;
-          let fin = i; while (fin < idsVisibles.length - 1 && WID[idsVisibles[fin + 1]].tile) fin++;
+          const mediaW = (x) => !!(WID[x] && (WID[x].tile || WID[x].flex));
+          let ini = i; while (ini > 0 && mediaW(idsVisibles[ini - 1])) ini--;
+          let fin = i; while (fin < idsVisibles.length - 1 && mediaW(idsVisibles[fin + 1])) fin++;
           return { key: k, span: (fin - ini + 1) % 2 === 1 && i === fin ? "full" : undefined };
         })}
         render={(it) => {
           const w = WID[it.key];
           if (w.full) return <div style={{ minWidth: 0 }}>{w.nodo}</div>;
+          if (w.flex) return <div style={{ minWidth: 0, height: "100%" }}>{it.span === "full" ? w.nodo : w.nodoMedio}</div>;
           return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
         }} />
     </div>
@@ -17614,6 +17619,21 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
     </span>
   );
 };
+// Ficha de acción a media anchura (misma talla que las demás fichas del inicio): rótulo, ícono grande y una línea de apoyo.
+const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) => (
+  <button onClick={onClick} aria-label={aria || label}
+    style={{ textAlign: "left", width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8, padding: "18px 18px 16px", borderRadius: R_CARD,
+      background: `linear-gradient(150deg, ${color}2E, ${color}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
+    <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}>
+      <Icon size={15} strokeWidth={2} color={color} />{label}<span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
+    </span>
+    <span style={{ width: 46, height: 46, borderRadius: 15, background: `${color}33`, color, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={26} strokeWidth={1.9} /></span>
+    <span style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
+      <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.02em" }}>{titulo}</span>
+      {sub && <span style={{ fontSize: 12, color: P.faint, lineHeight: 1.25 }}>{sub}</span>}
+    </span>
+  </button>
+);
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
 const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color }) => { const col = color || COL_M[k]; return (
   <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
