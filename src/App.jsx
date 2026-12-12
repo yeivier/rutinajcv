@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v532";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v533";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6439,6 +6439,8 @@ const GlobalStyle = () => {
     .fj .fj-step, .fj .fj-step:active { transition: none !important; }
     @keyframes fjPop { from { transform: scale(.82); opacity: .35; } to { transform: scale(1); opacity: 1; } }
     .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
+    @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
+    .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjTabIn2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .fj .tabIn { animation: fjTabIn2 380ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -6670,12 +6672,13 @@ const StepBtn = ({ onStep, label, children, style }) => {
 // en blanco encima (en oscuro, casilla un tono sobre la tarjeta).
 const sesCardFill = () => (/^#f/i.test(SES.card) ? "#F5F5F7" : SES.card);
 const sesCellFill = () => (/^#f/i.test(SES.card) ? "#FFFFFF" : SES.campo);
-const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo, flex, alto, sufijo, vacio, radio, altoMin, grande, activo, icono: Icono }) => {
+const VERDE_OK = "#3DE89B";   // serie terminada: verde vivo de FORJA
+const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo, flex, alto, sufijo, vacio, radio, altoMin, grande, activo, hecha, icono: Icono }) => {
   const [txt, setTxt] = useState(valor);
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
   const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
-    color: txt ? SES.ink : SES.faint, background: fondo || (grande ? sesCellFill() : SES.campo), border: activo ? `2.5px solid ${SES.ink}` : (grande ? "none" : `1px solid ${SES.line}`), borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
+    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || (grande ? sesCellFill() : SES.campo)), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : (grande ? "none" : `1px solid ${SES.line}`), borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
   // directo al tocarla — es la forma predeterminada de cargar el dato,
@@ -12692,22 +12695,22 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   <Trash2 size={22} />
                 </div>
               )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: st.done ? "rgba(255,255,255,.08)" : SES.bg, borderRadius: 22, boxShadow: st.done ? "0 0 0 6px rgba(255,255,255,.08)" : "none", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : "transform .18s ease" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: st.done ? `${VERDE_OK}17` : SES.bg, borderRadius: 22, boxShadow: st.done ? `0 0 0 5px ${VERDE_OK}17, inset 0 0 0 1px ${VERDE_OK}40` : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
                 style={{ width: 44, height: 56, borderRadius: 16, background: sesCellFill(), flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: abierta2 || isWarm ? SES.ink : SES.dim, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
               {antesDe(r, st)}
-              <NumCell {...celda} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
+              <NumCell {...celda} hecha={!!st.done} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
                 valor={st.weight === "" || st.weight == null ? "" : String(pesoMostrado(st.weight, unitDeSerie(st, r.ei))).replace(".", ",")}
                 onCommit={(v) => setVal(r.ei, r.si, "weight", v === "" ? "" : (isNaN(+v) ? st.weight : String(pesoAKg(+v, unitDeSerie(st, r.ei)))))}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "weight" })} />
-              <NumCell {...celda} aria={`Repeticiones de la ${dónde}`} placeholder="reps" sufijo="" vacio={sugRepsV || (st.sugReps != null && !isWarm ? String(st.sugReps) : String(st.repsT || "").replace(/-/g, "–"))} activo={enFoco("reps")}
+              <NumCell {...celda} hecha={!!st.done} aria={`Repeticiones de la ${dónde}`} placeholder="reps" sufijo="" vacio={sugRepsV || (st.sugReps != null && !isWarm ? String(st.sugReps) : String(st.repsT || "").replace(/-/g, "–"))} activo={enFoco("reps")}
                 valor={st.reps == null ? "" : String(st.reps)}
                 onCommit={(v) => setVal(r.ei, r.si, "reps", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "reps" })} />
-              <NumCell {...celda} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="" icono={Gauge} activo={enFoco("rir")} fondo={st.rir !== "" && st.rir != null ? "rgba(255,255,255,.14)" : undefined}
+              <NumCell {...celda} hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="" icono={Gauge} activo={enFoco("rir")} fondo={st.rir !== "" && st.rir != null ? "rgba(255,255,255,.14)" : undefined}
                 valor={st.rir == null ? "" : String(st.rir)}
                 onCommit={(v) => setVal(r.ei, r.si, "rir", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "rir" })} />
@@ -12715,9 +12718,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? SES.ink : sesCellFill(), color: st.done ? SES.card : SES.faint, border: "none",
-                  transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>
-                <Check size={22} strokeWidth={2.2} />
+                  background: st.done ? VERDE_OK : sesCellFill(), color: st.done ? "#04230F" : SES.faint, border: "none",
+                  boxShadow: st.done ? `0 0 18px ${VERDE_OK}55` : "none",
+                  transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
+                <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={22} strokeWidth={st.done ? 3 : 2.2} />
               </button>
             </div>
             </div>
