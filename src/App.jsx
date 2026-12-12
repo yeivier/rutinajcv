@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v533";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v534";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16793,7 +16793,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
       { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
       { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
-      rec.length > 0 && { k: "recup", Icon: HeartPulse, label: "Recuperación", value: String(Math.round(last(rec).v)), unit: "%", spark: rec.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setRecupOpen(true) },
+      ...saludMetricas(history).filter((m) => ["recup", "calsueno", "esfuerzo"].includes(m.k)).map((m) => ({ k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, ring: m.ring, spark: m.spark, sparkKind: "bar", sub: m.sub, on: () => (m.k === "recup" ? setRecupOpen(true) : setStatDetail(m.k)) })),
       { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
       { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
       mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
@@ -17194,6 +17194,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             nota: d.lastSleep ? sleepQuality(d.lastSleep.hours) : "Registra tus horas de sueño para ver cómo viene tu recuperación.", acciones: [registrar] },
           pasos: { title: "Pasos", serie: serieDe(history.steps, "count"), unit: "pasos", dec: 0, kind: "bar", goal: 12000, goalLabel: "12.000", acciones: [registrar] },
           recup: { title: "Recuperación", serie: serieDe(history.physio, "recovery").filter((x) => x.v > 0), unit: "%", dec: 0, kind: "bar", acciones: [{ label: "Ver más en Progreso", Icon: BarChart3, onClick: irCuerpo("cuerpo") }] },
+          calsueno: (() => { const m = saludMetricas(history).find((x) => x.k === "calsueno"); return m ? { title: "Calificación del sueño", serie: m.serie, unit: "%", dec: 0, kind: "bar", acciones: [{ label: "Ver más en Progreso", Icon: BarChart3, onClick: irCuerpo("cuerpo") }] } : undefined; })(),
+          esfuerzo: (() => { const m = saludMetricas(history).find((x) => x.k === "esfuerzo"); return m ? { title: "Esfuerzo", serie: m.serie, unit: "", dec: 1, kind: "bar", goal: 14, goalLabel: "14", nota: "Esfuerzo del día en escala 0–21: cuánta carga cardiovascular acumulaste.", acciones: [{ label: "Ver más en Progreso", Icon: BarChart3, onClick: irCuerpo("cuerpo") }] } : undefined; })(),
           volumen: { title: "Volumen semanal", serie: volumenSemanal(history.sessions), unit: "t", dec: 1, kind: "bar",
             nota: `${d.weekSessions.length} ${d.weekSessions.length === 1 ? "sesión" : "sesiones"} esta semana.`, acciones: [{ label: "Ver progreso completo", Icon: BarChart3, onClick: irCuerpo("volumen") }] },
           racha: { title: "Constancia", serie: sesionesSemanales(history.sessions), unit: "ses", dec: 0, kind: "bar",
@@ -17567,7 +17569,7 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
 // Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
 // ficha, su gráfico y su detalle, para reconocerla de un vistazo.
 const COL_M = { peso: "#6BB0FF", sueno: "#B28CFF", pasos: "#33F0A0", recup: "#33F0DC", volumen: "#FFE14D", racha: "#1AB8FF",
-  comidas: "#33F0A0", fuerza: "#1AB8FF", rhr: "#FF6B6B", hrv: "#4DE3FF", strain: "#FFE14D", series: "#B28CFF", sesiones: "#6BB0FF" };
+  calsueno: "#B28CFF", esfuerzo: "#FFE14D", comidas: "#33F0A0", fuerza: "#1AB8FF", rhr: "#FF6B6B", hrv: "#4DE3FF", strain: "#FFE14D", series: "#B28CFF", sesiones: "#6BB0FF" };
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={accent} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={color || P.text} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -17615,7 +17617,7 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
 const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color }) => { const col = color || COL_M[k]; return (
   <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
-    style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
+    style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
       padding: "18px 18px 16px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
     <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}>
       {Icon && <Icon size={15} strokeWidth={2} color={col || undefined} />}{label}
@@ -17624,7 +17626,7 @@ const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, 
     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
       {ring != null && <Anillo pct={ring} size={46} color={col || undefined} />}
       <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0 }}>
-        <span className="num" style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
+        <span className="num" style={{ fontSize: String(value).length >= 6 ? 29 : 38, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text, whiteSpace: "nowrap" }}>{value}</span>
         {unit && value !== "—" && <span style={{ fontSize: 13, fontWeight: 500, color: P.faint2 }}>{unit}</span>}
       </span>
     </span>
@@ -17638,6 +17640,49 @@ const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, 
 const serieDe = (arr, campo) => (arr || [])
   .map((x) => ({ date: x.date, d: fmtDate(x.date), v: typeof campo === "function" ? campo(x) : +x[campo] }))
   .filter((x) => x.date && isFinite(x.v));
+// Métricas de salud (reloj + check-in) con la misma lógica de fichas de Nutrición: anillo, mini-gráfico y detalle al tocar.
+// Cada una trae su serie, el último valor, el % del anillo y el color.
+function saludMetricas(history) {
+  const h = history || {};
+  const ult = (a) => (a && a.length ? a[a.length - 1] : null);
+  const nf = (v, d = 0) => (d ? v.toFixed(d).replace(".", ",") : String(Math.round(v)));
+  const defs = [
+    { k: "recup", label: "Recuperación", Icon: HeartPulse, serie: serieDe(h.physio, "recovery").filter((x) => x.v > 0), unit: "%", dec: 0, kind: "bar", anillo: (v) => v },
+    { k: "calsueno", label: "Calificación del sueño", Icon: Moon, serie: serieDe(h.sleep, (e) => (e.scorePct != null ? +e.scorePct : e.efficiencyPct != null ? +e.efficiencyPct : NaN)).filter((x) => x.v > 0), unit: "%", dec: 0, kind: "bar", anillo: (v) => v },
+    { k: "esfuerzo", label: "Esfuerzo (0–21)", Icon: Zap, serie: serieDe(h.physio, "strain").filter((x) => x.v > 0), unit: "", dec: 1, kind: "bar", anillo: (v) => (v / 21) * 100, goal: 14, goalLabel: "14" },
+    { k: "sueno", label: "Horas de sueño", Icon: Moon, serie: serieDe(h.sleep, "hours").filter((x) => x.v > 0), unit: "h", dec: 1, kind: "bar", anillo: (v) => (v / 8) * 100, goal: 8, goalLabel: "8 h" },
+    { k: "pasos", label: "Pasos", Icon: Footprints, serie: serieDe(h.steps, "count").filter((x) => x.v > 0), unit: "", dec: 0, kind: "bar", anillo: (v) => (v / 12000) * 100, goal: 12000, goalLabel: "12.000" },
+    { k: "peso", label: "Peso corporal", Icon: Scale, serie: serieDe(h.bodyweight, "kg").filter((x) => x.v > 0), unit: "kg", dec: 1, kind: "line", anillo: null },
+    { k: "rhr", label: "Pulso en reposo", Icon: Heart, serie: serieDe(h.physio, "restingHr").filter((x) => x.v > 0), unit: "lpm", dec: 0, kind: "line", anillo: null },
+    { k: "hrv", label: "Variabilidad (HRV)", Icon: Activity, serie: serieDe(h.physio, "hrv").filter((x) => x.v > 0), unit: "ms", dec: 0, kind: "line", anillo: null },
+  ];
+  return defs.filter((m) => m.serie.length > 0).map((m) => {
+    const u = ult(m.serie);
+    const val = m.k === "pasos" ? Math.round(u.v).toLocaleString("es-CL") : nf(u.v, m.dec);
+    return { ...m, ultimo: u, value: val, ring: m.anillo ? Math.max(0, Math.min(100, m.anillo(u.v))) : undefined,
+      spark: m.serie.slice(-14).map((x) => x.v), sub: u.d ? `Último dato · ${u.d}` : "" };
+  });
+}
+// Rejilla de fichas de salud clicables → cada una abre su gráfico interactivo con rangos.
+const MetricasSaludGrid = ({ history, titulo }) => {
+  const [abierta, setAbierta] = useState(null);
+  const ms = useMemo(() => saludMetricas(history), [history]);
+  if (!ms.length) return null;
+  const sel = ms.find((m) => m.k === abierta);
+  return (
+    <div>
+      {titulo && <div style={{ fontSize: 13, fontWeight: 600, color: P.faint, margin: "0 2px 10px" }}>{titulo}</div>}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
+        {ms.map((m, i) => (
+          <MetricCard key={m.k} k={m.k} Icon={m.Icon} label={m.label} value={m.value} unit={m.unit} ring={m.ring}
+            spark={m.spark} sparkKind={m.kind === "bar" ? "bar" : undefined} sub={m.sub} color={COL_M[m.k]} wide={ms.length % 2 === 1 && i === ms.length - 1} onClick={() => setAbierta(m.k)} />
+        ))}
+      </div>
+      <MetricSheet open={!!sel} onClose={() => setAbierta(null)} title={sel ? sel.label : ""} serie={sel ? sel.serie : []} unit={sel ? (sel.unit === "/ 21" ? "" : sel.unit) : ""}
+        color={sel ? COL_M[sel.k] : undefined} kind={sel ? sel.kind : "line"} dec={sel ? sel.dec : 1} goal={sel ? sel.goal : undefined} goalLabel={sel ? sel.goalLabel : undefined} />
+    </div>
+  );
+};
 // Volumen por semana (lunes→domingo), últimas `n` semanas, a toneladas.
 const volumenSemanal = (sessions, n = 10) => {
   const m = new Map();
@@ -19032,6 +19077,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
         <SectionSwitch value={vista} onChange={setVista}
           items={[{ id: "dia", label: "Por día" }, { id: "semana", label: "Por semana" }]} />
 
+        <MetricasSaludGrid history={history} />
         {!hayDatos ? (
           <Card style={{ padding: 22, textAlign: "center" }}>
             <div style={{ fontSize: 14, color: P.faint2, lineHeight: 1.5 }}>
@@ -19659,6 +19705,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
               pantalla repetía los cuatro formularios enteros, así que el
               mismo dato se podía cargar en dos sitios distintos. */}
           <OrdenCol clave="progreso-cuerpo" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
+            { key: "salud", node: <MetricasSaludGrid history={history} titulo="Salud y recuperación" /> },
             { key: "peso", node: <TrendCard label="Peso corporal" value={bwEntries.length ? kg(bwEntries[bwEntries.length - 1].kg) : "—"}
             unit="kg" delta={bwDelta} deltaUnit=" kg" points={bwPoints} /> },
             { key: "hoy", node: <RowGroup label="Hoy" rows={[
