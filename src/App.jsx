@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v552";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v553";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -6300,6 +6300,8 @@ const GlobalStyle = () => {
        peleen: una animación CSS en curso pisaría el transform inline, así
        que se separan en dos elementos. */
     .fj .ord-wrap { position: relative; transition: transform .18s cubic-bezier(.32,.72,0,1); }
+    /* Las dos fichas de una misma fila miden lo mismo: sin huecos debajo de la más corta. */
+    .fj .ord-wrap > * { height: 100%; box-sizing: border-box; }
     /* Solo la grilla activa (modoOrden === su clave) entra en edición. En
        edición las fichas no deben poder seleccionarse ni sacar el menú
        "Copiar/Consultar" al mantener pulsado. */
