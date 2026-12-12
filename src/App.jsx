@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v540";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v541";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16599,8 +16599,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   // Ficha "Comidas": mismo dato que ya calcula NutritionView, leído acá
   // desde el mismo history.mealChecks (nada nuevo, solo se muestra en dos
   // lugares).
-  const mealsTotal = (n.meals || []).length;
-  const mealsDoneCount = (n.meals || []).filter((m) => (history.mealChecks && history.mealChecks[todayKey] && history.mealChecks[todayKey][m.id])).length;
+  const mealsHoy = [...(n.meals || []), ...((history.comidasDia && history.comidasDia[todayKey]) || [])];
+  const mealsTotal = mealsHoy.length;
+  const mealsDoneCount = mealsHoy.filter((m) => (history.mealChecks && history.mealChecks[todayKey] && history.mealChecks[todayKey][m.id])).length;
   const unread = useUnreadChatCount(sid, "alumno");
 
   const pushChat = async (msg) => {
@@ -20710,8 +20711,12 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   );
 };
 
-const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenSupplements, sid }) => {
+const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid }) => {
   const [foodOpen, setFoodOpen] = useState(false);
+  // Comidas registradas solo para un día (history.comidasDia[fecha]): se suman a las del plan únicamente ese día, sin tocar el plan.
+  const hoyKeyN = todayISO().slice(0, 10);
+  const extrasHoy = (history && history.comidasDia && history.comidasDia[hoyKeyN]) || [];
+  const n = useMemo(() => (extrasHoy.length ? { ...nPlan, meals: [...(nPlan.meals || []), ...extrasHoy] } : nPlan), [nPlan, extrasHoy]);
   // Ciclado de carbohidratos (opcional, ver NutritionEditor): si está
   // activado, se muestran los macros de "hoy" según si hay rutina
   // programada (scheduledDayIdFor ya resuelve semana concreta/tipo y el
@@ -20739,6 +20744,12 @@ const NutritionView = ({ plan, n, history, saveHistory, savePlan, toast, onOpenS
   const [foodMeal, setFoodMeal] = useState(null);   // comida a la que se agrega un alimento (aunque ya esté hecha)
   // Edita una comida del plan (agregar / quitar / cambiar alimentos) sin importar si ya está marcada como hecha.
   const editarComida = (mealId, fn) => {
+    if (extrasHoy.some((x) => x.id === mealId)) {
+      if (!saveHistory) return;
+      const h = structuredClone(history); const ml = (h.comidasDia[hoyKeyN] || []).find((x) => x.id === mealId); if (!ml) return;
+      fn(ml); if (!ml.kcalManual) ml.kcal = kcalComida(ml).kcal;
+      saveHistory(h); return;
+    }
     if (!savePlan) return;
     const p = structuredClone(plan); const ml = ((p.nutrition && p.nutrition.meals) || []).find((x) => x.id === mealId); if (!ml) return;
     fn(ml); if (!ml.kcalManual) ml.kcal = kcalComida(ml).kcal;
