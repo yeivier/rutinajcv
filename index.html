@@ -73,7 +73,7 @@
   <meta name="apple-mobile-web-app-title" content="FORJA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#100F0D" />
   <meta property="og:url" content="https://fitnesselitetracker.com/" />
   <link rel="canonical" href="https://fitnesselitetracker.com/" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -98,13 +98,13 @@
         var t = localStorage.getItem("forja-theme") || "auto";
         var oscuro = t === "dark" || t === "pink" || (t !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.className = oscuro ? "fj-sp-dark" : "fj-sp-light";
-        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#000000" : "#FFFFFF");
+        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#100F0D" : "#FFFFFF");
       } catch (e) { document.documentElement.className = "fj-sp-dark"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=554" />
+  <link rel="modulepreload" href="/bundle.js?v=555" />
   <style>
-    html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
+    html, body, #root { margin: 0; padding: 0; height: 100%; background: #100F0D; }
     html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #FFFFFF; }
     /* Pantalla de arranque: aparece al instante (HTML puro), antes de que cargue el JavaScript. */
     #fj-splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -186,7 +186,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=554"></script>
+  <script type="module" src="/bundle.js?v=555"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
