@@ -24,10 +24,23 @@ const url = (process.env.FORJA_SB_URL || "").trim();
 const key = (process.env.FORJA_SB_KEY || "").trim();
 const destino = path.join(__dirname, "..", "config.js");
 
+// Auto-reparación: config.js nunca se sirve de una caché vieja (va siempre a la red). Si una pestaña quedó atada a una
+// copia ANTIGUA de la app (index.html viejo sin la marca __fjCurrent), este código borra los service workers y las cachés
+// y recarga UNA vez. La app actual lo ignora.
+const SANADOR = `(function () { try {
+  if (window.__fjCurrent) return;
+  var k = "forja-heal", V = "1";
+  if (window.localStorage.getItem(k) === V) return;
+  window.localStorage.setItem(k, V);
+  var p = [];
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).catch(function () {}));
+  if (window.caches && caches.keys) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (x) { return caches.delete(x); })); }).catch(function () {}));
+  Promise.all(p).then(function () { window.location.reload(); });
+} catch (e) {} })();\n`;
 function escribir(sbUrl, sbKey, lsPrefix) {
   fs.writeFileSync(destino,
     `/* Generado por scripts/gen-config.js en cada despliegue. No editar a mano. */\n` +
-    `window.FORJA_CONFIG = ${JSON.stringify({ sbUrl, sbKey, lsPrefix }, null, 2)};\n`);
+    `window.FORJA_CONFIG = ${JSON.stringify({ sbUrl, sbKey, lsPrefix }, null, 2)};\n` + SANADOR);
 }
 
 // La base de siempre, para cuando el despliegue no define variables.
