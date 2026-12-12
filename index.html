@@ -18,7 +18,7 @@
     // caches.delete() actúan directo, no esperan su ciclo propio.
     (function () {
       try {
-        var V = "401";
+        var V = "402";
         var visto = window.localStorage.getItem("forja-shell-v");
         if (visto === V) return; // ya está al día, nada que limpiar
         window.localStorage.setItem("forja-shell-v", V);
@@ -101,7 +101,7 @@
       } catch (e) { document.documentElement.className = "fj-sp-dark"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=531" />
+  <link rel="modulepreload" href="/bundle.js?v=532" />
   <style>
     html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
     html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #FFFFFF; }
@@ -156,7 +156,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=531"></script>
+  <script type="module" src="/bundle.js?v=532"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
