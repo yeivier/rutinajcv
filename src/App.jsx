@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v546";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v547";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -11450,6 +11450,9 @@ function aplicarAjustePlan(exs, ov) {
   });
   return out;
 }
+// Ajuste del usuario: ¿se arma el plan de hoy al empezar una rutina? (activado por defecto).
+const PLAN_AUTO_KEY = "forja-plan-auto";
+const planAutoActivo = () => lsGetRaw(PLAN_AUTO_KEY) !== false;
 const PLAN_ACC = "#1AB8FF";
 const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onContinue }) => {
   const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
@@ -14932,10 +14935,15 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           onElegir={(g) => { setGymDef(g); setCambiandoGym(false); }} />
         {/* Primero la lista de ejercicios de la sesión; recién desde ahí se
             elige el gimnasio. La ✕ de la hoja permite salir sin empezar. */}
-        <PlanHoyPantalla open={!!previewDay} day={previewDay} plan={plan} history={history} week={currentWeek(plan)}
+        {planAutoActivo() ? <PlanHoyPantalla open={!!previewDay} day={previewDay} plan={plan} history={history} week={currentWeek(plan)}
           onClose={() => setPreviewDay(null)}
           onContinue={(ov) => { const d = previewDay; ovRef.current = ov || null; setPreviewDay(null); if (d) setPidiendoGym(d); }}
           onStart={(g, ov) => { const d = previewDay; setPreviewDay(null); if (d) startSession(d, g, d._fecha, ov); }} />
+          : <DayPreviewSheet open={!!previewDay} day={previewDay} history={history}
+            warmup={previewDay ? (plan.warmups || {})[routineOf(previewDay)] : ""}
+            onClose={() => setPreviewDay(null)}
+            onContinue={() => { const d = previewDay; setPreviewDay(null); if (d) setPidiendoGym(d); }}
+            onStart={(g) => { const d = previewDay; setPreviewDay(null); if (d) startSession(d, g, d._fecha); }} />}
         <Sheet open={histOpen} onClose={() => setHistOpen(false)} title="Historial" tall>
           <ActivityTab embedded plan={plan} history={history} saveHistory={saveHistory}
             onRegistrar={plan.days.length > 0 ? () => { setHistOpen(false); setPastOpen(true); } : null} />
@@ -33242,6 +33250,8 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
         </SettingGroup>
       )}
 
+      <PlanAutoGroup />
+
       {faceOk && (
         <SettingGroup label="Seguridad">
           <SettingRow Icon={ScanFace} label="Face ID en este teléfono" last
@@ -37024,6 +37034,19 @@ const MasTab = ({ toast, sid, isDelegate, coach, onOpenComunidad, onOpenUtility,
    navegador, así que su fila lo pide y muestra en qué estado está. */
 // Elegir la fórmula de 1RM. Vale para toda la app a propósito: comparar
 // dos estimados hechos con fórmulas distintas no significa nada.
+const PlanAutoGroup = () => {
+  const [on, setOn] = useState(() => planAutoActivo());
+  return (
+    <SettingGroup label="Entrenamiento">
+      <SettingRow Icon={Sparkles} label="Armar mi plan al empezar" last
+        hint={on ? "Series, pesos y ajustes de hoy al abrir" : "Verás la rutina tal como la dejó tu coach"}
+        onClick={() => { setOn(!on); lsSetRaw(PLAN_AUTO_KEY, !on); }}
+        right={<span role="switch" aria-checked={on} aria-label="Armar mi plan al empezar" style={{ width: 52, height: 31, borderRadius: 16, padding: 2.5, boxSizing: "border-box", background: on ? "#1AB8FF" : "#3A3A40", display: "flex", alignItems: "center", transition: "background .2s", flexShrink: 0 }}>
+          <span style={{ width: 26, height: 26, borderRadius: "50%", background: "#fff", transform: on ? "translateX(21px)" : "none", transition: "transform .2s" }} />
+        </span>} />
+    </SettingGroup>
+  );
+};
 const FormulaRMGroup = () => {
   const [formula, setFormula] = useRmFormula();
   const activa = RM_FORMULAS.find((f) => f.id === formula) || RM_FORMULAS[0];
