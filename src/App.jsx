@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v530";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v531";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16488,7 +16488,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
 const WIDGETS_KEY = "forja-home-widgets";
 const leerWidgets = () => { try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [] } : { orden: [], ocultos: [], extra: [] }; } catch { return { orden: [], ocultos: [], extra: [] }; } };
 const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
-const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenMapa, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
+const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, bookings, sid, onOpenAgenda, onOpenMapa, onOpenNutrition, onOpenCoach, onOpenProgress, onOpenTimer, onOpenAIChat, onOpenDevices, autoOpenCheckin, onAutoOpenCheckinConsumed, autoOpenPosing, onAutoOpenPosingConsumed, saveHistory, savePlan, toast }) => {
   const [showInstr, setShowInstr] = useState(false);
   // Reordenar los paneles del Inicio con mantener-pulsado, igual que el Centro
   // de Control: la clave es por dispositivo (preferencia visual, no dato
@@ -16809,6 +16809,33 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda} />
     ) },
     clima: { Icon: Cloud, label: "Clima", desc: "Clima y gimnasios cerca", full: true, nodo: <ClimaCard onAbrir={onOpenMapa} /> },
+    checkin: { Icon: ClipboardList, label: "Check-in", desc: "Peso, medidas, recuperación y poses del día", full: true, nodo: (
+      <button onClick={() => setCheckinOpen(true)} aria-label="Abrir el check-in de hoy"
+        style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
+        <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.pasos}26`, color: COL_M.pasos, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ClipboardList size={28} strokeWidth={1.9} /></span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
+          <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>Check-in de hoy</span>
+            <span className="num" style={{ fontSize: 15, fontWeight: 800, color: ciDoneCount === 4 ? COL_M.pasos : P.faint }}>{ciDoneCount}<span style={{ fontWeight: 500, color: P.faint }}> / 4</span></span>
+          </span>
+          <span style={{ display: "block", height: 7, borderRadius: 4, background: P.s4, overflow: "hidden" }}>
+            <i style={{ display: "block", height: "100%", width: `${(ciDoneCount / 4) * 100}%`, background: COL_M.pasos, borderRadius: 4, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
+          </span>
+        </span>
+        <ChevronRight size={18} color={P.faint} />
+      </button>
+    ) },
+    dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Sube el export de WHOOP, Garmin, Apple Salud u otros", full: true, nodo: (
+      <button onClick={() => onOpenDevices && onOpenDevices()} aria-label="Abrir dispositivos y subir datos"
+        style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
+        <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.recup}2E`, color: COL_M.recup, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Watch size={28} strokeWidth={1.9} /></span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+          <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>Dispositivos</span>
+          <span style={{ fontSize: 13, color: P.faint, lineHeight: 1.3 }}>Subir datos de WHOOP, Garmin o Salud</span>
+        </span>
+        <Upload size={20} color={COL_M.recup} />
+      </button>
+    ) },
     alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Busca o escanea un alimento y súmalo a tus comidas", full: true, nodo: (
       <button onClick={() => setFoodHoy(true)} aria-label="Escanear o buscar un alimento"
         style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
@@ -17094,7 +17121,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       )}
 
       {/* Solo cuando hay algo que atender: el check-in del día y la nota del coach. */}
-      {!fechaVista && ciDoneCount === 0 && (
+      {!fechaVista && ciDoneCount === 0 && !idsVisibles.includes("checkin") && (
         <TodayRow Icon={Flame} title="Check-in de hoy" detail="Pendiente" dot onClick={() => setCheckinOpen(true)} />
       )}
       {instrCount > 0 && (
@@ -40546,7 +40573,7 @@ const App = () => {
             bookings={bookings.slots} sid={sid}
             onOpenAgenda={() => setUtility("agenda")} onOpenMapa={() => setUtility("mapa")} onOpenNutrition={() => irPlan()} onOpenCoach={() => setUtility("chat")}
             onOpenProgress={(jumpSub) => { if (jumpSub) setProgressJumpSub(jumpSub); setTab("progreso"); }}
-            onOpenTimer={() => setUtility("timer")}
+            onOpenTimer={() => setUtility("timer")} onOpenDevices={() => setDevicesOpen(true)}
             onOpenAIChat={() => setAiChatOpenSignal((n) => n + 1)}
             autoOpenCheckin={autoOpenCheckin} onAutoOpenCheckinConsumed={() => setAutoOpenCheckin(false)}
             autoOpenPosing={autoOpenPosing} onAutoOpenPosingConsumed={() => setAutoOpenPosing(false)} />
