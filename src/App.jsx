@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v542";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v543";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -40525,7 +40525,11 @@ const App = () => {
 
   if (faceLock) {
     return <FaceIdLock label={faceLock.label} verify={() => faceIdVerify(faceLock.who)}
-      onUnlock={() => { const run = faceLock.run; setFaceLock(null); run(); }}
+      onUnlock={() => {
+        // Tras el Face ID se queda en negro hasta terminar de entrar: antes quedaba un instante la portada de "Crear cuenta / Iniciar sesión" y recién después aparecía la app.
+        const run = faceLock.run; setLoading(true); setFaceLock(null);
+        Promise.resolve().then(run).catch(() => { setShowLogin(true); }).finally(() => setLoading(false));
+      }}
       onUsePassword={() => { setFaceLock(null); setShowLogin(true); }} />;
   }
 
