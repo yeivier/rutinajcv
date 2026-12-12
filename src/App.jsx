@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v539";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v540";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -16511,6 +16511,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const dirDia = useRef(1);
   const swDia = useRef(null);
   const [recupOpen, setRecupOpen] = useState(false);
+  const [recupFoco, setRecupFoco] = useState("rec");
   const [statDetail, setStatDetail] = useState(null);  // "adherencia" | "racha" | "peso" | "volumen" | "pasos" | "agua" | "sueno"
   const [checkinOpen, setCheckinOpen] = useState(false);
   // Qué ficha del check-in está abierta (null = la grilla).
@@ -16793,7 +16794,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       { k: "peso", Icon: Scale, label: "Peso", value: last(bw) ? kg(last(bw).v) : "—", unit: "kg", spark: bw.slice(-14).map((x) => x.v), sub: dBw != null && dBw !== 0 ? `${dBw > 0 ? "+" : "−"}${kg(Math.abs(Math.round(dBw * 10) / 10))} kg` : "" , on: () => setStatDetail("peso") },
       { k: "sueno", Icon: Moon, label: "Sueño", value: last(sl) ? hm(last(sl).v) : "—", unit: "h", spark: sl.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("sueno") },
       { k: "pasos", Icon: Footprints, label: "Pasos", value: last(st) ? Math.round(last(st).v).toLocaleString("es-CL") : "—", spark: st.slice(-14).map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("pasos") },
-      ...saludMetricas(history).filter((m) => ["recup", "calsueno", "esfuerzo"].includes(m.k)).map((m) => ({ k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, ring: m.ring, spark: m.spark, sparkKind: "bar", sub: m.sub, on: () => (m.k === "recup" ? setRecupOpen(true) : setStatDetail(m.k)) })),
+      ...saludMetricas(history).filter((m) => ["recup", "calsueno", "esfuerzo"].includes(m.k)).map((m) => ({ k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, ring: m.ring, spark: m.spark, sparkKind: "bar", sub: m.sub, on: () => { setRecupFoco({ recup: "rec", calsueno: "sueno", esfuerzo: "esfuerzo" }[m.k] || "rec"); setRecupOpen(true); } })),
       { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", spark: vs.map((x) => x.v), sparkKind: "bar", on: () => setStatDetail("volumen") },
       { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", spark: ss.map((x) => x.v), sparkKind: "bar", ring: d.adherence == null ? undefined : d.adherence, on: () => setStatDetail("racha") },
       mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: `${mealsDoneCount}/${mealsTotal}`, ring: (mealsDoneCount / mealsTotal) * 100, sub: hasMacros ? `${Math.round(+macros.kcal || 0)} kcal · ${Math.round(+macros.p || 0)} g proteína` : "", on: onOpenNutrition },
@@ -17184,7 +17185,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         ))}
       </Sheet>
 
-      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} />
+      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} focoInicial={recupFoco} />
 
       {/* Detalle de cada ficha de "Resumen": el número solo no alcanza, así
           que al tocar se explica qué significa y, cuando existe un lugar
@@ -17720,6 +17721,30 @@ const MetricasSaludGrid = ({ history, titulo }) => {
       </div>
       <MetricSheet open={!!sel} onClose={() => setAbierta(null)} title={sel ? sel.label : ""} serie={sel ? sel.serie : []} unit={sel ? (sel.unit === "/ 21" ? "" : sel.unit) : ""}
         color={sel ? COL_M[sel.k] : undefined} kind={sel ? sel.kind : "line"} dec={sel ? sel.dec : 1} goal={sel ? sel.goal : undefined} goalLabel={sel ? sel.goalLabel : undefined} />
+    </div>
+  );
+};
+// Anillos de meta (recuperación, sueño, horas, esfuerzo, pasos): misma lógica y colores del panel de Recuperación; al tocar uno se abre ese panel con ese anillo al frente.
+const SaludAnillos = ({ history, titulo, onAbrir }) => {
+  const por = useMemo(() => recSeries(history || {}), [history]);
+  const ancla = recAncla(por);
+  const items = REC_ANILLOS.map((m) => { const v = recUltimo(por, m, ancla, 14); return v == null ? null : { m, v, cfg: REC_METRICAS[m] }; }).filter(Boolean);
+  if (!items.length) return null;
+  return (
+    <div>
+      {titulo && <button onClick={() => onAbrir(items[0].m)} aria-label="Abrir salud y recuperación" style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", fontSize: 13, fontWeight: 600, color: P.faint, margin: "0 2px 10px", textAlign: "left" }}>{titulo}<span style={{ flex: 1 }} /><ChevronRight size={15} color={P.faint} /></button>}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 10 }}>
+        {items.map(({ m, v, cfg }, i) => {
+          const col = m === "rec" ? recZona(v) : cfg.color;
+          return (
+            <button key={m} onClick={() => onAbrir(m)} aria-label={`${cfg.n}: ${cfg.lbl(v)}. Ver detalle`}
+              style={{ gridColumn: items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minWidth: 0 }}>
+              <Anillo pct={(v / cfg.ringMax) * 100} size={82} stroke={9} color={col}><cfg.Icon size={26} strokeWidth={1.8} color={col} /></Anillo>
+              <span className="num" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.03em", whiteSpace: "nowrap" }}>{m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 2 }}>{cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -18765,9 +18790,38 @@ const REC_METRICAS = {
     que: ["Qué tan bien dormiste frente a lo que tu cuerpo necesitaba esa noche.",
       "Considera la duración, la eficiencia y la consistencia. Dormir de forma regular es de lo que más pesa en la recuperación del día siguiente."] },
 };
-const REC_ORDEN = ["rec", "hrv", "rhr", "resp", "sueno"];
+Object.assign(REC_METRICAS, {
+  horas: { n: "Horas de sueño", etq: "HORAS SUEÑO", art: "las Horas de sueño", nomCorto: "horas de sueño", unit: "h", dec: 1, bar: true, mejorAlto: true, Icon: Moon, meta: 8, ringMax: 8, color: "#B28CFF", lbl: (v) => `${recNum(v, 1)} h`,
+    que: ["Cuántas horas dormiste de verdad cada noche, frente a la meta de 8 h.", "Dormir menos de lo que tu cuerpo necesita acumula deuda de sueño y baja la recuperación, el rendimiento y la síntesis muscular."] },
+  esfuerzo: { n: "Esfuerzo", etq: "ESFUERZO", art: "el Esfuerzo", nomCorto: "esfuerzo", unit: "", dec: 1, bar: true, mejorAlto: null, Icon: Zap, meta: 14, ringMax: 21, color: "#FFE14D", lbl: (v) => recNum(v, 1),
+    que: ["Cuánta carga cardiovascular acumulaste en el día, en una escala de 0 a 21.", "Entre 10 y 14 es una carga moderada-alta; sobre 14 es un día muy exigente. Compáralo con tu recuperación para decidir cuánto empujar."] },
+  pasos: { n: "Pasos", etq: "PASOS", art: "los Pasos", nomCorto: "pasos", unit: "pasos", dec: 0, bar: true, mejorAlto: true, Icon: Footprints, meta: 12000, ringMax: 12000, color: "#33F0A0", lbl: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : String(Math.round(v))),
+    que: ["Los pasos que das cada día, contra tu meta diaria.", "Moverte a diario mejora la salud cardiovascular, el gasto de energía y la recuperación entre sesiones."] },
+  peso: { n: "Peso corporal", etq: "PESO", art: "el Peso corporal", nomCorto: "peso", unit: "kg", dec: 1, bar: false, mejorAlto: null, Icon: Scale,
+    que: ["Tu peso registrado en el Check-in o importado desde tu balanza o reloj.", "Mira la tendencia de varias semanas, no un día suelto: el agua, la sal y la digestión mueven el peso a diario."] },
+});
+REC_METRICAS.rec.etq = "RECUPERACIÓN"; REC_METRICAS.rec.art = "la Recuperación"; REC_METRICAS.rec.ringMax = 100; REC_METRICAS.rec.lbl = (v) => `${Math.round(v)} %`;
+REC_METRICAS.sueno.etq = "CALIF. SUEÑO"; REC_METRICAS.sueno.art = "la Calificación del sueño"; REC_METRICAS.sueno.ringMax = 100; REC_METRICAS.sueno.color = "#B28CFF"; REC_METRICAS.sueno.lbl = (v) => `${Math.round(v)} %`;
+REC_METRICAS.hrv.art = "la Variabilidad de la frecuencia cardíaca"; REC_METRICAS.rhr.art = "la Frecuencia cardíaca en reposo"; REC_METRICAS.resp.art = "la Frecuencia respiratoria";
+const REC_ORDEN = ["rec", "sueno", "horas", "esfuerzo", "pasos", "hrv", "rhr", "resp", "peso"];
+const REC_ANILLOS = ["rec", "sueno", "horas", "esfuerzo", "pasos"];
+const recColorDe = (m) => (m === "rec" ? recZona : () => REC_METRICAS[m].color || REC_SUENO);
+// Eje de las barras: porcentajes 0–100; el resto llega hasta la meta o el máximo registrado.
+function recEje(m, pts) {
+  const cfg = REC_METRICAS[m]; if (!cfg.bar) return {};
+  if (cfg.ringMax === 100) return { minY: 0, maxY: 100, grid: [0, 33, 66, 100] };
+  const mx = Math.max(cfg.meta || 0, ...pts.filter((v) => v != null)) * 1.12 || 1;
+  return { minY: 0, maxY: mx, grid: [0, mx / 3, (2 * mx) / 3, mx], meta: cfg.meta };
+}
+// Dato más reciente (hasta `dias` atrás desde la fecha ancla) y la fecha ancla (último dato importado, nunca futura).
+const recAncla = (por) => { const hoy = diaCL(Date.now()); const todas = REC_ORDEN.flatMap((m) => Object.keys(por[m])).filter((k) => k <= hoy).sort(); return todas.pop() || hoy; };
+const recUltimo = (por, m, ancla, dias = 7) => { for (let i = 0; i < dias; i++) { const v = por[m][recAddDias(ancla, -i)]; if (v != null) return v; } return null; };
 function recSeries(history) {
-  const por = { rec: {}, hrv: {}, rhr: {}, resp: {}, sueno: {} };
+  const por = { rec: {}, hrv: {}, rhr: {}, resp: {}, sueno: {}, horas: {}, esfuerzo: {}, pasos: {}, peso: {} };
+  (history.physio || []).forEach((e) => { const k = recKey(e.date); if (k && e.strain != null && +e.strain > 0) por.esfuerzo[k] = +e.strain; });
+  (history.steps || []).forEach((e) => { const k = recKey(e.date); if (k && e.count != null && +e.count > 0) por.pasos[k] = +e.count; });
+  (history.bodyweight || []).forEach((e) => { const k = recKey(e.date); if (k && e.kg != null && +e.kg > 0) por.peso[k] = +e.kg; });
+  (history.sleep || []).forEach((e) => { const k = recKey(e.date); if (k && e.hours != null && +e.hours > 0) por.horas[k] = +e.hours; });
   (history.physio || []).forEach((e) => {
     const k = recKey(e.date); if (!k) return;
     if (e.recovery != null && e.recovery > 0) por.rec[k] = +e.recovery;
@@ -18784,7 +18838,7 @@ function recSeries(history) {
 const recMedia = (arr) => { const v = arr.filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 const recRango = (por, ini, fin) => { const out = []; for (let k = ini; k <= fin; k = recAddDias(k, 1)) out.push(por[k] != null ? por[k] : null); return out; };
 
-const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey, compacto }) => {
+const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey, compacto, fmt, meta }) => {
   const W = 340, H = compacto ? 168 : 230, pl = compacto ? 6 : 6, pr = 6, pt = 24, pb = 40;
   const n = pts.length, w = (W - pl - pr) / n;
   const vals = pts.filter((v) => v != null);
@@ -18800,12 +18854,13 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} role="img" aria-label="Gráfico de tendencia">
       {(grid || [0, 1, 2, 3]).map((g, i) => { const gy = grid ? y(g) : pt + (i / 3) * (H - pt - pb); return <line key={i} x1={pl} x2={W - pr} y1={gy} y2={gy} stroke="#2A2A2A" strokeWidth="1" />; })}
+      {meta != null && <g><line x1={pl} x2={W - pr} y1={y(meta)} y2={y(meta)} stroke="#8A8A8A" strokeWidth="1.2" strokeDasharray="5 4" /><text x={pl + 2} y={y(meta) - 4} textAnchor="start" fontSize="10.5" fontWeight="700" fill="#8A8A8A">META</text></g>}
       {rango && <rect x={pl} width={W - pl - pr} y={y(rango[1])} height={Math.max(2, y(rango[0]) - y(rango[1]))} fill="rgba(255,255,255,.08)" />}
       {hoyKey != null && claves[n - 1] === hoyKey && <rect x={x(n - 1) - w / 2 + 1} y={pt - 14} width={w - 2} height={H - pt - pb + 14 + 36} rx="6" fill="rgba(255,255,255,.07)" />}
       {bar && pts.map((v, i) => v == null ? null : (
         <g key={i}>
           <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(1, y(lo) - y(v))} rx="1.5" fill={colorDe(v)} />
-          {etiquetas && <text x={x(i)} y={y(v) - 7} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={colorDe(v)}>{Math.round(v)} %</text>}
+          {etiquetas && <text x={x(i)} y={y(v) - 7} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={colorDe(v)}>{fmt ? fmt(v) : `${Math.round(v)} %`}</text>}
         </g>
       ))}
       {!bar && lineas.map((sg, i) => sg.length > 1 && (
@@ -18833,19 +18888,20 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
   );
 };
 
-const RecuperacionPanel = ({ open, onClose, history }) => {
+const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
   const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
   const [vista, setVista] = useState("hoy");        // "hoy" | "tend"
   const [met, setMet] = useState("rec");
   const [per, setPer] = useState("S");               // S | M | 6M
   const [off, setOff] = useState(0);
   const [menu, setMenu] = useState(false);
-  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); } }, [open]);
+  const [foco, setFoco] = useState("rec");
+  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setFoco(REC_METRICAS[focoInicial] ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
   const por = useMemo(() => recSeries(history || {}), [history]);
   if (!rendered) return null;
   // Se ancla al día más reciente con datos: si lo último importado es de hace semanas, se muestra eso (con aviso) y no un panel vacío.
   const hoyReal = diaCL(Date.now());
-  const hoyKey = (() => { const todas = REC_ORDEN.flatMap((m) => Object.keys(por[m])).filter((k) => k <= hoyReal).sort(); const ult = todas.pop(); return ult || hoyReal; })();
+  const hoyKey = recAncla(por);
   const desactualizado = hoyKey < hoyReal;
   const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
   const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
@@ -18871,8 +18927,10 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
       </div>
     );
   } else if (vista === "hoy") {
-    const rv = valorHoy("rec");
-    const col = rv != null ? recZona(rv) : "#555";
+    const fk = REC_METRICAS[foco] ? foco : "rec", cfgF = REC_METRICAS[fk];
+    const rv = fk === "rec" ? valorHoy("rec") : recUltimo(por, fk, hoyKey);
+    const pctF = rv == null ? 0 : Math.max(0, Math.min(100, (rv / cfgF.ringMax) * 100));
+    const col = rv != null ? (fk === "rec" ? recZona(rv) : cfgF.color) : "#555";
     const R = 136, C = 2 * Math.PI * R;
     const filas = ["hrv", "rhr", "resp", "sueno"].map((m) => {
       const cfg = REC_METRICAS[m], v = valorHoy(m), b = base30(m);
@@ -18887,16 +18945,31 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
     cuerpo = (
       <div style={bg}>
         {cab(desactualizado ? "Último dato" : "Hoy", onClose)}
-        <div style={{ position: "relative", width: 300, height: 300, margin: "14px auto 0" }}>
+        <button onClick={() => { setMet(fk); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} key={fk} className="tabIn"
+          style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: "#fff" }}>
           <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
             <circle cx="150" cy="150" r={R} fill="none" stroke="#1E1E1E" strokeWidth="22" />
-            <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${((rv || 0) / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
+            <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${(pctF / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
           </svg>
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
             <div style={{ fontSize: 22, letterSpacing: ".2em", color: "#8A8A8A", fontWeight: 600 }}>{BRAND.name}</div>
-            <div className="num" style={{ fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.05 }}>{rv != null ? Math.round(rv) : "—"}<span style={{ fontSize: 44 }}>%</span></div>
-            <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: ".16em" }}>RECUPERACIÓN</div>
+            <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
+            <div style={{ fontSize: fk === "rec" ? 19 : 17, fontWeight: 700, letterSpacing: ".16em" }}>{cfgF.etq}</div>
+            {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: ".14em", color: "#8A8A8A", marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
           </div>
+        </button>
+        <div style={{ display: "flex", justifyContent: "space-around", gap: 6, margin: "20px 14px 0" }}>
+          {REC_ANILLOS.map((m) => {
+            const c = REC_METRICAS[m], v = m === "rec" ? valorHoy("rec") : recUltimo(por, m, hoyKey);
+            const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || "#8A8A8A";
+            const on = m === fk;
+            return (
+              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#1A1A1D" : "transparent", border: `1px solid ${on ? "#2C2C32" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
+                <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
+                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
+              </button>
+            );
+          })}
         </div>
         {desactualizado && (
           <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: "#BDBDBD", lineHeight: 1.45 }}>
@@ -18923,8 +18996,8 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
           </div>
         </div>
         <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", margin: "34px 22px 14px" }}>Tendencias semanales</div>
-        {["rec", "hrv", "rhr", "resp", "sueno"].map((m) => {
-          const cfg = REC_METRICAS[m], s = semana(m);
+        {REC_ORDEN.map((m) => {
+          const cfg = REC_METRICAS[m], s = semana(m), eje = recEje(m, s.pts);
           if (!s.pts.some((v) => v != null)) return null;
           return (
             <button key={m} onClick={() => { setMet(m); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfg.nomCorto}`}
@@ -18933,7 +19006,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
                 <span style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>{cfg.n}</span>
                 <ChevronRight size={22} color="#9A9A9A" />
               </div>
-              <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={m === "rec" ? recZona : () => REC_SUENO} minY={cfg.bar ? 0 : undefined} maxY={cfg.bar ? 100 : undefined} grid={cfg.bar ? [0, 33, 66, 100] : undefined} hoyKey={hoyKey} />
+              <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={cfg.lbl} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
             </button>
           );
         })}
@@ -18960,6 +19033,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
     if (prom == null) frase = `No hay datos de ${cfg.nomCorto} en este periodo.`;
     else if (met === "rec") frase = reciente == null ? `Durante este periodo de ${largo} días, tu recuperación promedio fue ${Math.round(prom)} %.` : `Durante este periodo de ${largo} días, tu recuperación promedio (${Math.round(prom)} %) fue ${Math.abs(prom - reciente) < 2 ? "similar al" : prom < reciente ? "inferior al" : "superior al"} promedio reciente (${Math.round(reciente)} %).`;
     else if (rango) frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días estaba ${prom < rango[0] ? "por debajo de" : prom > rango[1] ? "por encima de" : "dentro de"} su rango típico (${Math.round(rango[0])} - ${Math.round(rango[1])}) en ese momento.`;
+    else if (cfg.meta != null) { const cum = ptsDia.filter((v) => v != null && v >= cfg.meta).length; frase = `Tu promedio de ${cfg.nomCorto} durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit} (${Math.round((prom / cfg.meta) * 100)} % de tu meta). Cumpliste la meta ${cum} de ${nDias} días con datos.`; }
     else frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit}.`;
     const conteo = { v: 0, a: 0, r: 0 };
     if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
@@ -18987,7 +19061,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
-            <div className="num" style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>{recNum(prom, cfg.dec)}<span style={{ fontSize: 26, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
+            <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
           <div role="tablist" style={{ display: "flex", background: "#1A1A1D", borderRadius: 18, padding: 5, border: "1px solid #2C2C32", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
@@ -19010,7 +19084,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
         <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: "#F2F2F2" }}>{frase}</p>
         {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 700, letterSpacing: ".14em", color: "#E0E0E0" }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
         <div style={{ margin: "0 10px" }}>
-          <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={met === "rec" ? recZona : () => REC_SUENO} rango={rango} minY={cfg.bar ? 0 : undefined} maxY={cfg.bar ? 100 : undefined} grid={cfg.bar ? [0, 33, 66, 100] : undefined} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
+          <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={recColorDe(met)} fmt={cfg.lbl} rango={rango} {...recEje(met, pts)} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
         </div>
         {met === "rec" && tot > 0 && (
           <div style={{ margin: "26px 20px 0" }}>
@@ -19027,7 +19101,7 @@ const RecuperacionPanel = ({ open, onClose, history }) => {
           </div>
         )}
         <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#131315" }}>
-          <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {met === "rec" ? "la Recuperación" : met === "sueno" ? "la Calificación del sueño" : met === "rhr" ? "la Frecuencia cardíaca en reposo" : met === "resp" ? "la Frecuencia respiratoria" : "la Variabilidad de la frecuencia cardíaca"}?</div>
+          <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {cfg.art}?</div>
           {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
         </div>
       </div>
@@ -19605,6 +19679,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
   const [compareOpen, setCompareOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [recupOpen, setRecupOpen] = useState(false);
+  const [recupFoco, setRecupFoco] = useState("rec");
   const [regOpen, setRegOpen] = useState(false);
   const [fisicoOpen, setFisicoOpen] = useState(false);
   // Permite abrir esta pestaña directo en una sub-sección (p.ej. desde las
@@ -19697,17 +19772,13 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
               pantalla repetía los cuatro formularios enteros, así que el
               mismo dato se podía cargar en dos sitios distintos. */}
           <OrdenCol clave="progreso-cuerpo" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
-            { key: "salud", node: <MetricasSaludGrid history={history} titulo="Salud y recuperación" /> },
+            { key: "salud", node: <SaludAnillos history={history} titulo="Salud y recuperación" onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} /> },
             { key: "peso", node: <TrendCard label="Peso corporal" value={bwEntries.length ? kg(bwEntries[bwEntries.length - 1].kg) : "—"}
             unit="kg" delta={bwDelta} deltaUnit=" kg" points={bwPoints} /> },
             { key: "hoy", node: <RowGroup label="Hoy" rows={[
             { label: "Peso", value: bwEntries.length ? `${kg(bwEntries[bwEntries.length - 1].kg)} kg` : "Sin registrar", onClick: onOpenCheckin },
             { label: "Pasos", value: stepsEntries.length ? Math.round(stepsEntries[stepsEntries.length - 1].count).toLocaleString("es-CL") : "Sin registrar", onClick: onOpenCheckin },
             { label: "Sueño", value: sleepEntries.length ? `${kg(sleepEntries[sleepEntries.length - 1].hours)} h` : "Sin registrar", onClick: onOpenCheckin },
-          ]} /> },
-            { key: "recup", node: <RowGroup rows={[
-            { label: "Recuperación", value: "Anillo, métricas y tendencias", onClick: () => setRecupOpen(true) },
-            { label: "Dashboard de salud", value: "Sueño, recuperación y más", onClick: () => setDashboardOpen(true) },
           ]} /> },
             { key: "cuerpo", node: <RowGroup label="Cuerpo" rows={[
             { label: "Medidas", value: lastMeasure ? daysAgoLabel(lastMeasure.date) : "—", onClick: () => setMeasureOpen(true) },
@@ -19753,8 +19824,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
 
       <BodyMeasureFormSheet open={measureOpen} onClose={() => setMeasureOpen(false)} onSave={saveMeasurements} measurements={history.measurements || []} />
       <PhotoCompareSheet open={compareOpen} onClose={() => setCompareOpen(false)} photos={photos} bodyweight={bwEntries} />
-      <HealthDashboardSheet open={dashboardOpen} onClose={() => setDashboardOpen(false)} history={history} />
-      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} />
+      <RecuperacionPanel open={recupOpen} onClose={() => setRecupOpen(false)} history={history} focoInicial={recupFoco} />
       <Sheet open={fisicoOpen} onClose={() => setFisicoOpen(false)} title="Análisis de físico" tall>
         {fisicoOpen && <PhysiqueHub plan={plan} history={history} saveHistory={saveHistory} />}
       </Sheet>
