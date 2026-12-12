@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v549";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v550";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -130,10 +130,10 @@ const LIGHT_THEME = {
 const DARK_THEME = {
   P: {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
-    // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #1B1B20 ·
-    // pozos #2A2A31 · hojas #222227. Un negro cálido, no gris azulado.
-    bg: "#000000", s1: "#1B1B20", s2: "#1B1B20", s3: "#2A2A31", s4: "#222227",
-    line: "#3E3E47", text: "#FFFFFF", dim: "#FFFFFF", faint: "#EDEDED", faint2: "#DADADA",
+    // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #0F0F11 ·
+    // pozos #1A1A1D · hojas #131315. Un negro cálido, no gris azulado.
+    bg: "#000000", s1: "#0F0F11", s2: "#0F0F11", s3: "#1A1A1D", s4: "#131315",
+    line: "#383840", text: "#FFFFFF", dim: "#FFFFFF", faint: "#EDEDED", faint2: "#DADADA",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -143,11 +143,11 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#E0E0E8", red: "#FF8A80",
     prog: "#FFFFFF",
     accent2: "#7DB2FF",
-    frame: "#3E3E47", bgGrad: "#000000",
+    frame: "#383840", bgGrad: "#000000",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#2A2A31", separatorStrong: "#55555F",
-    textQuaternary: "#D0D0D0", chevron: "#CFCFCF", dotInactive: "#55555F",
+    fillTertiary: "#1A1A1D", separatorStrong: "#3C3C43",
+    textQuaternary: "#D0D0D0", chevron: "#CFCFCF", dotInactive: "#3C3C43",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
   // tinta blanca (la del tema oscuro) con texto negro encima.
@@ -209,7 +209,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#000000", card: "#1B1B20", campo: "#2A2A31", line: "#3E3E47",
+  bg: "#000000", card: "#0F0F11", campo: "#1A1A1D", line: "#2C2C32",
   ink: "#FFFFFF", dim: "#F5F5F5", faint: "#E4E4E4",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -6561,7 +6561,7 @@ const cardFill = () => {
 // Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
 const pozo = () => P.s3;
 const cardRelief = () => (_oscuro()
-  ? "inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.9), 0 12px 24px -14px rgba(0,0,0,1)"
+  ? "inset 0 0 0 1px rgba(255,255,255,.15), inset 0 1px 0 rgba(255,255,255,.1), 0 1px 2px rgba(0,0,0,.9), 0 10px 22px -14px rgba(0,0,0,1)"
   : "inset 0 0 0 1px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.12), 0 10px 22px -14px rgba(16,16,18,.34)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
@@ -11485,10 +11485,10 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
   const calc = useMemo(() => (open && day && ready ? planDeHoy({ day, plan, history, ready, week }) : null), [open, day, plan, history, ready, week]);
   if (!rendered || !day || !ready || !calc) return null;
   const musculos = [...new Set((day.exs || []).filter((e) => !esCardio(e)).map((e) => e.muscle).filter(Boolean))].slice(0, 6);
-  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "linear-gradient(180deg,#1B1B20 0%,#050505 60%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch" };
+  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "linear-gradient(180deg,#121214 0%,#050505 60%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch" };
   const cab = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "calc(14px + env(safe-area-inset-top)) 18px 6px" }}>
-      <button onClick={onClose} aria-label="Cerrar" style={{ width: 46, height: 46, borderRadius: 23, background: "#2A2A31", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><X size={22} /></button>
+      <button onClick={onClose} aria-label="Cerrar" style={{ width: 46, height: 46, borderRadius: 23, background: "#1A1A1D", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><X size={22} /></button>
       <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: ".3em", color: "#fff" }}>{BRAND.name}</span>
     </div>
   );
@@ -11522,12 +11522,12 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, margin: "22px 22px 0" }}>
-          {musculos.map((m, i) => <span key={m} style={{ fontSize: 13, fontWeight: 700, padding: "6px 12px", borderRadius: 999, border: `1px solid ${pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#3E3E47"}`, color: pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#6A6A70", transition: "all .35s" }}>{m}</span>)}
+          {musculos.map((m, i) => <span key={m} style={{ fontSize: 13, fontWeight: 700, padding: "6px 12px", borderRadius: 999, border: `1px solid ${pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#2C2C32"}`, color: pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#6A6A70", transition: "all .35s" }}>{m}</span>)}
         </div>
         <div style={{ margin: "26px 24px 0", display: "flex", flexDirection: "column", gap: 16 }}>
           {pasos.map((p, i) => { const hecho = pct >= (i + 1) * 33; const activo = !hecho && pct >= i * 33; return (
             <div key={p} style={{ display: "flex", alignItems: "center", gap: 14, opacity: hecho || activo ? 1 : .4, transition: "opacity .3s" }}>
-              <span style={{ width: 28, height: 28, borderRadius: 14, border: `2px solid ${hecho || activo ? PLAN_ACC : "#3E3E47"}`, background: hecho ? PLAN_ACC : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#000" }}>{hecho && <Check size={16} strokeWidth={3} />}</span>
+              <span style={{ width: 28, height: 28, borderRadius: 14, border: `2px solid ${hecho || activo ? PLAN_ACC : "#2C2C32"}`, background: hecho ? PLAN_ACC : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#000" }}>{hecho && <Check size={16} strokeWidth={3} />}</span>
               <span style={{ fontSize: 16.5, fontWeight: activo ? 700 : 500 }}>{p}</span>
             </div>); })}
         </div>
@@ -11547,16 +11547,16 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
           <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "4px 0 12px" }}>¿Cómo llegas hoy?</div>
           <div style={{ fontSize: 17, color: "#9A9A9F", lineHeight: 1.45 }}>Con esto y tu nivel te armo el entreno de hoy: series, repeticiones y qué cuidar. Donde aún no has anotado, el peso lo eliges tú; desde la próxima vez el plan parte de lo que anotes.</div>
           <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "30px 0 10px" }}>Energía</div>
-          <div role="radiogroup" style={{ display: "flex", padding: 5, borderRadius: 999, background: "#222227", border: "1px solid #383840" }}>
+          <div role="radiogroup" style={{ display: "flex", padding: 5, borderRadius: 999, background: "#161618", border: "1px solid #232326" }}>
             {seg.map(([k, l]) => <button key={k} role="radio" aria-checked={draft.energia === k} onClick={() => setDraft((d) => ({ ...d, energia: k }))} style={{ flex: 1, height: 52, borderRadius: 999, fontSize: 16.5, fontWeight: 700, background: draft.energia === k ? "#F4F1EC" : "transparent", color: draft.energia === k ? "#000" : "#E8E8EA", transition: "background .2s,color .2s" }}>{l}</button>)}
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "28px 0 10px" }}>Tiempo</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {[[0, "Sin apuro"], [30, "30 min"], [45, "45 min"], [60, "60 min"]].map(([k, l]) => <button key={k} onClick={() => setDraft((d) => ({ ...d, tiempo: k }))} aria-pressed={draft.tiempo === k} style={{ height: 52, padding: "0 22px", borderRadius: 999, fontSize: 16.5, fontWeight: 700, background: draft.tiempo === k ? "#F4F1EC" : "#222227", color: draft.tiempo === k ? "#000" : "#E8E8EA", border: `1px solid ${draft.tiempo === k ? "#F4F1EC" : "#383840"}` }}>{l}</button>)}
+            {[[0, "Sin apuro"], [30, "30 min"], [45, "45 min"], [60, "60 min"]].map(([k, l]) => <button key={k} onClick={() => setDraft((d) => ({ ...d, tiempo: k }))} aria-pressed={draft.tiempo === k} style={{ height: 52, padding: "0 22px", borderRadius: 999, fontSize: 16.5, fontWeight: 700, background: draft.tiempo === k ? "#F4F1EC" : "#161618", color: draft.tiempo === k ? "#000" : "#E8E8EA", border: `1px solid ${draft.tiempo === k ? "#F4F1EC" : "#232326"}` }}>{l}</button>)}
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "28px 0 10px" }}>¿Te duele algo? (opcional)</div>
           <textarea value={draft.texto} onChange={(e) => setDraft((d) => ({ ...d, texto: e.target.value }))} rows={4} placeholder="Ej.: el hombro derecho al empujar"
-            style={{ width: "100%", boxSizing: "border-box", padding: "16px 18px", borderRadius: 22, background: "#222227", border: "1px solid #383840", color: "#fff", fontSize: 17, lineHeight: 1.4, resize: "none", outline: "none", fontFamily: "inherit" }} />
+            style={{ width: "100%", boxSizing: "border-box", padding: "16px 18px", borderRadius: 22, background: "#161618", border: "1px solid #232326", color: "#fff", fontSize: 17, lineHeight: 1.4, resize: "none", outline: "none", fontFamily: "inherit" }} />
           {detect.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}><span style={{ fontSize: 13.5, color: "#8A8A90" }}>Cuidaré:</span>{detect.map((m) => <span key={m} style={{ fontSize: 13.5, fontWeight: 700, padding: "5px 12px", borderRadius: 999, border: `1px solid ${PLAN_ACC}`, color: PLAN_ACC }}>{m}</span>)}</div>}
           <button onClick={() => { setReady((r) => ({ ...r, energia: draft.energia, tiempo: draft.tiempo, texto: draft.texto.trim(), molestias: detectarMolestias(draft.texto) })); setFase("prep"); setPrepKey((k) => k + 1); }}
             style={{ width: "100%", height: 58, borderRadius: 29, background: "#fff", color: "#000", fontSize: 18, fontWeight: 800, marginTop: 30 }}>Armar mi plan</button>
@@ -11576,13 +11576,13 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
           <div style={{ fontSize: 16, color: "#9A9A9F" }}>{calc.subtitulo} · ~{calc.minutos} min</div>
           <div style={{ margin: "20px 0 16px", padding: "18px 18px", borderRadius: 22, border: `1px solid ${PLAN_ACC}55`, background: `linear-gradient(160deg,${PLAN_ACC}1F,${PLAN_ACC}08)`, fontSize: 16.5, lineHeight: 1.45 }}>{calc.resumen}</div>
           {warm && (
-            <button onClick={() => setCalOpen((v) => !v)} style={{ width: "100%", textAlign: "left", marginBottom: 14, padding: "14px 18px", borderRadius: 18, background: "#222227", color: "#fff" }}>
+            <button onClick={() => setCalOpen((v) => !v)} style={{ width: "100%", textAlign: "left", marginBottom: 14, padding: "14px 18px", borderRadius: 18, background: "#141416", color: "#fff" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15.5, fontWeight: 700 }}><Flame size={18} color={PLAN_ACC} />Calentamiento general<span style={{ flex: 1 }} /><ChevronDown size={18} style={{ transform: calOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} /></span>
               {calOpen && <span style={{ display: "block", fontSize: 14, color: "#BDBDC2", lineHeight: 1.5, marginTop: 10, whiteSpace: "pre-wrap" }}>{warm}</span>}
             </button>
           )}
           {calc.items.map((it, i) => (
-            <div key={it.ex.id || i} style={{ marginBottom: 14, padding: "18px 18px 16px", borderRadius: 24, background: "#222227", opacity: it.skip ? .45 : 1, animation: `fjPlanIn .45s ease ${Math.min(i, 8) * 60}ms both` }}>
+            <div key={it.ex.id || i} style={{ marginBottom: 14, padding: "18px 18px 16px", borderRadius: 24, background: "#131315", opacity: it.skip ? .45 : 1, animation: `fjPlanIn .45s ease ${Math.min(i, 8) * 60}ms both` }}>
               <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em", textDecoration: it.skip ? "line-through" : "none" }}>{it.ex.name || "Ejercicio"}</div>
               {it.cardio ? <div style={{ fontSize: 14.5, color: "#9A9A9F", marginTop: 6 }}>{objetivoEj(it.ex) || "Cardio"}</div> : (
                 <>
@@ -15873,7 +15873,7 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
   const paso = (d) => { setBuf(null); onPaso(d); };
   const base = { height: 58, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink };
   const dig = (d) => <button key={d} onClick={() => tecla(String(d))} aria-label={String(d)} className="num" style={{ ...base, background: SES.campo, fontSize: 40, fontWeight: 700 }}>{d}</button>;
-  const lat = { ...base, background: "#2A2A31", fontSize: 22, fontWeight: 600 };
+  const lat = { ...base, background: "#1A1A1D", fontSize: 22, fontWeight: 600 };
   const stp = decimal ? 5 : 1;
   return (
     <div data-dock className="ord-group" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center" }}>
@@ -19306,7 +19306,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
       <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
-  const tarjeta = { background: "#1B1B20", border: "1px solid #3E3E47", borderRadius: 28 };
+  const tarjeta = { background: "#0F0F11", border: "1px solid #2C2C32", borderRadius: 28 };
   const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
 
   let cuerpo;
@@ -19341,7 +19341,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
         <button onClick={() => { setMet(fk); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} key={fk} className="tabIn"
           style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: "#fff" }}>
           <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
-            <circle cx="150" cy="150" r={R} fill="none" stroke="#2A2A31" strokeWidth="22" />
+            <circle cx="150" cy="150" r={R} fill="none" stroke="#1E1E1E" strokeWidth="22" />
             <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${(pctF / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
           </svg>
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
@@ -19357,7 +19357,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || "#8A8A8A";
             const on = m === fk;
             return (
-              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#2A2A31" : "transparent", border: `1px solid ${on ? "#3E3E47" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
+              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#1A1A1D" : "transparent", border: `1px solid ${on ? "#2C2C32" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
                 <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
                 <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
               </button>
@@ -19383,7 +19383,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
               </div>
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#2A2A31", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#1A1A1D", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
             <span style={{ color: "#5BD66B", fontSize: 11 }}>▲</span><span style={{ color: "#FFE06B", fontSize: 11, marginLeft: -6 }}>▼</span>
             <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
@@ -19456,7 +19456,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
             <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
-          <div role="tablist" style={{ display: "flex", background: "#2A2A31", borderRadius: 18, padding: 5, border: "1px solid #3E3E47", marginTop: 4 }}>
+          <div role="tablist" style={{ display: "flex", background: "#1A1A1D", borderRadius: 18, padding: 5, border: "1px solid #2C2C32", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
               <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
             ))}
@@ -19493,7 +19493,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             ))}
           </div>
         )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#222227" }}>
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#131315" }}>
           <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 14 }}>¿Qué es {cfg.art}?</div>
           {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
         </div>
@@ -19544,8 +19544,8 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
   if (!rendered) return null;
   const nl = (n) => n.toLocaleString("es-CL");
   const bg = { position: "fixed", inset: 0, zIndex: 55, background: "linear-gradient(180deg,#141414 0%,#070707 55%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
-  const tarjeta = { background: "#1B1B20", border: "1px solid #3E3E47", borderRadius: 28 };
-  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 700, background: on ? "#fff" : "#2A2A31", color: on ? "#000" : "#E4E4E4", flexShrink: 0 });
+  const tarjeta = { background: "#0F0F11", border: "1px solid #2C2C32", borderRadius: 28 };
+  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 700, background: on ? "#fff" : "#1A1A1D", color: on ? "#000" : "#E4E4E4", flexShrink: 0 });
   const hero = ["recup", "calsueno", "esfuerzo"].map((k) => porK(k)).filter(Boolean);
   const resto = ms.filter((m) => !["recup", "calsueno", "esfuerzo"].includes(m.k));
   const dsel = ms.find((m) => m.k === detalleK) || msDia.find((m) => m.k === detalleK);
@@ -19595,7 +19595,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                 {mFoco && (
                   <div style={{ ...tarjeta, padding: "16px 14px 10px" }}>
                     <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 12 }}>
-                      {ms.map((m) => <button key={m.k} onClick={() => setFoco(m.k)} aria-pressed={foco === m.k} style={{ ...pill(foco === m.k), background: foco === m.k ? COL_M[m.k] : "#2A2A31", color: foco === m.k ? "#000" : "#E4E4E4", height: 32, fontSize: 12.5 }}>{m.label.replace(" (0–21)", "")}</button>)}
+                      {ms.map((m) => <button key={m.k} onClick={() => setFoco(m.k)} aria-pressed={foco === m.k} style={{ ...pill(foco === m.k), background: foco === m.k ? COL_M[m.k] : "#1A1A1D", color: foco === m.k ? "#000" : "#E4E4E4", height: 32, fontSize: 12.5 }}>{m.label.replace(" (0–21)", "")}</button>)}
                     </div>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", padding: "0 4px" }}>
                       <span style={{ fontSize: 13, color: "#BDBDBD" }}>{mFoco.label}</span>
@@ -19627,7 +19627,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
                       {[["En la cama", detalle.inBed, "min"], ["Despierto", detalle.awake, "min"], ["Deuda", detalle.deuda, "min"], ["Respiración", detalle.resp != null ? detalle.resp.toFixed(1).replace(".", ",") : null, "rpm"]].filter((x) => x[1] != null).map(([l, v, u]) => (
-                        <div key={l} style={{ background: "#2A2A31", borderRadius: 18, padding: "12px 14px" }}>
+                        <div key={l} style={{ background: "#1A1A1D", borderRadius: 18, padding: "12px 14px" }}>
                           <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{u}</span></div>
                           <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{l}</div>
                         </div>
@@ -19641,7 +19641,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     <div style={{ fontSize: 13, color: "#BDBDBD", marginBottom: 12 }}>Promedios del periodo</div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                       {stats.map((st) => (
-                        <div key={st.label} style={{ background: "#2A2A31", borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
+                        <div key={st.label} style={{ background: "#1A1A1D", borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
                           <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{st.value}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{st.unit}</span></div>
                           <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{st.label}</div>
                         </div>
@@ -37556,13 +37556,13 @@ const LD_SLIDES = [
 const LD_MS = 5200;
 const LD_CSS = `
 .ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
-.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1B1B20 0%, #000000 52%, #000 100%); }
+.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #0F0F11 0%, #000000 52%, #000 100%); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
 .ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
 .ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
-.ld-card { background: #1B1B20; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card { background: #0F0F11; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -37896,7 +37896,7 @@ const ObCuerpo = ({ zona, vista, w = 70 }) => {
 const OB_CSS = `
 .ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000000; color: #fff; overflow: hidden; }
 .ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #1B1B20; color: #fff; border: 0; padding: 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #0F0F11; color: #fff; border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
 .ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
@@ -37905,7 +37905,7 @@ const OB_CSS = `
 .ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
 .ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1B1B20; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #0F0F11; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
 .ob-root .ob-op.sel { border-color: #fff; background: #242321; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
@@ -37917,28 +37917,28 @@ const OB_CSS = `
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1B1B20; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #0F0F11; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
 .ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
 .ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
-.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #1B1B20; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #0F0F11; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
 .ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
 .ob-root .ob-dia.hoy { border-color: #fff; }
 .ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
 .ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #1B1B20; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #0F0F11; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
 .ob-root .ob-zona.sel { border-color: #fff; background: #242321; }
 .ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
 .ob-sx { display: flex; gap: 10px; }
-.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #1B1B20; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #0F0F11; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
 .ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
-.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #222227; color: #fff; font-size: 20px; }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #131315; color: #fff; font-size: 20px; }
 .ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
 .ob-caja input::placeholder { color: rgba(255,255,255,.4); }
 .ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ob-root .ob-un { height: 230px; border-radius: 34px; background: #1B1B20; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: #0F0F11; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
 .ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
 .ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
 .ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
@@ -37948,13 +37948,13 @@ const OB_CSS = `
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
-.ob-day { height: 72px; border-radius: 28px; background: #1B1B20; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day { height: 72px; border-radius: 28px; background: #0F0F11; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
 .ob-day.act { border-color: #fff; }
 .ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
 .ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
-.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #1B1B20; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #0F0F11; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
 .ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
