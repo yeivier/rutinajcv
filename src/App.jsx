@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v545";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v546";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -11292,9 +11292,23 @@ const ProntitudCard = ({ history, compacta }) => {
    · Molestias: el músculo marcado queda en 2 series suaves (+2 en reserva).
    El orden de los ejercicios es el que dejó el coach: no se reordena. */
 const PLAN_ENERGIA = { baja: "poca energía", normal: "un día normal", alta: "un día con energía" };
+const MOLESTIA_CLAVES = [
+  [/hombro|deltoid|manguito|clavicul/, ["Hombro"]], [/pecho|pectoral/, ["Pecho"]],
+  [/espalda|lumbar|dorsal|escapula|columna|cervical/, ["Espalda"]], [/trapecio|cuello/, ["Trapecio"]],
+  [/codo/, ["Bíceps", "Tríceps"]], [/biceps/, ["Bíceps"]], [/triceps/, ["Tríceps"]],
+  [/rodilla|cuadricep|rotula|muslo delantero/, ["Cuádriceps"]], [/isquio|femoral|posterior de(l)? muslo/, ["Femoral"]],
+  [/gluteo|cadera|ciatic/, ["Glúteo"]], [/gemelo|pantorrilla|tobillo|aquiles|soleo/, ["Gemelo"]],
+  [/abdom|core|oblicuo/, ["Core"]], [/muneca|antebrazo/, ["Antebrazo"]],
+];
+function detectarMolestias(texto) {
+  const t = String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const out = [];
+  MOLESTIA_CLAVES.forEach(([re, ms]) => { if (re.test(t)) ms.forEach((m) => { if (!out.includes(m)) out.push(m); }); });
+  return out;
+}
 function planDeHoyListo(history) {
   const pr = prontitudDelDia(history);
-  return { energia: pr.estado === "rojo" ? "baja" : pr.estado === "verde" ? "alta" : "normal", tiempo: 0, molestias: [], pr };
+  return { energia: pr.estado === "rojo" ? "baja" : pr.estado === "verde" ? "alta" : "normal", tiempo: 0, molestias: [], texto: "", pr };
 }
 function cargaReciente(plan, history, ahora) {
   const idx = new Map();
@@ -11410,6 +11424,7 @@ function planDeHoy({ day, plan, history, ready, week, ahora }) {
   const sumadas = items.reduce((a, it) => a + (it.skip ? 0 : Math.max(0, it.n - it.nBase)), 0);
   if (quitadas || sumadas) partes.push(`Ajustes: ${[quitadas ? `−${quitadas} series` : "", sumadas ? `+${sumadas} serie${sumadas > 1 ? "s" : ""}` : ""].filter(Boolean).join(" y ")} para recuperar mejor y rendir donde cuenta.`);
   else partes.push("No hace falta ajustar nada: el plan queda como lo dejó tu coach.");
+  if ((ready.texto || "").trim() && !(ready.molestias || []).length) partes.push(`Anotado: «${ready.texto.trim()}». No reconocí el músculo: ajusta tú la carga y para si duele.`);
   return { items, ovEx, resumen: partes.join(" "), minutos: Math.round(minutos()),
     subtitulo: `Para ${PLAN_ENERGIA[E] || PLAN_ENERGIA.normal} · ${ready.tiempo > 0 ? `${ready.tiempo} min` : "sin apuro"}` };
 }
@@ -11444,18 +11459,26 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
   const [ajustar, setAjustar] = useState(false);
   const [sede, setSede] = useState("");
   const [calOpen, setCalOpen] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [prepKey, setPrepKey] = useState(0);
   useEffect(() => {
     if (!open) return;
-    setFase("prep"); setPct(0); setAjustar(false); setCalOpen(false);
+    setFase("prep"); setPct(0); setAjustar(false); setCalOpen(false); setPrepKey(0);
     setReady(planDeHoyListo(history));
     let vivo = true;
     listaDeGimnasios().then(({ ultimo }) => { if (vivo) setSede(ultimo || ""); }).catch(() => {});
-    const t0 = Date.now(), DUR = 2600;
-    let raf;
+    return () => { vivo = false; };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Animación de «Preparando»: larga al abrir, corta al rearmar el plan.
+  useEffect(() => {
+    if (!open || fase !== "prep") return;
+    let vivo = true, raf;
+    const t0 = Date.now(), DUR = prepKey === 0 ? 2600 : 1500;
+    setPct(0);
     const tick = () => { const f = Math.min(1, (Date.now() - t0) / DUR); setPct(Math.round((1 - Math.pow(1 - f, 2.2)) * 100)); if (f < 1) raf = requestAnimationFrame(tick); else setTimeout(() => vivo && setFase("plan"), 350); };
     raf = requestAnimationFrame(tick);
     return () => { vivo = false; cancelAnimationFrame(raf); };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, prepKey, fase === "prep"]); // eslint-disable-line react-hooks/exhaustive-deps
   const calc = useMemo(() => (open && day && ready ? planDeHoy({ day, plan, history, ready, week }) : null), [open, day, plan, history, ready, week]);
   if (!rendered || !day || !ready || !calc) return null;
   const musculos = [...new Set((day.exs || []).filter((e) => !esCardio(e)).map((e) => e.muscle).filter(Boolean))].slice(0, 6);
@@ -11510,6 +11533,34 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
         </div>
       </div>
     );
+  } else if (fase === "ajuste" && draft) {
+    const seg = [["baja", "Sin energía"], ["normal", "Normal"], ["alta", "Con energía"]];
+    const detect = detectarMolestias(draft.texto);
+    cuerpo = (
+      <div style={bg}>
+        {cab}
+        <div style={{ padding: "18px 22px calc(40px + env(safe-area-inset-bottom))" }}>
+          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: ".16em", color: PLAN_ACC }}>TU PLAN DE HOY</div>
+          <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "4px 0 12px" }}>¿Cómo llegas hoy?</div>
+          <div style={{ fontSize: 17, color: "#9A9A9F", lineHeight: 1.45 }}>Con esto y tu nivel te armo el entreno de hoy: series, repeticiones y qué cuidar. Donde aún no has anotado, el peso lo eliges tú; desde la próxima vez el plan parte de lo que anotes.</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "30px 0 10px" }}>Energía</div>
+          <div role="radiogroup" style={{ display: "flex", padding: 5, borderRadius: 999, background: "#161618", border: "1px solid #232326" }}>
+            {seg.map(([k, l]) => <button key={k} role="radio" aria-checked={draft.energia === k} onClick={() => setDraft((d) => ({ ...d, energia: k }))} style={{ flex: 1, height: 52, borderRadius: 999, fontSize: 16.5, fontWeight: 700, background: draft.energia === k ? "#F4F1EC" : "transparent", color: draft.energia === k ? "#000" : "#E8E8EA", transition: "background .2s,color .2s" }}>{l}</button>)}
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "28px 0 10px" }}>Tiempo</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {[[0, "Sin apuro"], [30, "30 min"], [45, "45 min"], [60, "60 min"]].map(([k, l]) => <button key={k} onClick={() => setDraft((d) => ({ ...d, tiempo: k }))} aria-pressed={draft.tiempo === k} style={{ height: 52, padding: "0 22px", borderRadius: 999, fontSize: 16.5, fontWeight: 700, background: draft.tiempo === k ? "#F4F1EC" : "#161618", color: draft.tiempo === k ? "#000" : "#E8E8EA", border: `1px solid ${draft.tiempo === k ? "#F4F1EC" : "#232326"}` }}>{l}</button>)}
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#9A9A9F", margin: "28px 0 10px" }}>¿Te duele algo? (opcional)</div>
+          <textarea value={draft.texto} onChange={(e) => setDraft((d) => ({ ...d, texto: e.target.value }))} rows={4} placeholder="Ej.: el hombro derecho al empujar"
+            style={{ width: "100%", boxSizing: "border-box", padding: "16px 18px", borderRadius: 22, background: "#161618", border: "1px solid #232326", color: "#fff", fontSize: 17, lineHeight: 1.4, resize: "none", outline: "none", fontFamily: "inherit" }} />
+          {detect.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}><span style={{ fontSize: 13.5, color: "#8A8A90" }}>Cuidaré:</span>{detect.map((m) => <span key={m} style={{ fontSize: 13.5, fontWeight: 700, padding: "5px 12px", borderRadius: 999, border: `1px solid ${PLAN_ACC}`, color: PLAN_ACC }}>{m}</span>)}</div>}
+          <button onClick={() => { setReady((r) => ({ ...r, energia: draft.energia, tiempo: draft.tiempo, texto: draft.texto.trim(), molestias: detectarMolestias(draft.texto) })); setFase("prep"); setPrepKey((k) => k + 1); }}
+            style={{ width: "100%", height: 58, borderRadius: 29, background: "#fff", color: "#000", fontSize: 18, fontWeight: 800, marginTop: 30 }}>Armar mi plan</button>
+          <div style={{ textAlign: "center", marginTop: 8 }}><button onClick={() => empezar(false)} style={{ padding: 14, fontSize: 16.5, fontWeight: 700, color: "#BDBDC2" }}>Empezar sin plan</button></div>
+        </div>
+      </div>
+    );
   } else {
     const warm = ((plan.warmups || {})[routineOf(day)] || "").trim();
     cuerpo = (
@@ -11557,30 +11608,10 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
         <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "40px 18px calc(16px + env(safe-area-inset-bottom))", background: "linear-gradient(180deg,rgba(0,0,0,0),#000 38%)" }}>
           <button onClick={() => empezar(true)} style={{ width: "100%", height: 58, borderRadius: 29, background: "#fff", color: "#000", fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}><Play size={18} fill="currentColor" />Empezar con este plan{sede ? ` · ${sede}` : ""}</button>
           <div style={{ display: "flex", justifyContent: "center", gap: 22, marginTop: 6 }}>
-            <button onClick={() => setAjustar(true)} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 700, color: "#CFCFD4" }}>Ajustar cómo llego hoy</button>
+            <button onClick={() => { setDraft({ energia: ready.energia, tiempo: ready.tiempo, texto: ready.texto || "" }); setFase("ajuste"); }} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 700, color: "#CFCFD4" }}>Ajustar cómo llego hoy</button>
             <button onClick={() => empezar(false)} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 600, color: "#7A7A80" }}>Sin plan</button>
           </div>
         </div>
-        {ajustar && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "flex-end" }} onClick={() => setAjustar(false)}>
-            <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxHeight: "86vh", overflowY: "auto", background: "#121214", borderRadius: "28px 28px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))", animation: "fjPlanIn .3s ease both" }}>
-              <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}><span style={{ flex: 1, fontSize: 22, fontWeight: 800 }}>¿Cómo llegas hoy?</span><button onClick={() => setAjustar(false)} aria-label="Listo" style={{ width: 40, height: 40, borderRadius: 20, background: "#1F1F22", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={20} /></button></div>
-              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "6px 0 8px" }}>ENERGÍA</div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[["baja", "Baja"], ["normal", "Normal"], ["alta", "Alta"]].map(([k, l]) => <button key={k} onClick={() => setReady((r) => ({ ...r, energia: k }))} aria-pressed={ready.energia === k} style={{ flex: 1, height: 48, borderRadius: 16, fontSize: 16, fontWeight: 700, background: ready.energia === k ? PLAN_ACC : "#1C1C1F", color: ready.energia === k ? "#000" : "#fff" }}>{l}</button>)}
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "18px 0 8px" }}>TIEMPO</div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[[30, "30"], [45, "45"], [60, "60"], [90, "90"], [0, "Libre"]].map(([k, l]) => <button key={k} onClick={() => setReady((r) => ({ ...r, tiempo: k }))} aria-pressed={ready.tiempo === k} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, fontWeight: 700, background: ready.tiempo === k ? PLAN_ACC : "#1C1C1F", color: ready.tiempo === k ? "#000" : "#fff" }}>{l}</button>)}
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "18px 0 8px" }}>MOLESTIAS</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {MUSCLES.filter((m) => m !== "Otro").map((m) => { const on = ready.molestias.includes(m); return <button key={m} onClick={() => setReady((r) => ({ ...r, molestias: on ? r.molestias.filter((x) => x !== m) : [...r.molestias, m] }))} aria-pressed={on} style={{ height: 38, padding: "0 14px", borderRadius: 19, fontSize: 14.5, fontWeight: 600, background: on ? "#FF6B6B" : "#1C1C1F", color: on ? "#000" : "#fff" }}>{m}</button>; })}
-              </div>
-              <div style={{ fontSize: 13.5, color: "#8A8A90", lineHeight: 1.45, marginTop: 16 }}>{ready.pr && ready.pr.estado !== "sin datos" ? `Tu reloj marca: ${ready.pr.titulo}. ` : "Sin datos del reloj hoy. "}El plan se recalcula al instante.</div>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
