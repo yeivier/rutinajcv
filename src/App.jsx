@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v544";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v545";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -11268,6 +11268,325 @@ const ProntitudCard = ({ history, compacta }) => {
    agrupaciones), y recién con "Elegir gimnasio y empezar" se abre el
    selector de sede. La ✕ de la hoja (Sheet) permite salir sin empezar
    nada. Es solo lectura: no registra ni arranca la sesión por sí sola. */
+/* ═════════════════════════════════════════════════════════════════════
+   PLAN DE HOY — antes de empezar, el plan del día se adapta a cómo llegas
+   ─────────────────────────────────────────────────────────────────────
+   Determinista y explicable (sin IA generativa). Factores, todos con su
+   motivo escrito en cada ejercicio:
+   · Progresión: doble progresión con autorregulación por RIR (la misma que
+     precarga la sesión) → peso y reps exactos de cada serie.
+   · Fatiga local: series efectivas del músculo en las últimas 36 h
+     (principal 1, secundario 0,5). Con ≥ 8 se quita 1 serie, con ≥ 12, 2
+     (la hipertrofia depende del volumen que SE RECUPERA; Schoenfeld 2017,
+     Israetel: series «basura» sobre un músculo sin recuperar suman fatiga
+     y no estímulo).
+   · Volumen semanal contra el mínimo efectivo (MEV) del músculo: si vienes
+     por debajo y llegas bien, se suma 1 serie al primer ejercicio de ese
+     músculo.
+   · Preparación del día: recuperación, HRV, FC en reposo y sueño (la misma
+     lectura de «¿Cómo llegas?»), editable por el atleta: energía baja → –1
+     serie en los accesorios y +1 repetición en reserva; alta → se conserva
+     todo.
+   · Tiempo disponible: recorta primero series de accesorios (los últimos
+     ejercicios) y solo después ejercicios completos; nunca los 2 primeros.
+   · Molestias: el músculo marcado queda en 2 series suaves (+2 en reserva).
+   El orden de los ejercicios es el que dejó el coach: no se reordena. */
+const PLAN_ENERGIA = { baja: "poca energía", normal: "un día normal", alta: "un día con energía" };
+function planDeHoyListo(history) {
+  const pr = prontitudDelDia(history);
+  return { energia: pr.estado === "rojo" ? "baja" : pr.estado === "verde" ? "alta" : "normal", tiempo: 0, molestias: [], pr };
+}
+function cargaReciente(plan, history, ahora) {
+  const idx = new Map();
+  const reg = (e) => { if (e && e.id && e.muscle && !idx.has(e.id)) idx.set(e.id, e); };
+  ((plan && plan.days) || []).forEach((d) => (d.exs || []).forEach(reg));
+  ((plan && plan.library) || []).forEach(reg);
+  const h36 = {}, sem = {};
+  const add = (o, m, v) => { if (m) o[m] = (o[m] || 0) + v; };
+  Object.entries((history && history.byEx) || {}).forEach(([id, entries]) => {
+    const meta = idx.get(id); if (!meta) return;
+    (entries || []).forEach((en) => {
+      const t = new Date(en.date).getTime(); if (!isFinite(t)) return;
+      const hrs = (ahora - t) / 3600000; if (hrs < 0 || hrs > 168) return;
+      const n = seriesDeTrabajo(en.sets).filter((s) => s.done !== false && +s.reps > 0).length; if (!n) return;
+      [[meta.muscle, 1], ...((meta.secondary || []).map((m) => [m, 0.5]))].forEach(([m, w]) => { add(sem, m, n * w); if (hrs <= 36) add(h36, m, n * w); });
+    });
+  });
+  return { h36, sem };
+}
+function planDeHoy({ day, plan, history, ready, week, ahora }) {
+  const now = ahora || Date.now();
+  const exs = (day && day.exs) || [];
+  const ref = ((plan && plan.athlete) || {}).enhanced === "asistido" ? BB_VOLUME_REF_ENHANCED : BB_VOLUME_REF;
+  const car = cargaReciente(plan, history, now);
+  const E = ready.energia;
+  const vistos = new Set();
+  const items = exs.map((ex, ei) => {
+    const cardio = esCardio(ex);
+    const trabajo = seriesDeTrabajo(ex.sets);
+    const nBase = trabajo.length;
+    const it = { ex, ei, cardio, nBase, n: nBase, rirPlus: 0, motivos: [], skip: false };
+    if (cardio || !nBase) return it;
+    const m = ex.muscle || "Otro";
+    const primeroDelMusculo = !vistos.has(m); vistos.add(m);
+    const molestia = (ready.molestias || []).includes(m);
+    const fat = car.h36[m] || 0;
+    if (molestia) {
+      it.n = Math.min(nBase, 2); it.rirPlus += 2;
+      it.motivos.push(`Molestia en ${m.toLowerCase()}: 2 series suaves, lejos del fallo. Si duele, para.`);
+    } else {
+      if (fat >= 12) { it.n = Math.max(2, nBase - 2); }
+      else if (fat >= 8) { it.n = Math.max(2, nBase - 1); }
+      if (it.n < nBase) it.motivos.push(`Hoy ${it.n} series en vez de ${nBase}: en las últimas 36 h acumulaste ${Math.round(fat)} series de ${m.toLowerCase()}.`);
+      if (E === "baja") {
+        if (!primeroDelMusculo && it.n >= 3) { it.n -= 1; it.motivos.push("Energía baja: una serie menos en este accesorio."); }
+        it.rirPlus += 1;
+      }
+      const r = ref[m];
+      if (E === "alta" && r && primeroDelMusculo && fat < 4 && it.n < 5 && (car.sem[m] || 0) < r.mev) {
+        it.n += 1; it.motivos.push(`Llevas ${Math.round(car.sem[m] || 0)} series de ${m.toLowerCase()} esta semana (mínimo efectivo ${r.mev}): sumas una.`);
+      }
+    }
+    return it;
+  });
+  // Tiempo disponible: recorta series de los últimos ejercicios primero.
+  const minutos = () => items.reduce((a, it) => a + (it.skip ? 0 : it.cardio ? 10 : it.n * (((it.ex.rest || 90) + 35) / 60) + 1.5), 6);
+  if (ready.tiempo > 0) {
+    let guard = 200;
+    while (minutos() > ready.tiempo && guard-- > 0) {
+      const cand = [...items].reverse().find((it) => !it.cardio && !it.skip && it.n > 2 && it.ei >= 2);
+      if (cand) { cand.n -= 1; cand._tiempo = true; continue; }
+      const drop = [...items].reverse().find((it) => !it.cardio && !it.skip && it.ei >= 2);
+      if (!drop) break;
+      drop.skip = true; drop._tiempo = true;
+    }
+    items.forEach((it) => { if (it._tiempo) it.motivos.push(it.skip ? `Por tiempo (${ready.tiempo} min) hoy se omite: es el de menor prioridad.` : `Por tiempo (${ready.tiempo} min): ${it.n} series en vez de ${it.nBase}.`); });
+  }
+  // Peso y reps exactos por serie.
+  items.forEach((it) => {
+    if (it.cardio || it.skip || !it.nBase) return;
+    const ex = it.ex;
+    const trabajo = seriesDeTrabajo(ex.sets);
+    const base = [];
+    for (let k = 0; k < it.n; k++) {
+      const src = trabajo[Math.min(k, trabajo.length - 1)];
+      const si = (ex.sets || []).indexOf(src);
+      const t = setTargets(ex, si < 0 ? 0 : si, week);
+      base.push({ ...src, repsT: t.repsT, rirT: t.rirT });
+    }
+    const entries = exEntries(history, ex);
+    const sug = sugerirProgresion({ entries, sets: base, deload: !!(week && week.deload), muscle: ex.muscle, now });
+    it.primera = !sug;
+    it.sets = base.map((s, k) => {
+      const rg = parseRangoReps(s.repsT);
+      const reps = sug && sug.sets[k] ? sug.sets[k].reps : (rg ? rg.lo : null);
+      const w = sug && sug.sets[k] ? sug.sets[k].w : "";
+      const rb = (String(s.rirT == null ? "" : s.rirT).match(/\d+/) || [])[0];
+      const rir = Math.max(0, Math.min(4, (rb != null ? +rb : (it.ei === 0 ? 2 : 1)) + it.rirPlus));
+      return { w, reps, rir, tipo: s.type || "normal" };
+    });
+    if (sug && sug.nota && !it.motivos.length) it.motivos.push(sug.nota);
+    if (it.primera && !it.motivos.length) it.motivos.push("Primera vez que lo anotas: hoy el peso lo eliges tú.");
+    const r0 = it.sets[0] || {};
+    const ult = entries.length ? seriesDeTrabajo(entries[entries.length - 1].sets).filter((x) => +x.reps > 0) : [];
+    it.tip = it.primera
+      ? `Usa un peso con el que hagas ${r0.reps || 8} repeticiones y te queden ${r0.rir != null ? r0.rir : 2} en reserva; anótalo para ajustar la próxima sesión.`
+      : ult.length ? `Última vez: ${ult.map((x) => (+x.weight > 0 ? `${kg(x.weight)}×${x.reps}` : `${x.reps} reps`)).join(" · ")}.` : "";
+  });
+  const ovEx = {};
+  items.forEach((it) => { if (it.cardio || !it.nBase) return; if (it.skip || it.n !== it.nBase || it.rirPlus) ovEx[it.ex.id] = { sets: it.n, rirPlus: it.rirPlus, skip: it.skip }; });
+  // Resumen del día, solo con hechos.
+  const pr = ready.pr || prontitudDelDia(history);
+  const ultima = [...((history && history.sessions) || [])].filter((s) => now - new Date(s.date).getTime() < 4 * 86400000)
+    .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+  const partes = [];
+  if (ultima) {
+    const dias = Math.round((now - new Date(ultima.date).getTime()) / 86400000);
+    partes.push(`${dias === 0 ? "Hoy" : dias === 1 ? "Ayer" : `Hace ${dias} días`} entrenaste «${ultima.dayName}».`);
+  }
+  const dat = [pr.recovery != null ? `recuperación ${pr.recovery} %` : null, pr.horas != null ? `${String(Math.round(pr.horas * 10) / 10).replace(".", ",")} h de sueño` : null].filter(Boolean);
+  partes.push(dat.length ? `Hoy llegas con ${dat.join(" y ")}.` : "Sin datos del reloj: el plan usa solo tu historial.");
+  const quitadas = items.reduce((a, it) => a + (it.skip ? it.nBase : Math.max(0, it.nBase - it.n)), 0);
+  const sumadas = items.reduce((a, it) => a + (it.skip ? 0 : Math.max(0, it.n - it.nBase)), 0);
+  if (quitadas || sumadas) partes.push(`Ajustes: ${[quitadas ? `−${quitadas} series` : "", sumadas ? `+${sumadas} serie${sumadas > 1 ? "s" : ""}` : ""].filter(Boolean).join(" y ")} para recuperar mejor y rendir donde cuenta.`);
+  else partes.push("No hace falta ajustar nada: el plan queda como lo dejó tu coach.");
+  return { items, ovEx, resumen: partes.join(" "), minutos: Math.round(minutos()),
+    subtitulo: `Para ${PLAN_ENERGIA[E] || PLAN_ENERGIA.normal} · ${ready.tiempo > 0 ? `${ready.tiempo} min` : "sin apuro"}` };
+}
+// Aplica los ajustes elegidos a los ejercicios que va a tener la sesión.
+function aplicarAjustePlan(exs, ov) {
+  if (!ov || !ov.ex) return exs;
+  const out = [];
+  exs.forEach((ex) => {
+    const o = ov.ex[ex.id];
+    if (!o) { out.push(ex); return; }
+    if (o.skip) return;
+    const trabajo = ex.sets.filter((s) => s.type !== "warmup");
+    let sets = ex.sets.slice();
+    if (o.sets < trabajo.length) {
+      let quitar = trabajo.length - o.sets;
+      for (let i = sets.length - 1; i >= 0 && quitar > 0; i--) if (sets[i].type !== "warmup") { sets.splice(i, 1); quitar--; }
+    } else if (o.sets > trabajo.length && trabajo.length) {
+      const ult = trabajo[trabajo.length - 1];
+      for (let k = trabajo.length; k < o.sets; k++) sets.push({ ...ult, id: uid(), weight: "", reps: "", rir: "", done: false, comment: "", drops: [] });
+    }
+    if (o.rirPlus) sets = sets.map((s) => { const m = String(s.rirT == null ? "" : s.rirT).match(/\d+/); return s.type === "warmup" || !m ? s : { ...s, rirT: String(Math.min(5, +m[0] + o.rirPlus)) }; });
+    out.push({ ...ex, sets });
+  });
+  return out;
+}
+const PLAN_ACC = "#1AB8FF";
+const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onContinue }) => {
+  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
+  const [fase, setFase] = useState("prep");
+  const [pct, setPct] = useState(0);
+  const [ready, setReady] = useState(null);
+  const [ajustar, setAjustar] = useState(false);
+  const [sede, setSede] = useState("");
+  const [calOpen, setCalOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setFase("prep"); setPct(0); setAjustar(false); setCalOpen(false);
+    setReady(planDeHoyListo(history));
+    let vivo = true;
+    listaDeGimnasios().then(({ ultimo }) => { if (vivo) setSede(ultimo || ""); }).catch(() => {});
+    const t0 = Date.now(), DUR = 2600;
+    let raf;
+    const tick = () => { const f = Math.min(1, (Date.now() - t0) / DUR); setPct(Math.round((1 - Math.pow(1 - f, 2.2)) * 100)); if (f < 1) raf = requestAnimationFrame(tick); else setTimeout(() => vivo && setFase("plan"), 350); };
+    raf = requestAnimationFrame(tick);
+    return () => { vivo = false; cancelAnimationFrame(raf); };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const calc = useMemo(() => (open && day && ready ? planDeHoy({ day, plan, history, ready, week }) : null), [open, day, plan, history, ready, week]);
+  if (!rendered || !day || !ready || !calc) return null;
+  const musculos = [...new Set((day.exs || []).filter((e) => !esCardio(e)).map((e) => e.muscle).filter(Boolean))].slice(0, 6);
+  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "linear-gradient(180deg,#121214 0%,#050505 60%,#000 100%)", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch" };
+  const cab = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "calc(14px + env(safe-area-inset-top)) 18px 6px" }}>
+      <button onClick={onClose} aria-label="Cerrar" style={{ width: 46, height: 46, borderRadius: 23, background: "#1A1A1D", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><X size={22} /></button>
+      <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: ".3em", color: "#fff" }}>{BRAND.name}</span>
+    </div>
+  );
+  const empezar = (conPlan) => {
+    const ov = conPlan ? { ex: calc.ovEx, ready: { energia: ready.energia, tiempo: ready.tiempo, molestias: ready.molestias } } : null;
+    if (sede) { recordarGimnasio(sede); onStart(sede, ov); } else onContinue(ov);
+  };
+  let cuerpo;
+  if (fase === "prep") {
+    const pasos = ["Mirando tu nivel y tu recuperación", "Eligiendo series, reps y pesos exactos", "Ajustando volumen a tu fatiga y tu tiempo"];
+    const R = 118, C = 2 * Math.PI * R;
+    cuerpo = (
+      <div style={bg}>
+        <style>{`@keyframes fjPlanScan{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}@keyframes fjPlanIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`}</style>
+        {cab}
+        <div style={{ padding: "26px 22px 0" }}>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>Preparando tu entreno</div>
+          <div style={{ fontSize: 17, color: "#9A9A9F", marginTop: 8 }}>Ajustado a tu nivel y al día de hoy.</div>
+        </div>
+        <div style={{ position: "relative", width: 280, height: 280, margin: "34px auto 0" }}>
+          <svg width="280" height="280" viewBox="0 0 280 280" aria-hidden>
+            <circle cx="140" cy="140" r={R} fill="none" stroke="#1E1E21" strokeWidth="10" />
+            <circle cx="140" cy="140" r={R} fill="none" stroke={PLAN_ACC} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 140 140)" style={{ filter: `drop-shadow(0 0 8px ${PLAN_ACC}88)` }} />
+          </svg>
+          <div style={{ position: "absolute", inset: 28, borderRadius: "50%", overflow: "hidden", clipPath: "circle(50%)", background: "radial-gradient(circle,#101418,#050505 70%)" }}>
+            <div style={{ position: "absolute", left: 0, right: 0, height: "40%", background: `linear-gradient(180deg,transparent,${PLAN_ACC}33,transparent)`, animation: "fjPlanScan 1.6s linear infinite" }} />
+          </div>
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+            <Dumbbell size={44} color={PLAN_ACC} strokeWidth={1.6} />
+            <div className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-.04em" }}>{pct}<span style={{ fontSize: 20 }}> %</span></div>
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, margin: "22px 22px 0" }}>
+          {musculos.map((m, i) => <span key={m} style={{ fontSize: 13, fontWeight: 700, padding: "6px 12px", borderRadius: 999, border: `1px solid ${pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#2C2C32"}`, color: pct > (i + 1) * (100 / (musculos.length + 1)) ? PLAN_ACC : "#6A6A70", transition: "all .35s" }}>{m}</span>)}
+        </div>
+        <div style={{ margin: "26px 24px 0", display: "flex", flexDirection: "column", gap: 16 }}>
+          {pasos.map((p, i) => { const hecho = pct >= (i + 1) * 33; const activo = !hecho && pct >= i * 33; return (
+            <div key={p} style={{ display: "flex", alignItems: "center", gap: 14, opacity: hecho || activo ? 1 : .4, transition: "opacity .3s" }}>
+              <span style={{ width: 28, height: 28, borderRadius: 14, border: `2px solid ${hecho || activo ? PLAN_ACC : "#2C2C32"}`, background: hecho ? PLAN_ACC : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#000" }}>{hecho && <Check size={16} strokeWidth={3} />}</span>
+              <span style={{ fontSize: 16.5, fontWeight: activo ? 700 : 500 }}>{p}</span>
+            </div>); })}
+        </div>
+        <div style={{ textAlign: "center", marginTop: 34, paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+          <button onClick={() => empezar(false)} style={{ fontSize: 16.5, fontWeight: 700, color: "#BDBDC2", padding: 12 }}>Empezar sin plan</button>
+        </div>
+      </div>
+    );
+  } else {
+    const warm = ((plan.warmups || {})[routineOf(day)] || "").trim();
+    cuerpo = (
+      <div style={bg}>
+        <style>{`@keyframes fjPlanIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`}</style>
+        {cab}
+        <div style={{ padding: "18px 22px 190px" }}>
+          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: ".16em", color: PLAN_ACC }}>TU PLAN DE HOY</div>
+          <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "4px 0 6px" }}>{day.name}</div>
+          <div style={{ fontSize: 16, color: "#9A9A9F" }}>{calc.subtitulo} · ~{calc.minutos} min</div>
+          <div style={{ margin: "20px 0 16px", padding: "18px 18px", borderRadius: 22, border: `1px solid ${PLAN_ACC}55`, background: `linear-gradient(160deg,${PLAN_ACC}1F,${PLAN_ACC}08)`, fontSize: 16.5, lineHeight: 1.45 }}>{calc.resumen}</div>
+          {warm && (
+            <button onClick={() => setCalOpen((v) => !v)} style={{ width: "100%", textAlign: "left", marginBottom: 14, padding: "14px 18px", borderRadius: 18, background: "#141416", color: "#fff" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15.5, fontWeight: 700 }}><Flame size={18} color={PLAN_ACC} />Calentamiento general<span style={{ flex: 1 }} /><ChevronDown size={18} style={{ transform: calOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} /></span>
+              {calOpen && <span style={{ display: "block", fontSize: 14, color: "#BDBDC2", lineHeight: 1.5, marginTop: 10, whiteSpace: "pre-wrap" }}>{warm}</span>}
+            </button>
+          )}
+          {calc.items.map((it, i) => (
+            <div key={it.ex.id || i} style={{ marginBottom: 14, padding: "18px 18px 16px", borderRadius: 24, background: "#131315", opacity: it.skip ? .45 : 1, animation: `fjPlanIn .45s ease ${Math.min(i, 8) * 60}ms both` }}>
+              <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em", textDecoration: it.skip ? "line-through" : "none" }}>{it.ex.name || "Ejercicio"}</div>
+              {it.cardio ? <div style={{ fontSize: 14.5, color: "#9A9A9F", marginTop: 6 }}>{objetivoEj(it.ex) || "Cardio"}</div> : (
+                <>
+                  {it.motivos.map((m, k) => <div key={k} style={{ fontSize: 14.5, fontWeight: 700, color: PLAN_ACC, lineHeight: 1.35, marginTop: 8 }}>{m}</div>)}
+                  {!it.skip && (
+                    <div style={{ margin: "10px 0 4px", display: "flex", flexDirection: "column", gap: 6 }}>
+                      {(it.sets || []).map((s, k) => (
+                        <div key={k} style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
+                          <span className="num" style={{ width: 18, fontSize: 18, fontWeight: 700, color: "#7A7A80" }}>{k + 1}</span>
+                          <span className="num" style={{ flex: 1, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>
+                            {s.w !== "" && s.w != null ? <>{kg(s.w)}<span style={{ fontSize: 13, fontWeight: 600, color: "#8A8A90" }}> kg</span></> : <span style={{ fontSize: 17, color: "#CFCFD4" }}>{it.primera ? "elige el peso" : "peso corporal"}</span>}
+                            <span style={{ fontSize: 15, color: "#8A8A90", margin: "0 6px" }}>×</span>{s.reps != null ? s.reps : "—"}
+                          </span>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: "#9A9A9F" }}>RIR {s.rir}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {!it.skip && it.tip && <div style={{ display: "flex", gap: 10, marginTop: 10, fontSize: 14, color: "#BDBDC2", lineHeight: 1.45 }}><Lightbulb size={18} color={PLAN_ACC} style={{ flexShrink: 0, marginTop: 1 }} /><span>{it.tip}</span></div>}
+                </>
+              )}
+            </div>
+          ))}
+          <div style={{ fontSize: 14, color: "#8A8A90", lineHeight: 1.45, marginTop: 6 }}>Es una sugerencia: escucha a tu cuerpo. Si algo duele, para.</div>
+        </div>
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "40px 18px calc(16px + env(safe-area-inset-bottom))", background: "linear-gradient(180deg,rgba(0,0,0,0),#000 38%)" }}>
+          <button onClick={() => empezar(true)} style={{ width: "100%", height: 58, borderRadius: 29, background: "#fff", color: "#000", fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}><Play size={18} fill="currentColor" />Empezar con este plan{sede ? ` · ${sede}` : ""}</button>
+          <div style={{ display: "flex", justifyContent: "center", gap: 22, marginTop: 6 }}>
+            <button onClick={() => setAjustar(true)} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 700, color: "#CFCFD4" }}>Ajustar cómo llego hoy</button>
+            <button onClick={() => empezar(false)} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 600, color: "#7A7A80" }}>Sin plan</button>
+          </div>
+        </div>
+        {ajustar && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "flex-end" }} onClick={() => setAjustar(false)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxHeight: "86vh", overflowY: "auto", background: "#121214", borderRadius: "28px 28px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))", animation: "fjPlanIn .3s ease both" }}>
+              <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}><span style={{ flex: 1, fontSize: 22, fontWeight: 800 }}>¿Cómo llegas hoy?</span><button onClick={() => setAjustar(false)} aria-label="Listo" style={{ width: 40, height: 40, borderRadius: 20, background: "#1F1F22", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={20} /></button></div>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "6px 0 8px" }}>ENERGÍA</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {[["baja", "Baja"], ["normal", "Normal"], ["alta", "Alta"]].map(([k, l]) => <button key={k} onClick={() => setReady((r) => ({ ...r, energia: k }))} aria-pressed={ready.energia === k} style={{ flex: 1, height: 48, borderRadius: 16, fontSize: 16, fontWeight: 700, background: ready.energia === k ? PLAN_ACC : "#1C1C1F", color: ready.energia === k ? "#000" : "#fff" }}>{l}</button>)}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "18px 0 8px" }}>TIEMPO</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {[[30, "30"], [45, "45"], [60, "60"], [90, "90"], [0, "Libre"]].map(([k, l]) => <button key={k} onClick={() => setReady((r) => ({ ...r, tiempo: k }))} aria-pressed={ready.tiempo === k} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, fontWeight: 700, background: ready.tiempo === k ? PLAN_ACC : "#1C1C1F", color: ready.tiempo === k ? "#000" : "#fff" }}>{l}</button>)}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".12em", color: "#8A8A90", margin: "18px 0 8px" }}>MOLESTIAS</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {MUSCLES.filter((m) => m !== "Otro").map((m) => { const on = ready.molestias.includes(m); return <button key={m} onClick={() => setReady((r) => ({ ...r, molestias: on ? r.molestias.filter((x) => x !== m) : [...r.molestias, m] }))} aria-pressed={on} style={{ height: 38, padding: "0 14px", borderRadius: 19, fontSize: 14.5, fontWeight: 600, background: on ? "#FF6B6B" : "#1C1C1F", color: on ? "#000" : "#fff" }}>{m}</button>; })}
+              </div>
+              <div style={{ fontSize: 13.5, color: "#8A8A90", lineHeight: 1.45, marginTop: 16 }}>{ready.pr && ready.pr.estado !== "sin datos" ? `Tu reloj marca: ${ready.pr.titulo}. ` : "Sin datos del reloj hoy. "}El plan se recalcula al instante.</div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return <SheetPortal><div className={closing ? "scrimOut" : "scrimIn"}>{cuerpo}</div></SheetPortal>;
+};
+
 const DayPreviewSheet = ({ day, open, onClose, onContinue, onStart, history, warmup }) => {
   // Empezar es UN toque: entra directo en la última sede usada. Cambiarla
   // es un chip chico al lado, no un paso obligatorio.
@@ -14274,7 +14593,8 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
     setOpenRoutines((o) => (o.includes(activeRoutine) ? o : [...o, activeRoutine]));
   }, [activeRoutine]);
 
-  const startSession = (day, gym, fecha) => {
+  const ovRef = useRef(null);
+  const startSession = (day, gym, fecha, ov) => {
     // Si `day` es el turno PRINCIPAL de hoy (schedule) y hoy también tiene un
     // segundo turno programado (schedule2: ABS/Calves/Cardio, ver el
     // cronograma) que todavía no se hizo, se fusionan sus ejercicios acá: el
@@ -14319,11 +14639,12 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
       // Se resuelven los objetivos sobre los índices originales (para no
       // desalinear overrides por semana) y RECIÉN después se anteponen las
       // series de aproximación (calentamiento registrable) a cada ejercicio.
-      exs: withApproachSets((day.exs || []).map((ex) => ({ ...ex, comment: "", attachIds: [],
+      exs: withApproachSets(aplicarAjustePlan((day.exs || []).map((ex) => ({ ...ex, comment: "", attachIds: [],
         sets: (ex.sets || []).map((s, si) => {
           const t = setTargets(ex, si, week);
           return { ...s, repsT: t.repsT, rirT: t.rirT, weight: "", reps: "", rir: "", done: false, comment: "", drops: [] };
-        }) })), history),
+        }) })), ov), history),
+      ajuste: ov && ov.ready ? ov.ready : null,
     };
     setActive(snap); saveActive(snap);
     setBrowsing(false);
@@ -14580,11 +14901,10 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           onElegir={(g) => { setGymDef(g); setCambiandoGym(false); }} />
         {/* Primero la lista de ejercicios de la sesión; recién desde ahí se
             elige el gimnasio. La ✕ de la hoja permite salir sin empezar. */}
-        <DayPreviewSheet open={!!previewDay} day={previewDay} history={history}
-          warmup={previewDay ? (plan.warmups || {})[routineOf(previewDay)] : ""}
+        <PlanHoyPantalla open={!!previewDay} day={previewDay} plan={plan} history={history} week={currentWeek(plan)}
           onClose={() => setPreviewDay(null)}
-          onContinue={() => { const d = previewDay; setPreviewDay(null); if (d) setPidiendoGym(d); }}
-          onStart={(g) => { const d = previewDay; setPreviewDay(null); if (d) startSession(d, g, d._fecha); }} />
+          onContinue={(ov) => { const d = previewDay; ovRef.current = ov || null; setPreviewDay(null); if (d) setPidiendoGym(d); }}
+          onStart={(g, ov) => { const d = previewDay; setPreviewDay(null); if (d) startSession(d, g, d._fecha, ov); }} />
         <Sheet open={histOpen} onClose={() => setHistOpen(false)} title="Historial" tall>
           <ActivityTab embedded plan={plan} history={history} saveHistory={saveHistory}
             onRegistrar={plan.days.length > 0 ? () => { setHistOpen(false); setPastOpen(true); } : null} />
@@ -14592,8 +14912,8 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
         <PastSessionSheet open={pastOpen} days={plan.days} onClose={() => setPastOpen(false)}
           onElegir={(day, fecha) => { setPastOpen(false); setPidiendoGym({ ...day, _fecha: fecha }); }} />
         <GymPickerSheet open={!!pidiendoGym} dayName={pidiendoGym ? pidiendoGym.name : ""}
-          onClose={() => setPidiendoGym(null)}
-          onElegir={(g) => { const d = pidiendoGym; setPidiendoGym(null); if (d) startSession(d, g, d._fecha); }} />
+          onClose={() => { setPidiendoGym(null); ovRef.current = null; }}
+          onElegir={(g) => { const d = pidiendoGym; const ov = ovRef.current; ovRef.current = null; setPidiendoGym(null); if (d) startSession(d, g, d._fecha, ov); }} />
         {/* Empezar otro día con una sesión abierta descarta lo registrado,
             así que se avisa antes de preguntar siquiera el gimnasio. */}
         <Confirm open={!!confirmSwitch} danger title="Ya tienes una sesión en curso"
