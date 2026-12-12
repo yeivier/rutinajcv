@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v543";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v544";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -14102,6 +14102,27 @@ const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) =
   </button>
 );
 
+// Dato del resumen de sesión que se corrige tocándolo (duración, series, tonelaje).
+const StatResumen = ({ label, texto, edit, onSave, aria }) => {
+  const [ed, setEd] = useState(false);
+  const [t, setT] = useState("");
+  const cerrar = (ok) => { if (ok) onSave(t); setEd(false); };
+  return (
+    <Card style={{ padding: "12px 8px", textAlign: "center", background: P.s2, position: "relative" }}>
+      {ed ? (
+        <input autoFocus value={t} onChange={(e) => setT(e.target.value)} inputMode={label === "Series" ? "text" : "decimal"} aria-label={aria}
+          onFocus={(e) => e.target.select()} onBlur={() => cerrar(true)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setT(edit); setEd(false); } }}
+          className="disp" style={{ width: "100%", boxSizing: "border-box", textAlign: "center", fontSize: 21, fontWeight: 700, color: P.ember2, background: "transparent", border: 0, borderBottom: `2px solid ${P.ember2}`, outline: "none", padding: 0 }} />
+      ) : (
+        <button onClick={() => { setT(edit); setEd(true); }} aria-label={aria} style={{ display: "block", width: "100%", color: "inherit" }}>
+          <div className="disp" style={{ fontSize: 21, fontWeight: 700, color: P.ember2 }}>{texto}</div>
+        </button>
+      )}
+      <div style={{ fontSize: 12.5, color: P.dim, marginTop: 2 }}>{label}</div>
+      {!ed && <Pencil size={11} color={P.faint} style={{ position: "absolute", top: 7, right: 8 }} />}
+    </Card>
+  );
+};
 const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, savePlan, finishSession, discardSession, onInfo, toast, savedAt, allowedRoutines, abrirDiaId, onAutoStartConsumed, pedirSalida, onSalidaConsumida, fxRestSeg, onOpenAIChat, onLeave, onOpenDevices, sid, library }) => {
   const [summary, setSummary] = useState(null);
   const [timer, setTimer] = useState(null);
@@ -14328,18 +14349,28 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
 
   // El resumen se muestra cuando la sesión ya terminó, así que tiene que vivir
   // fuera de la vista de sesión: al guardar, `active` pasa a null.
+  const guardarResumen = (patch, ajustaFin) => {
+    setSummary((s) => (s ? { ...s, ...patch } : s));
+    if (!saveHistory || !summary || !summary.id) return;
+    const h = structuredClone(history); const se = (h.sessions || []).find((x) => x.id === summary.id);
+    if (!se) return;
+    Object.assign(se, patch);
+    if (ajustaFin && se.startedAt) se.endedAt = new Date(new Date(se.startedAt).getTime() + patch.durationMin * 60000).toISOString();
+    saveHistory(h);
+  };
   const summarySheet = (
     <Sheet open={!!summary} onClose={() => setSummary(null)} title="Sesión guardada">
       {summary && (
         <div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 16 }}>
-            {[["Duración", `${summary.durationMin} min`], ["Series", `${summary.setsDone}/${summary.setsTotal}`], ["Tonelaje", `${Math.round(summary.volume).toLocaleString("es-CL")} kg`]].map(([l, v]) => (
-              <Card key={l} style={{ padding: "12px 8px", textAlign: "center", background: P.s2 }}>
-                <div className="disp" style={{ fontSize: 21, fontWeight: 700, color: P.ember2 }}>{v}</div>
-                <div style={{ fontSize: 12.5, color: P.dim, marginTop: 2 }}>{l}</div>
-              </Card>
-            ))}
+            <StatResumen label="Duración" texto={`${summary.durationMin} min`} edit={String(summary.durationMin)} aria="Editar duración en minutos"
+              onSave={(t) => { const n = Math.round(+String(t).replace(",", ".")); if (isFinite(n) && n >= 1 && n <= 1440) guardarResumen({ durationMin: n }, true); }} />
+            <StatResumen label="Series" texto={`${summary.setsDone}/${summary.setsTotal}`} edit={`${summary.setsDone}/${summary.setsTotal}`} aria="Editar series hechas y totales"
+              onSave={(t) => { const m = String(t).match(/^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/); if (!m) return; const d = +m[1], tt = m[2] != null ? +m[2] : summary.setsTotal; if (d <= tt && tt <= 500) guardarResumen({ setsDone: d, setsTotal: tt }); }} />
+            <StatResumen label="Tonelaje" texto={`${Math.round(summary.volume).toLocaleString("es-CL")} kg`} edit={String(Math.round(summary.volume))} aria="Editar tonelaje en kilos"
+              onSave={(t) => { const n = Math.round(+String(t).replace(/\./g, "").replace(",", ".")); if (isFinite(n) && n >= 0 && n <= 1000000) guardarResumen({ volume: n }); }} />
           </div>
+          <div style={{ fontSize: 12, color: P.faint, textAlign: "center", margin: "-6px 0 14px" }}>Toca un dato para corregirlo</div>
           {(() => { const gan = 50 + (summary.prs || []).length * 150 + Math.round((summary.volume || 0) / 25); const xi = nivelInfo(computeXp(history)); return (
             <div style={{ display: "flex", alignItems: "center", gap: 12, background: P.s3, borderRadius: 14, padding: "11px 14px", marginBottom: 14 }}>
               <Medal size={22} color={P.ember} />
@@ -40135,7 +40166,7 @@ const App = () => {
     sSet(`forja-history:${sidRef.current}`, h).then(() => force((x) => x + 1));
     activeRef.current = null; setActive(null); setSavedAt("");
     sDel(`forja-active:${sidRef.current}`);
-    return { durationMin, setsDone, setsTotal, volume, prs };
+    return { id: a.id, durationMin, setsDone, setsTotal, volume, prs };
   }, [history]);
 
   // Reloj Garmin: publica la rutina compacta y trae lo que se registró allá.
