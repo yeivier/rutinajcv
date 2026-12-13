@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v563";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v564";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -33393,6 +33393,34 @@ const SocPublicar = ({ open, onClose, destinoInicial, sid, nombre, history, desa
   );
 };
 
+// Ajustes estilo iPhone: filas de una sola línea (ícono, nombre, valor gris a la
+// derecha y chevron), interruptor uniforme y bloques con título en versalitas.
+const SwitchIOS = ({ on, onChange, label }) => (
+  <button role="switch" aria-checked={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!on); }}
+    style={{ width: 51, height: 31, borderRadius: 16, padding: 2, boxSizing: "border-box", flexShrink: 0, display: "flex", alignItems: "center",
+      background: on ? "#C8F000" : "#39393D", transition: "background .2s" }}>
+    <span style={{ width: 27, height: 27, borderRadius: "50%", background: "#fff", transform: on ? "translateX(20px)" : "none", transition: "transform .2s" }} />
+  </button>
+);
+const AjGrupo = ({ label, children, pie }) => (
+  <div style={{ marginBottom: 26 }}>
+    {label && <div style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint, margin: "0 16px 8px" }}>{String(label).toUpperCase()}</div>}
+    <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>{children}</div>
+    {pie && <div style={{ fontSize: 12.5, color: P.faint, margin: "8px 16px 0", lineHeight: 1.45 }}>{pie}</div>}
+  </div>
+);
+const AjFila = ({ Icon, label, valor, onClick, switchOn, onSwitch, danger, last, chevron = true }) => (
+  <div role={onClick ? "button" : undefined} onClick={onClick}
+    style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, padding: "0 16px", minHeight: 52, cursor: onClick ? "pointer" : "default" }}>
+    {Icon && <Icon size={22} strokeWidth={1.7} color={danger ? P.red : P.text} style={{ flexShrink: 0 }} />}
+    <span style={{ flex: 1, minWidth: 0, fontSize: 17, color: danger ? P.red : P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+    {valor != null && <span style={{ fontSize: 17, color: P.faint, whiteSpace: "nowrap" }}>{valor}</span>}
+    {onSwitch ? <SwitchIOS on={!!switchOn} onChange={onSwitch} label={label} />
+      : (onClick && chevron && <ChevronRight size={18} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />)}
+    {!last && <span aria-hidden style={{ position: "absolute", left: Icon ? 52 : 16, right: 0, bottom: 0, height: 1, background: P.line }} />}
+  </div>
+);
+
 const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIdentity, onSwitchAccount, canManageTeam, isDelegate, onManageAccess, onOpenUtility, onOpenRoster, onOpenTeam, onOpenDevices, onRecoverStudents, faceIdWho, onOpenFicha, sid, plan, savePlan, onDeleteAccount }) => {
   const [theme, setTheme] = useTheme();
   const [accent, setAccent] = useAccent();
@@ -33444,127 +33472,85 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   // confirmación: nadie sale de la cuenta sin querer.
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [segOpen, setSegOpen] = useState(false);
+  const [cuentaOpen, setCuentaOpen] = useState(false);
+  const [formulaOpen, setFormulaOpen] = useState(false);
+  const [planAuto, setPlanAuto] = useState(() => planAutoActivo());
+  const [rmFormula] = useRmFormula();
   const [confirmBorrar, setConfirmBorrar] = useState(false);
   return (
     <Sheet open={open} onClose={onClose} title="Configuración" tall>
-      {/* Cabecera de perfil: es lo primero que se ve al abrir "Configuración"
-          desde el avatar de la cabecera o desde su ficha en "Más" — pero es
-          solo informativa (quién está usando la app ahora), no un botón.
-          "Cerrar sesión" vive aparte, como su propio botón con confirmación. */}
-      <Card style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", marginBottom: 18 }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: PLATE_GRAD, color: PLATE_FG,
-          display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 19, flexShrink: 0 }}>
+      <button onClick={() => setCuentaOpen(true)} style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", marginBottom: 26, borderRadius: 18, background: P.s1 }}>
+        <span style={{ width: 52, height: 52, borderRadius: "50%", background: "linear-gradient(160deg,#B5B5BC,#6E6E75)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 24, flexShrink: 0 }}>
           {(studentName || "?").slice(0, 1).toUpperCase()}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 17, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{studentName || "—"}</div>
-          <div style={{ fontSize: 13, color: P.faint }}>{isDelegate ? "perfil con acceso" : "entrenador y atleta"}</div>
-        </div>
-      </Card>
-      {/* Ficha completa: tarjeta propia y prominente (no una fila más de
-          ajustes) — es lo que se pidió que apareciera acá, no solo
-          adentro de Coach IA. Solo en modo coach, gestionando a alguien
-          puntual (el nombre de arriba dice a quién). */}
-      {!isDelegate && onOpenFicha && (
-        <button onClick={onOpenFicha} style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12,
-          padding: "14px 16px", marginBottom: 16, borderRadius: R_CARD, background: PLATE_GRAD, color: PLATE_FG }}>
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(255,255,255,.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <ClipboardList size={19} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>Ficha completa</div>
-            <div style={{ fontSize: 12.5, opacity: .85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {managedStudentName ? `De ${managedStudentName} — datos, historial y check-in` : "Datos, historial y check-in"}
-            </div>
-          </div>
-          <ChevronRight size={17} />
-        </button>
-      )}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 700, fontSize: 20, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{studentName || "—"}</span>
+          <span style={{ display: "block", fontSize: 14.5, color: P.faint, marginTop: 2 }}>{faceOk ? "Cuenta, cambio de perfil y Face ID" : "Cuenta y cambio de perfil"}</span>
+        </span>
+        <ChevronRight size={18} color={P.chevron || P.faint} />
+      </button>
 
-      {/* Interfaz, Entreno, Cuenta: los tres grupos cortos de siempre. Cada
-          fila que hoy junta más de una opción (Tema, Unidades, Descanso por
-          defecto, Avisar al terminar) abre su propia hoja de detalle al
-          tocarla — nada de lo que ya había se perdió, solo quedó un nivel
-          más adentro para que esta pantalla se pueda leer de un vistazo. */}
-      {!isDelegate && !!lsGetRaw("forja-owner-device") && (
-        <SettingGroup label="Cuenta y seguridad · solo tú">
-          <SettingRow Icon={Lock} label="Usuarios y claves" hint="Tu usuario y clave, y los de cada atleta" onClick={onManageAccess} />
-          <SettingRow Icon={AlertTriangle} label="Accesos y alertas" hint="Dispositivos, ubicación y avisos de otro dispositivo" onClick={() => setSegOpen(true)} last />
-        </SettingGroup>
-      )}
+      <AjGrupo label="Entreno">
+        <AjFila Icon={Timer} label="Descanso por defecto" valor={`${defaultRest} s`} onClick={() => setDescansoOpen(true)} />
+        <AjFila Icon={Bell} label="Avisos al terminar" valor={avisoActivos === 0 ? "Ninguno" : `${avisoActivos} activo${avisoActivos === 1 ? "" : "s"}`} onClick={() => setAvisoOpen(true)} />
+        <AjFila Icon={TrendingUp} label="Fórmula de 1RM" valor={(RM_FORMULAS.find((f) => f.id === rmFormula) || RM_FORMULAS[0]).label} onClick={() => setFormulaOpen(true)} />
+        <AjFila Icon={Sparkles} label="Armar plan al empezar" last switchOn={planAuto} onSwitch={(v) => { setPlanAuto(v); lsSetRaw(PLAN_AUTO_KEY, v); }} />
+      </AjGrupo>
 
-      <div style={{ marginBottom: 20 }}>
-        <FilasIOS grupos={[
-          { label: "Herramientas", rows: [
-            { key: "dev", Icon: Watch, color: IOS_COL.teal, label: "Dispositivos", sub: "WHOOP, Garmin o Salud", onClick: () => { onClose(); TOOLS.openDevices && TOOLS.openDevices(); } },
-            { key: "atajos", Icon: Smartphone, color: IOS_COL.gris, label: "Atajos de iPhone", sub: "Registrar con un toque desde la pantalla de inicio", onClick: () => { onClose(); TOOLS.openUtility && TOOLS.openUtility("atajos"); } },
-            { key: "guia", Icon: BookOpen, color: IOS_COL.azul, label: "Guía de términos", sub: "Qué significa cada etiqueta", onClick: () => { onClose(); TOOLS.openUtility && TOOLS.openUtility("guia"); } },
-            { key: "centro", Icon: LayoutGrid, color: IOS_COL.violeta, label: "Centro de control", sub: "Accesos rápidos", onClick: () => { onClose(); TOOLS.openControlCenter && TOOLS.openControlCenter(); } },
-          ] },
-          { label: "Asistente y avisos", rows: [
-            { key: "ia", Icon: Sparkles, color: IOS_COL.violeta, label: "Coach IA", sub: "Pregunta sobre tu entreno, nutrición o progreso", onClick: () => { onClose(); TOOLS.openAI && TOOLS.openAI(); } },
-            TOOLS.inbox && { key: "inbox", Icon: Inbox, color: IOS_COL.naranja, label: "Bandeja de entrada", sub: TOOLS.inbox.count ? `${TOOLS.inbox.count} nuevos` : "Alertas de seguridad y avisos", onClick: () => { onClose(); TOOLS.inbox.onOpen(); } },
-          ] },
-          TOOLS.coach && { label: "Gestión", rows: [
-            TOOLS.coach.access && TOOLS.coach.access.agenda && { key: "agc", Icon: Calendar, color: IOS_COL.rojo, label: "Calendario del coach", sub: "Turnos y sesiones con tus atletas", onClick: () => { onClose(); TOOLS.coach.onOpenAgendaCoach(); } },
-            TOOLS.coach.canManageTeam && { key: "eq", Icon: Award, color: IOS_COL.oro, label: "Equipo y roles", sub: "Coaches, nutricionistas y permisos", onClick: () => { onClose(); TOOLS.coach.onOpenTeam(); } },
-          ] },
-        ].filter(Boolean)} />
-      </div>
+      <AjGrupo label="General">
+        <AjFila Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Apariencia"
+          valor={bg ? "A medida" : theme === "auto" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
+        <AjFila Icon={Ruler} label="Unidades" valor={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
+        <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
+        <AjFila Icon={Sparkles} label="Botón flotante de IA" last switchOn={aiFab} onSwitch={setAiFab} />
+      </AjGrupo>
 
-      <SettingGroup label="Interfaz">
-        <SettingRow Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Tema"
-          hint={bg ? "Personalizado" : theme === "auto" ? "Automático (según tu teléfono)" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
-        <SettingRow Icon={Ruler} label="Unidades" hint={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
-        <SettingRow Icon={Zap} label="Botón de IA" hint={aiFab ? "Círculo flotante, siempre a mano" : "Oculto — el asistente sigue disponible desde acá"} last
-          right={<Toggle on={aiFab} onChange={setAiFab} label="Botón de IA" />} />
-      </SettingGroup>
-
-      <SettingGroup label="Entreno">
-        <SettingRow Icon={Timer} label="Descanso por defecto" hint={`${defaultRest} s — se precarga en cada ejercicio nuevo`} onClick={() => setDescansoOpen(true)} />
-        <SettingRow Icon={Bell} label="Avisar al terminar" hint={avisoActivos === 0 ? "Solo el cronómetro en pantalla" : `${avisoActivos} aviso${avisoActivos === 1 ? "" : "s"} activo${avisoActivos === 1 ? "" : "s"}`} onClick={() => setAvisoOpen(true)}  last />
-      </SettingGroup>
-
-      <SettingGroup label="Cuenta">
-        {<SettingRow Icon={Watch} label="Dispositivos" hint="Relojes, básculas y apps de salud" onClick={onOpenDevices} />}
-        {!isDelegate && onSwitchAccount && (
-          <SettingRow Icon={Users} label="Cambiar de cuenta" hint="Entrar con otro usuario en este teléfono, sin cerrar esta sesión del todo" onClick={onSwitchAccount} />
-        )}
-        <SettingRow Icon={LogOut} label="Cerrar sesión" last={!(isDelegate && onDeleteAccount)} onClick={() => setConfirmLogout(true)} />
-        {isDelegate && onDeleteAccount && <SettingRow Icon={Trash2} label="Eliminar mi cuenta y mis datos" hint="Borra tu rutina, historial, fotos y conexiones. No se puede deshacer" last onClick={() => setConfirmBorrar(true)} />}
-      </SettingGroup>
-
-      <SettingGroup label="Herramientas">
-        <SettingRow Icon={Timer} label="Temporizador" hint="Intervalos, cuenta regresiva y cronómetro" onClick={() => onOpenUtility("timer")} />
-        <SettingRow Icon={BookOpen} label="Guía de términos" hint="Qué significa cada etiqueta de la rutina" onClick={() => onOpenUtility("guia")} />
-        <SettingRow Icon={Calendar} label="Calendario" hint="Tus entrenos, tu semana y tus turnos" onClick={() => onOpenUtility("agenda")} />
-        <SettingRow Icon={MapPin} label="Gimnasios y clima" hint="Mapa de gimnasios cerca y clima ahora" onClick={() => onOpenUtility("mapa")} last />
-      </SettingGroup>
+      <AjGrupo label="Ayuda y datos">
+        <AjFila Icon={BookOpen} label="Guía de términos" onClick={() => onOpenUtility("guia")} />
+        <AjFila Icon={Smartphone} label="Atajos de iPhone" onClick={() => { onClose(); TOOLS.openUtility && TOOLS.openUtility("atajos"); }} />
+        <AjFila Icon={LayoutGrid} label="Centro de control" onClick={() => { onClose(); TOOLS.openControlCenter && TOOLS.openControlCenter(); }} />
+        <AjFila Icon={Sparkles} label="Coach IA" onClick={() => { onClose(); TOOLS.openAI && TOOLS.openAI(); }} last={!TOOLS.inbox && isDelegate} />
+        {TOOLS.inbox && <AjFila Icon={Inbox} label="Bandeja de entrada" valor={TOOLS.inbox.count ? `${TOOLS.inbox.count} nuevos` : null} onClick={() => { onClose(); TOOLS.inbox.onOpen && TOOLS.inbox.onOpen(); }} last={isDelegate} />}
+        {!isDelegate && <AjFila Icon={RotateCcw} label="Recuperar rutinas" last onClick={onRecoverStudents} />}
+      </AjGrupo>
 
       {!isDelegate && (
-        <SettingGroup label="Gestión">
-          <SettingRow Icon={Users} label="Alumnos" hint="Elegir, agregar o renombrar" onClick={onOpenRoster} />
-          <SettingRow Icon={RotateCcw} label="Recuperar alumnos" hint="Buscar rutinas guardadas que no aparecen en tu lista" onClick={onRecoverStudents} last={!canManageTeam} />
-          {canManageTeam && <SettingRow Icon={Award} label="Equipo" hint="Coaches, nutricionistas y sus permisos" onClick={onOpenTeam} last />}
-        </SettingGroup>
+        <AjGrupo label="Coach">
+          {TOOLS.coach && TOOLS.coach.access && TOOLS.coach.access.agenda && <AjFila Icon={Calendar} label="Calendario del coach" onClick={() => { onClose(); TOOLS.coach.onOpenAgendaCoach(); }} />}
+          <AjFila Icon={Users} label="Alumnos" last={!canManageTeam} onClick={onOpenRoster} />
+          {canManageTeam && <AjFila Icon={Award} label="Equipo y roles" last onClick={onOpenTeam} />}
+        </AjGrupo>
       )}
 
-      <PlanAutoGroup />
+      <AjGrupo>
+        <div role="button" onClick={() => setConfirmLogout(true)} style={{ minHeight: 52, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, color: P.red, cursor: "pointer" }}>Cerrar sesión</div>
+      </AjGrupo>
+      <div style={{ textAlign: "center", fontSize: 13, color: P.faint, paddingBottom: 6 }}>FORJA · {BUILD}</div>
 
-      {faceOk && (
-        <SettingGroup label="Seguridad">
-          <SettingRow Icon={ScanFace} label="Face ID en este teléfono" last
-            hint={faceOn ? "Activado — te lo pide además de la clave la próxima vez" : "Pedirlo, aparte de tu clave, cada vez que se abra la app acá"}
-            control={<SectionSwitch items={[{ id: "off", label: "No" }, { id: "on", label: "Sí" }]} value={faceOn ? "on" : "off"} onChange={toggleFaceId} />} />
-        </SettingGroup>
-      )}
+      <Sheet open={cuentaOpen} onClose={() => setCuentaOpen(false)} title={studentName || "Cuenta"}>
+        {!isDelegate && onOpenFicha && (
+          <AjGrupo><AjFila Icon={ClipboardList} label="Ficha completa" last onClick={() => { setCuentaOpen(false); onOpenFicha(); }} /></AjGrupo>
+        )}
+        <AjGrupo>
+          {!isDelegate && onSwitchAccount && <AjFila Icon={Users} label="Cambiar de cuenta" last={!faceOk && !(isDelegate && onDeleteAccount)} onClick={onSwitchAccount} />}
+          {faceOk && <AjFila Icon={ScanFace} label="Face ID en este teléfono" last switchOn={faceOn} onSwitch={(v) => toggleFaceId(v ? "on" : "off")} />}
+        </AjGrupo>
+        {!isDelegate && !!lsGetRaw("forja-owner-device") && (
+          <AjGrupo label="Solo tú">
+            <AjFila Icon={Lock} label="Usuarios y claves" onClick={() => { setCuentaOpen(false); onManageAccess(); }} />
+            <AjFila Icon={AlertTriangle} label="Accesos y alertas" last onClick={() => setSegOpen(true)} />
+          </AjGrupo>
+        )}
+        {isDelegate && onDeleteAccount && (
+          <AjGrupo pie="Borra tu rutina, historial, fotos y conexiones. No se puede deshacer.">
+            <AjFila Icon={Trash2} label="Eliminar mi cuenta y mis datos" danger last onClick={() => setConfirmBorrar(true)} />
+          </AjGrupo>
+        )}
+      </Sheet>
 
-      {/* Con qué fórmula se estima el 1RM en toda la app. */}
-      <FormulaRMGroup />
-
-      {/* La versión vive acá abajo, no en la cabecera: el encabezado es
-          identidad, no diagnóstico. */}
-      <div style={{ textAlign: "center", fontSize: 12, color: P.faint, paddingTop: 4 }}>FORJA · {BUILD}</div>
+      <Sheet open={formulaOpen} onClose={() => setFormulaOpen(false)} title="Fórmula de 1RM">
+        <FormulaRMGroup />
+      </Sheet>
       <Confirm open={confirmBorrar} title="Eliminar mi cuenta" danger okLabel="Eliminar todo"
         body="Se borran de forma definitiva tu rutina, historial de entrenos, medidas, fotos, memoria de la IA y la conexión con tus dispositivos, y tu acceso deja de existir. Esto no se puede deshacer."
         onOk={() => { setConfirmBorrar(false); onDeleteAccount(); }}
