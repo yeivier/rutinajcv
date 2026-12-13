@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v562";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v563";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -29309,18 +29309,16 @@ const ChatTyping = ({ label }) => (
 const ChatBubble = ({ role, children, text, onCopy }) => {
   const mine = role === "user";
   return (
-    <div style={{ display: "flex", flexDirection: mine ? "row-reverse" : "row", alignItems: "flex-start", gap: 10, margin: "0 0 14px" }}>
-      {!mine && <span style={{ width: 30, height: 30, borderRadius: 15, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}><Sparkles size={15} /></span>}
-      <div style={{ minWidth: 0, maxWidth: mine ? "82%" : "calc(100% - 42px)", display: "flex", flexDirection: "column", alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
-        <div style={{ padding: mine ? "11px 16px" : "10px 16px", borderRadius: mine ? "22px 22px 8px 22px" : "22px 22px 22px 8px",
-          background: mine ? PLATE_GRAD : P.s2, color: mine ? PLATE_FG : P.text, fontSize: 15, lineHeight: 1.5, maxWidth: "100%", boxSizing: "border-box" }}>
-          {mine ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{children}</span> : children}
-        </div>
-        {!mine && text && (
-          <button onClick={() => { try { navigator.clipboard.writeText(text); onCopy && onCopy(); } catch {} }} aria-label="Copiar respuesta"
-            style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: P.faint, padding: "3px 8px" }}><Copy size={12} /> Copiar</button>
-        )}
+    <div style={{ display: "flex", flexDirection: "column", alignItems: mine ? "flex-end" : "stretch", margin: "0 0 14px", gap: 4 }}>
+      <div style={{ padding: mine ? "10px 16px" : "14px 16px", borderRadius: mine ? 22 : 22,
+        background: mine ? "#FFFFFF" : P.s2, color: mine ? "#000000" : P.text, fontSize: 15, lineHeight: 1.5, maxWidth: mine ? "82%" : "100%", boxSizing: "border-box", position: "relative" }}>
+        {!mine && <Sparkles size={15} color="#C8F000" style={{ marginBottom: 6, display: "block" }} />}
+        {mine ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{children}</span> : children}
       </div>
+      {!mine && text && (
+        <button onClick={() => { try { navigator.clipboard.writeText(text); onCopy && onCopy(); } catch {} }} aria-label="Copiar respuesta"
+          style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: P.faint, padding: "3px 8px" }}><Copy size={12} /></button>
+      )}
     </div>
   );
 };
@@ -29337,26 +29335,36 @@ const ChatSuggestions = ({ items, onPick }) => (
 
 // Redactor de chat: cápsula con el campo que crece solo y un botón redondo de
 // envío; `tools` (adjuntar, dictar…) van en una fila chica arriba.
-const ChatComposer = ({ value, onChange, onSend, busy, placeholder, tools, disabled }) => {
+const ChatComposer = ({ value, onChange, onSend, busy, placeholder, tools, disabled, plus, mic }) => {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
     el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 140) + "px";
   }, [value]);
   const can = !!value.trim() && !busy && !disabled;
+  const nuevo = !!(plus || mic);
   return (
-    <div style={{ background: P.s2, borderRadius: 28, padding: tools ? "8px 8px 8px 12px" : "6px 6px 6px 16px", boxShadow: CARD_SHADOW }}>
-      {tools && <div style={{ display: "flex", gap: 6, alignItems: "center", padding: "2px 4px 6px" }}>{tools}</div>}
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+    <div style={nuevo ? { display: "flex", alignItems: "flex-end", gap: 8 }
+      : { background: P.s2, borderRadius: 28, padding: tools ? "8px 8px 8px 12px" : "6px 6px 6px 16px", boxShadow: CARD_SHADOW }}>
+      {plus}
+      {!nuevo && tools && <div style={{ display: "flex", gap: 6, alignItems: "center", padding: "2px 4px 6px" }}>{tools}</div>}
+      <div style={nuevo ? { flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", gap: 6, background: P.s2, borderRadius: 24, padding: "3px 4px 3px 16px" }
+        : { display: "flex", alignItems: "flex-end", gap: 8 }}>
         <textarea ref={ref} rows={1} placeholder={placeholder} disabled={busy || disabled} value={value} onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
           style={{ flex: 1, minWidth: 0, resize: "none", background: "transparent", border: "none", borderRadius: 0, padding: "10px 4px", fontSize: 16, lineHeight: 1.4, maxHeight: 140 }} />
-        <button onClick={() => can && onSend()} disabled={!can} aria-label="Enviar"
+        {mic}
+        {!nuevo && <button onClick={() => can && onSend()} disabled={!can} aria-label="Enviar"
           style={{ width: 42, height: 42, borderRadius: 21, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
             background: can ? PLATE_GRAD : P.s4, color: can ? PLATE_FG : P.faint, opacity: 1 }}>
           <Send size={18} />
-        </button>
+        </button>}
       </div>
+      {nuevo && <button onClick={() => can && onSend()} disabled={!can} aria-label="Enviar"
+        style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+          background: can ? "#FFFFFF" : P.s2, color: can ? "#000000" : P.faint }}>
+        <ArrowUp size={20} strokeWidth={2.4} />
+      </button>}
     </div>
   );
 };
@@ -29680,7 +29688,7 @@ const BodybuildingChat = ({ plan, savePlan, history, currentStudent, apiKey, onN
 // coach (`forja-student-chat:` en vez de `forja-bb-chat:`) para que cada
 // una tenga su propio hilo. Si el coach todavía no cargó una API key, no se
 // le pide una al alumno (esa configuración es del coach) — se le avisa.
-const StudentAIChat = ({ plan, history, student, active, apiKey, toast }) => {
+const StudentAIChat = ({ plan, history, student, active, apiKey, toast, specId }) => {
   const sid = student?.id;
   const [messages, setMessages] = useState([]);
   const [loadedFor, setLoadedFor] = useState(null);
@@ -29728,7 +29736,8 @@ const StudentAIChat = ({ plan, history, student, active, apiKey, toast }) => {
     setMessages(nextMsgs); setInput(""); setBusy(true);
     try {
       const ctx = buildAthleteContext({ plan, history, athlete: plan.athlete, student });
-      const extra = [aiMemBlock(mem), buildAIExtras({ plan, history })].filter(Boolean).join("\n\n");
+      const espec = BB_SPECIALTIES.find((s) => s.id === specId) || BB_SPECIALTIES[0];
+      const extra = [aiMemBlock(mem), buildAIExtras({ plan, history }), espec.id !== "general" ? `ESPECIALISTA ACTIVO: ${espec.label}. ${espec.focus}` : ""].filter(Boolean).join("\n\n");
       // La consulta a la base de conocimiento incluye los ejercicios de la sesión abierta,
       // así "¿por qué este peso?" también encuentra criterios de progresión y técnica.
       const ragQuery = `${text} ${active && active.exs ? active.exs.map((e) => e.name).join(" ") : ""}`;
@@ -29814,11 +29823,20 @@ const StudentAIChat = ({ plan, history, student, active, apiKey, toast }) => {
         {err && <div style={{ padding: "12px 16px", borderRadius: 18, background: `${P.red}22`, fontSize: 13.5, color: P.red, marginBottom: 10 }}>{err}</div>}
       </div>
       <div style={{ flexShrink: 0, paddingTop: 6 }}>
-        <ChatComposer value={input} onChange={setInput} onSend={() => send()} busy={busy} placeholder="Escribe tu pregunta…"
-          tools={<>
+        {!busy && messages.length > 0 && (
+          <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "2px 0 10px", scrollbarWidth: "none" }}>
+            <button onClick={clearChat} aria-label="Nueva conversación" style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 19, background: P.s2, color: P.dim, display: "flex", alignItems: "center", justifyContent: "center" }}><Trash2 size={16} /></button>
+            {["Aplicar a mi rutina", "Explícalo más simple", "¿Y si hoy me siento sin fuerza?"].map((t) => (
+              <button key={t} onClick={() => send(t)} style={{ flexShrink: 0, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap" }}>{t}</button>
+            ))}
+          </div>
+        )}
+        <ChatComposer value={input} onChange={setInput} onSend={() => send()} busy={busy}
+          placeholder={`Pregunta a ${(BB_SPECIALTIES.find((s) => s.id === specId) || BB_SPECIALTIES[0]).label}…`}
+          plus={<button onClick={() => { setMemDraft(mem.summary || ""); setMemOpen(true); }} aria-label="Memoria de la IA"
+            style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, background: P.s2, color: mem.summary ? P.text : P.dim, display: "flex", alignItems: "center", justifyContent: "center" }}><Plus size={20} /></button>}
+          mic={<>
             <VoiceDictateButton disabled={busy} onError={setErr} onResult={(text) => setInput((v) => (v ? `${v} ${text}` : text))} />
-            <button onClick={() => { setMemDraft(mem.summary || ""); setMemOpen(true); }} aria-label="Memoria de la IA" style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", padding: "6px 10px", color: mem.summary ? P.text : P.faint }}><StickyNote size={16} /></button>
-            {messages.length > 0 && <button onClick={clearChat} aria-label="Nueva conversación" style={{ display: "inline-flex", alignItems: "center", padding: "6px 10px", color: P.faint }}><Trash2 size={16} /></button>}
           </>} />
       </div>
     </div>
@@ -39692,6 +39710,9 @@ const AIFab = ({ plan, history, student, active, onOpenCoachTab, openChatSignal,
   const [dragging, setDragging] = useState(false);
   const [holding, setHolding] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [specId, setSpecId] = useState("general");
+  const [specMenu, setSpecMenu] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [apiKey, setApiKey] = useState("gratis"); // IA gratuita: no hace falta ninguna key para que esto quede "configurado"
   const dragRef = useRef({ startX: 0, startY: 0, startRight: 0, startBottom: 0, moved: false, hidden: false });
   const holdTimer = useRef(null);
@@ -39789,18 +39810,37 @@ const AIFab = ({ plan, history, student, active, onOpenCoachTab, openChatSignal,
           <div className="sheetIn" onClick={(e) => e.stopPropagation()}
             style={{ background: P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
               height: "calc(100dvh - env(safe-area-inset-top) - 10px)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 22px 8px", flexShrink: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 17, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center" }}><Sparkles size={17} /></span>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1 }}>Asistente IA</h2>
-                  <div style={{ fontSize: 12, color: P.faint }}>Conoce tu rutina y tu progreso</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 16px 8px", flexShrink: 0, position: "relative" }}>
+              <button onClick={() => { setInfoOpen((v) => !v); setSpecMenu(false); }} aria-label="Contexto del coach" style={{ width: 40, height: 40, borderRadius: 20, background: P.s2, color: P.dim, display: "flex", alignItems: "center", justifyContent: "center" }}><Info size={19} /></button>
+              <button onClick={() => { setSpecMenu((v) => !v); setInfoOpen(false); }} aria-label="Elegir especialista" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "2px 10px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 17, fontWeight: 700, color: P.text }}>
+                  <Sparkles size={15} color="#C8F000" />{(BB_SPECIALTIES.find((s) => s.id === specId) || BB_SPECIALTIES[0]).label}<ChevronDown size={16} color={P.dim} />
+                </span>
+                <span style={{ fontSize: 12, color: P.faint }}>{(plan.athlete || {}).enhanced === "asistido" ? "Atleta asistido · " : ""}Contexto activo</span>
+              </button>
+              <button onClick={() => setChatOpen(false)} aria-label="Cerrar" style={{ width: 40, height: 40, borderRadius: 20, background: P.s2, color: P.dim, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={19} /></button>
+              {specMenu && (
+                <div style={{ position: "absolute", top: 62, left: "50%", transform: "translateX(-50%)", zIndex: 5, background: P.s2, borderRadius: 18, padding: 6, minWidth: 220, boxShadow: "0 12px 40px rgba(0,0,0,.6)" }}>
+                  {BB_SPECIALTIES.map(({ id, label, Icon }) => (
+                    <button key={id} onClick={() => { setSpecId(id); setSpecMenu(false); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, color: P.text, fontSize: 15, fontWeight: id === specId ? 700 : 500, textAlign: "left" }}>
+                      <Icon size={17} color={id === specId ? "#C8F000" : P.dim} /><span style={{ flex: 1 }}>{label}</span>{id === specId && <Check size={16} color="#C8F000" />}
+                    </button>
+                  ))}
                 </div>
-              </div>
-              <button onClick={() => setChatOpen(false)} aria-label="Cerrar" style={{ width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={18} /></button>
+              )}
+              {infoOpen && (() => {
+                const at = plan.athlete || {};
+                const filas = [["Alumno", student?.name], ["Objetivo", at.goal || at.objetivo], ["Fase", at.phase || at.fase], ["Perfil", at.enhanced === "asistido" ? "Atleta asistido" : at.enhanced ? "Natural" : null], ["Rutina activa", plan.rutinaActiva]].filter(([, v]) => v);
+                return (
+                  <div style={{ position: "absolute", top: 62, left: 16, right: 16, zIndex: 5, background: P.s2, borderRadius: 18, padding: "12px 16px", boxShadow: "0 12px 40px rgba(0,0,0,.6)" }}>
+                    <div style={{ fontSize: 13, color: P.faint, marginBottom: 8 }}>La IA lee tu ficha, rutina, volumen, historial, peso y nutrición.</div>
+                    {filas.map(([k, v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14.5, padding: "5px 0" }}><span style={{ color: P.dim }}>{k}</span><span style={{ fontWeight: 600, textAlign: "right" }}>{String(v)}</span></div>)}
+                  </div>
+                );
+              })()}
             </div>
             <div style={{ flex: 1, minHeight: 0, padding: "0 18px calc(14px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column" }}>
-              <StudentAIChat plan={plan} history={history} student={student} active={active} apiKey={apiKey} toast={toast} />
+              <StudentAIChat plan={plan} history={history} student={student} active={active} apiKey={apiKey} toast={toast} specId={specId} />
             </div>
           </div>
         </div>
