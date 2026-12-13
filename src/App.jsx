@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v558";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v559";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -8782,10 +8782,9 @@ const BuscadorEjercicio = ({ items, value, onChange, ariaLabel }) => {
   return (
     <>
       <button onClick={() => setOpen(true)} aria-label={ariaLabel || "Buscar ejercicio"}
-        style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "0 14px", borderRadius: 12, background: cardFill(), color: P.text, textAlign: "left" }}>
-        <Dumbbell size={17} color={P.faint} style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{actual}</span>
-        <Search size={17} color={P.faint} style={{ flexShrink: 0 }} />
+        style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 50, padding: "0 14px", borderRadius: 14, background: P.s1, color: P.text, textAlign: "left" }}>
+        <Search size={19} color={P.faint} style={{ flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{actual}</span>
       </button>
       <Sheet open={open} onClose={cerrar} title="Ejercicio" tall>
         <div style={{ position: "relative", marginBottom: 12 }}>
@@ -18023,7 +18022,7 @@ const chartTooltipStyle = { background: P.s2, border: `1px solid ${P.line}`, bor
    sobre la curva y arriba aparece el valor exacto con su fecha y el cambio
    contra el punto anterior. Debajo, mínimo · promedio · máximo del tramo.
    Sirve para línea (evolución) y barras (valores día a día). */
-const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec = 1, meta, badge }) => {
+const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec = 1, meta, badge, pctVsFirst }) => {
   const pts = (data || []).filter((x) => x && isFinite(+x.v));
   const boxRef = useRef(null);
   const [w, setW] = useState(320);
@@ -18036,6 +18035,7 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
     const ro = new ResizeObserver(upd); ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const gid = useMemo(() => `fjsc-${Math.random().toString(36).slice(2, 8)}`, []);   // antes de cualquier return: si no, cambiar de 0 a N datos rompe el orden de hooks
   const c = color || P.ember;
   const n = pts.length;
   if (n === 0) return <div style={{ height: 80, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: P.faint2 }}>Sin datos todavía</div>;
@@ -18064,7 +18064,6 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
   };
   const line = pts.map((x, i) => `${i ? "L" : "M"}${xs(i).toFixed(1)},${Y(+x.v).toFixed(1)}`).join(" ");
   const area = n > 1 ? `${line} L${xs(n - 1).toFixed(1)},${padT + ih} L${xs(0).toFixed(1)},${padT + ih} Z` : "";
-  const gid = useMemo(() => `fjsc-${Math.random().toString(36).slice(2, 8)}`, []);
   const ticks = n <= 3 ? pts.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
   return (
     <div style={{ width: "100%" }}>
@@ -18073,7 +18072,11 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
         {unit && <span style={{ fontSize: 14, color: P.faint2, fontWeight: 600 }}>{unit}</span>}
         {badge && <span style={{ marginLeft: 6, fontSize: 13, fontWeight: 700, color: P.dim, alignSelf: "center" }}>{badge}</span>}
         <span style={{ flex: 1 }} />
-        {diff != null && diff !== 0 && (
+        {pctVsFirst && n > 1 && +pts[0].v > 0 && (() => { const pc = ((+cur.v - +pts[0].v) / +pts[0].v) * 100; const up = pc >= 0; return (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15, fontWeight: 600, color: up ? "#36DA5F" : "#FF6B6B", background: up ? "rgba(54,218,95,.14)" : "rgba(255,107,107,.14)", padding: "3px 9px", borderRadius: 8, alignSelf: "center" }}>
+            {up ? <ArrowUp size={14} strokeWidth={3} /> : <ArrowDown size={14} strokeWidth={3} />}{String(Math.round(Math.abs(pc) * 10) / 10).replace(".", ",")}%
+          </span>); })()}
+        {!pctVsFirst && diff != null && diff !== 0 && (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, fontWeight: 700, color: P.text }}>
             {diff > 0 ? <ArrowUp size={13} strokeWidth={3} /> : <ArrowDown size={13} strokeWidth={3} />}{fmtV(Math.abs(diff))}
           </span>
@@ -18111,9 +18114,9 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
         </svg>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 4px 0", fontSize: 12, color: P.faint2, fontWeight: 600 }}>
-        <span>mín <b style={{ color: P.text }}>{fmtV(rawMin)}</b></span>
-        <span>prom <b style={{ color: P.text }}>{fmtV(avg)}</b></span>
-        <span>máx <b style={{ color: P.text }}>{fmtV(rawMax)}</b></span>
+        <span>Mín <b style={{ color: P.text }}>{fmtV(rawMin)}</b></span><span aria-hidden>·</span>
+        <span>Prom <b style={{ color: P.text }}>{fmtV(avg)}</b></span><span aria-hidden>·</span>
+        <span>Máx <b style={{ color: P.text }}>{fmtV(rawMax)}</b></span>
       </div>
     </div>
   );
@@ -18309,6 +18312,7 @@ const SaludAnillos = ({ history, titulo, onAbrir }) => {
               style={{ gridColumn: items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minWidth: 0 }}>
               <Anillo pct={(v / cfg.ringMax) * 100} size={82} stroke={9} color={col}><cfg.Icon size={26} strokeWidth={1.8} color={col} /></Anillo>
               <span className="num" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.03em", whiteSpace: "nowrap" }}>{m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 2 }}>{cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
+              <span style={{ fontSize: 13, color: P.faint, marginTop: -2 }}>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[m]}</span>
             </button>
           );
         })}
@@ -20150,10 +20154,9 @@ const DiarioImportado = ({ history }) => {
 // "Resum…". Ahora es un desplegable: un botón con la sección actual +
 // chevron que abre una lista para elegir, igual que cualquier selector
 // del sistema (ColorPickerSheet, el selector de Ejercicio de acá abajo).
-const PROGRESO_SUB_ITEMS = [
-  { id: "resumen", label: "Resumen", Icon: LayoutGrid }, { id: "fuerza", label: "Fuerza", Icon: Dumbbell }, { id: "cuerpo", label: "Cuerpo", Icon: Scale },
-  { id: "volumen", label: "Volumen", Icon: BarChart3 }, { id: "logros", label: "Logros", Icon: Trophy }, { id: "historial", label: "Historial", Icon: History },
-];
+const PROGRESO_SUB_ITEMS = [{ id: "entreno", label: "Entreno" }, { id: "cuerpo", label: "Cuerpo" }, { id: "salud", label: "Salud" }];
+// Las pestañas viejas (resumen, fuerza, volumen, logros, historial) ahora son «Entreno».
+const PROGRESO_SUB_MAP = { resumen: "entreno", fuerza: "entreno", volumen: "entreno", logros: "entreno", historial: "entreno", cuerpo: "cuerpo", salud: "salud", entreno: "entreno" };
 /* ---- Registros: ver y eliminar datos guardados (peso, medidas, fotos, sueño…) ---- */
 const REG_CATS = [
   { k: "bodyweight", label: "Peso corporal", Icon: Scale, fmt: (e) => `${kg(e.kg)} kg` },
@@ -20238,10 +20241,81 @@ const RegistrosSheet = ({ open, onClose, history, saveHistory, toast }) => {
   );
 };
 
+// Filas planas dentro de una tarjeta (lista de la referencia): etiqueta a la izquierda, dato o insignia a la derecha y chevron.
+const FilasPlanas = ({ filas }) => (
+  <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
+    {filas.map((f, i) => (
+      <button key={f.key} onClick={f.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "16px 18px", color: P.text }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 19, fontWeight: 500, letterSpacing: "-.01em" }}>{f.label}</span>
+          {f.sub && <span style={{ display: "block", fontSize: 14, color: P.faint, marginTop: 2 }}>{f.sub}</span>}
+        </span>
+        {f.badge && <span style={{ fontSize: 17, fontWeight: 500, color: f.badge.c, background: `${f.badge.c}24`, padding: "4px 12px", borderRadius: 9 }}>{f.badge.t}</span>}
+        {f.value != null && f.value !== "" && <span className="num" style={{ fontSize: 19, fontWeight: 700 }}>{f.value}</span>}
+        {f.onClick && <ChevronRight size={19} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />}
+        {i < filas.length - 1 && <span aria-hidden style={{ position: "absolute", left: 18, right: 0, bottom: 0, height: 1, background: P.line }} />}
+      </button>
+    ))}
+  </div>
+);
+// Menú desplegable chico (Fuerza ⌄, Todos los gimnasios ⌄).
+const MenuMini = ({ valor, opciones, onChange, align = "left", color }) => {
+  const [open, setOpen] = useState(false);
+  const act = opciones.find((o) => o.id === valor) || opciones[0];
+  return (
+    <span style={{ position: "relative", display: "inline-block", minWidth: 0, flexShrink: color ? 1 : 0 }}>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: color ? 16 : 18, fontWeight: color ? 400 : 700, color: color || P.text, maxWidth: "100%", whiteSpace: "nowrap" }}>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{act.label}</span><ChevronDown size={17} strokeWidth={2.4} style={{ flexShrink: 0 }} />
+      </button>
+      {open && (
+        <>
+          <span onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 30 }} />
+          <span style={{ position: "absolute", top: "calc(100% + 8px)", [align]: 0, zIndex: 31, minWidth: 200, background: "#2C2C2E", borderRadius: 14, padding: 6, display: "flex", flexDirection: "column", boxShadow: "0 12px 30px rgba(0,0,0,.6)" }}>
+            {opciones.map((o) => <button key={o.id} onClick={() => { onChange(o.id); setOpen(false); }} style={{ textAlign: "left", padding: "11px 12px", borderRadius: 9, fontSize: 16.5, fontWeight: o.id === valor ? 700 : 500, color: P.text, background: o.id === valor ? "rgba(255,255,255,.08)" : "transparent", whiteSpace: "nowrap" }}>{o.label}</button>)}
+          </span>
+        </>
+      )}
+    </span>
+  );
+};
+// Gráfico del ejercicio elegido, como la referencia: métrica y gimnasio arriba, valor con % del rango, curva, mín/prom/máx y rango.
+const EntrenoGrafico = ({ entries, sessions, gym, onGym }) => {
+  const [metric, setMetric] = useState("e1rm");
+  const [rango, setRango] = useState("3m");
+  const gymDe = useMemo(() => { const m = new Map(); (sessions || []).forEach((s) => m.set(s.id, (s.gym || "").trim())); return m; }, [sessions]);
+  const gyms = useMemo(() => [...new Set((sessions || []).map((s) => (s.gym || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, "es")), [sessions]);
+  const conMejor = useMemo(() => (entries || []).filter((en) => gym === "todos" || gymDe.get(en.sessionId) === gym).map((en) => {
+    const done = (en.sets || []).filter((s) => s.done && s.weight !== "" && s.type !== "warmup");
+    const best = done.length ? Math.max(...done.map((s) => +s.weight)) : null;
+    const volumen = done.reduce((t, s) => t + (+s.weight || 0) * (+s.reps || 0), 0);
+    const e1rm = done.reduce((m, s) => { const w = +s.weight || 0, r = +s.reps || 0, ri = +s.rir || 0; return !w || !r ? m : Math.max(m, Math.round(e1rmDe(w, r, ri) || 0)); }, 0) || null;
+    return { en, best, volumen, e1rm };
+  }).filter((x) => x.best != null), [entries, gym, gymDe]);
+  const dias = { "1m": 30, "3m": 90, "6m": 182, "1a": 365, todo: 0 }[rango];
+  const cut = dias ? Date.now() - dias * 86400000 : 0;
+  const def = EX_METRICS.find((m) => m.id === metric) || EX_METRICS[0];
+  const datos = conMejor.filter((x) => new Date(x.en.date).getTime() >= cut).map((x) => ({ d: fmtDate(x.en.date), v: def.calc(x) || 0 })).filter((x) => x.v > 0);
+  const nomMetrica = { e1rm: "Fuerza (1RM)", peso: "Carga", volumen: "Volumen" };
+  return (
+    <div style={{ background: P.s1, borderRadius: 22, padding: "18px 18px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
+        <MenuMini valor={metric} opciones={EX_METRICS.map((m) => ({ id: m.id, label: nomMetrica[m.id] || m.label }))} onChange={setMetric} />
+        <MenuMini valor={gym} opciones={[{ id: "todos", label: "Todos los gimnasios" }, ...gyms.map((g) => ({ id: g, label: g }))]} onChange={onGym} align="right" color={P.faint} />
+      </div>
+      <ScrubChart data={datos} unit={def.unit} color="#00D0C3" height={170} kind="line" dec={metric === "volumen" ? 0 : 1} pctVsFirst />
+      <div style={{ marginTop: 14 }}>
+        <SectionSwitch value={rango} onChange={setRango} items={[{ id: "1m", label: "1M" }, { id: "3m", label: "3M" }, { id: "6m", label: "6M" }, { id: "1a", label: "1A" }, { id: "todo", label: "Todo" }]} />
+      </div>
+    </div>
+  );
+};
+
 const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, onOpenCheckin, toast, sinFotos }) => {
   const [modoOrden, setModoOrden] = useState(null);
   useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
-  const [sub, setSub] = useState("fuerza");
+  const [sub, setSub] = useState("entreno");
+  const [panel, setPanel] = useState(null);   // hoja abierta desde la lista de Entreno
+  const [gymF, setGymF] = useState("todos");
   const [exId, setExId] = useState("");
   const [measureOpen, setMeasureOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -20254,7 +20328,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
   // fichas de Hoy: tocar "Peso corporal" cae en "Cuerpo", "Volumen sem."
   // cae en "Volumen"), igual que ya hace AITab con jumpSub/onJumpConsumed.
   useEffect(() => {
-    if (jumpSub) { setSub(jumpSub); onJumpConsumed && onJumpConsumed(); }
+    if (jumpSub) { setSub(PROGRESO_SUB_MAP[jumpSub] || "entreno"); if (["volumen", "logros", "historial", "resumen"].includes(jumpSub)) setPanel(jumpSub); onJumpConsumed && onJumpConsumed(); }
   }, [jumpSub]);
 
   const allEx = useMemo(() => ejerciciosAgrupados(plan, history), [plan, history]);
@@ -20290,6 +20364,11 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
   const stepsEntries = history.steps || [];
   const sleepEntries = history.sleep || [];
 
+  // «Última sesión · 6 oct.» + veredicto frente a la anterior (Más fuerte / Igual / Más suave).
+  const ultimaEtq = entries.length ? `Última sesión · ${fmtDate(entries[entries.length - 1].date)}` : "Última sesión";
+  const ultimaBadge = (() => { const p = progresoEj(entries); if (!p) return null; return p.estado === "mejor" ? { t: "Más fuerte", c: "#36DA5F" } : p.estado === "peor" ? { t: "Más suave", c: "#FF6B6B" } : p.estado === "estancado" ? { t: "Estancado", c: "#FDCA17" } : { t: "Igual", c: "#8E8E93" }; })();
+  const gymsConRegistros = useMemo(() => [...new Set((history.sessions || []).map((s) => (s.gym || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, "es")), [history.sessions]);
+
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 16 }}>
       <ScreenTitle title="Progreso" />
@@ -20298,37 +20377,27 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
         <SectionSwitch value={sub} onChange={setSub} items={PROGRESO_SUB_ITEMS} />
       </div>
 
-      {sub === "resumen" && <ProgressSummaryPanel history={history} />}
-
-      {sub === "fuerza" && (
+      {sub === "entreno" && (
         <>
-          {allEx.length === 0 ? (
-            <Card style={{ padding: 22, textAlign: "center" }}><div style={{ fontSize: 14, color: P.faint2 }}>Todavía no hay ejercicios registrados.</div></Card>
-          ) : (
-            /* El selector no decia que era ni que se podia tocar: una caja
-               blanca con un nombre adentro. Ahora lleva su rotulo a la
-               izquierda, el valor a la derecha y un chevron, como cualquier
-               fila del sistema que abre un selector. */
-            <div style={{ marginBottom: 8 }}>
-              <BuscadorEjercicio items={allEx} value={exId} onChange={setExId} ariaLabel="Buscar el ejercicio del que ver el progreso" />
+          <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {allEx.length === 0
+                ? <div style={{ background: P.s1, borderRadius: 14, padding: "14px 16px", fontSize: 15, color: P.faint }}>Todavía no hay ejercicios registrados.</div>
+                : <BuscadorEjercicio items={allEx} value={exId} onChange={setExId} ariaLabel="Buscar el ejercicio del que ver el progreso" />}
             </div>
-          )}
+            <button onClick={() => setPanel("gym")} aria-label="Filtrar por gimnasio" title="Filtrar por gimnasio"
+              style={{ width: 50, height: 50, borderRadius: 14, background: P.s1, color: gymF !== "todos" ? TAB_ACTIVO : P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><SlidersHorizontal size={21} /></button>
+          </div>
+          <EntrenoGrafico entries={entries} sessions={history.sessions} gym={gymF} onGym={setGymF} />
           <ProximaSugerida plan={plan} entries={entries} name={(allEx.find((x) => x[0] === exId) || [])[1]} />
-          <ExerciseProgress entries={entries} sessions={history.sessions} />
-          {recentPRs.length > 0 && (
-            <div style={{ marginTop: 22 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 800, marginBottom: 4 }}><Award size={17} /> {recentPRs.length}</div>
-              {recentPRs.map((pr, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, padding: "13px 2px", borderTop: `1px solid ${P.fillTertiary}` }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{pr.name}</div>
-                    <div style={{ fontSize: 13, color: P.faint, fontWeight: 600 }}>{daysAgoLabel(pr.date)}</div>
-                  </div>
-                  <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", flexShrink: 0 }}>{pr.value}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <FilasPlanas filas={[
+            { key: "ult", label: ultimaEtq, badge: ultimaBadge, onClick: () => setPanel("detalle") },
+            { key: "vol", label: `Volumen total · ${history.sessions.length} sesiones`, value: `${Math.round(history.sessions.reduce((s, x) => s + (+x.volume || 0), 0)).toLocaleString("es-CL")} kg`, onClick: () => setPanel("volumen") },
+            { key: "rec", label: "Récords", value: recentPRs.length ? String(recentPRs.length) : "—", onClick: () => setPanel("records") },
+            { key: "res", label: "Resumen semanal y mensual", onClick: () => setPanel("resumen") },
+            { key: "log", label: "Logros y nivel", onClick: () => setPanel("logros") },
+            { key: "his", label: "Historial", onClick: () => setPanel("historial") },
+          ]} />
         </>
       )}
 
@@ -20340,7 +20409,6 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
               pantalla repetía los cuatro formularios enteros, así que el
               mismo dato se podía cargar en dos sitios distintos. */}
           <OrdenCol clave="progreso-cuerpo" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
-            { key: "salud", node: <SaludAnillos history={history} titulo="Salud y recuperación" onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} /> },
             { key: "peso", node: <TrendCard label="Peso corporal" value={bwEntries.length ? kg(bwEntries[bwEntries.length - 1].kg) : "—"}
             unit="kg" delta={bwDelta} deltaUnit=" kg" points={bwPoints} /> },
             { key: "hoy", node: <RowGroup label="Hoy" rows={[
@@ -20357,10 +20425,6 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
                 { key: "posing", Icon: PersonStanding, color: IOS_COL.rojo, label: "Posing", sub: "Práctica de poses reglamentarias", onClick: () => TOOLS.openPosing && TOOLS.openPosing() },
                 { key: "prep", Icon: Trophy, color: IOS_COL.oro, label: "Competition Prep", sub: "Cuenta regresiva, categoría y peak week", onClick: () => TOOLS.openCompPrep && TOOLS.openCompPrep() },
               ] },
-              { label: "Salud & IA", rows: [
-                { key: "labs", Icon: Activity, color: IOS_COL.teal, label: "Analítica", sub: "Historial de biomarcadores y peso", onClick: () => TOOLS.openLabs && TOOLS.openLabs() },
-                { key: "exam", Icon: FileText, color: IOS_COL.verde, label: "Exámenes con IA", sub: "Análisis inteligente de biomarcadores", onClick: () => TOOLS.openExams && TOOLS.openExams() },
-              ] },
             ]} /> },
             { key: "cuerpo", node: <RowGroup label="Cuerpo" rows={[
             { label: "Medidas", value: lastMeasure ? daysAgoLabel(lastMeasure.date) : "—", onClick: () => setMeasureOpen(true) },
@@ -20376,33 +20440,53 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
         </>
       )}
 
-      {sub === "volumen" && (
+      {sub === "salud" && (
         <>
-          {/* Primero la película (cómo viene cada músculo semana a semana),
-              después la foto (cómo va esta semana contra MEV/MAV/MRV). */}
-          <OrdenCol clave="progreso-volumen" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
-            { key: "evol", node: <MuscleEvolution plan={plan} history={history} /> },
-            { key: "edad", node: <MuscleAgeCard plan={plan} history={history} /> },
-            { key: "vol", node: <AthleteVolumePanel plan={plan} history={history} /> },
-          ]} />
+          <SaludAnillos history={history} onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} />
+          <FilasIOS grupos={[{ label: "Salud & IA", rows: [
+            { key: "labs", Icon: Activity, color: IOS_COL.teal, label: "Analítica", sub: "Historial de biomarcadores y peso", onClick: () => TOOLS.openLabs && TOOLS.openLabs() },
+            { key: "exam", Icon: FileText, color: IOS_COL.verde, label: "Exámenes con IA", sub: "Análisis inteligente de biomarcadores", onClick: () => TOOLS.openExams && TOOLS.openExams() },
+          ] }]} />
         </>
       )}
 
-      {sub === "logros" && (
-        <>
-          <OrdenCol clave="progreso-logros" modoOrden={modoOrden} setModoOrden={setModoOrden} items={[
-            { key: "nivel", node: <LevelCard history={history} /> },
-            { key: "frase", node: <div style={{ fontSize: 13.5, color: P.faint, fontStyle: "italic", lineHeight: 1.5, padding: "0 2px" }}>"{fraseDelDia()}"</div> },
-            { key: "retos", node: <WeeklyChallengesCard history={history} /> },
-            { key: "logros", node: <AchievementGrid history={history} /> },
-          ]} />
-        </>
-      )}
-
-      {/* Mismo visor que usa el coach para revisar la actividad de un
-          alumno (sesión por sesión, por ejercicio, y el registro de
-          entradas/salidas) — acá es el propio alumno viendo lo suyo. */}
-      {sub === "historial" && <ActivityTab plan={plan} history={history} saveHistory={saveHistory} />}
+      <Sheet open={panel === "gym"} onClose={() => setPanel(null)} title="Gimnasio">
+        <FilasPlanas filas={[{ key: "todos", label: "Todos los gimnasios", value: gymF === "todos" ? "✓" : "", onClick: () => { setGymF("todos"); setPanel(null); } },
+          ...gymsConRegistros.map((g) => ({ key: g, label: g, value: gymF === g ? "✓" : "", onClick: () => { setGymF(g); setPanel(null); } }))]} />
+      </Sheet>
+      <Sheet open={panel === "detalle"} onClose={() => setPanel(null)} title={(allEx.find((x) => x[0] === exId) || [])[1] || "Ejercicio"} tall>
+        {panel === "detalle" && <ExerciseProgress entries={entries} sessions={history.sessions} />}
+      </Sheet>
+      <Sheet open={panel === "volumen"} onClose={() => setPanel(null)} title="Volumen" tall>
+        {panel === "volumen" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <MuscleEvolution plan={plan} history={history} />
+            <MuscleAgeCard plan={plan} history={history} />
+            <AthleteVolumePanel plan={plan} history={history} />
+          </div>
+        )}
+      </Sheet>
+      <Sheet open={panel === "records"} onClose={() => setPanel(null)} title="Récords" tall>
+        {panel === "records" && (recentPRs.length === 0 ? <div style={{ padding: 20, color: P.faint }}>Todavía no hay récords.</div> : (
+          <FilasPlanas filas={recentPRs.map((pr, i) => ({ key: i, label: pr.name, sub: daysAgoLabel(pr.date), value: pr.value }))} />
+        ))}
+      </Sheet>
+      <Sheet open={panel === "resumen"} onClose={() => setPanel(null)} title="Resumen" tall>
+        {panel === "resumen" && <ProgressSummaryPanel history={history} />}
+      </Sheet>
+      <Sheet open={panel === "logros"} onClose={() => setPanel(null)} title="Logros y nivel" tall>
+        {panel === "logros" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <LevelCard history={history} />
+            <div style={{ fontSize: 13.5, color: P.faint, fontStyle: "italic", lineHeight: 1.5, padding: "0 2px" }}>"{fraseDelDia()}"</div>
+            <WeeklyChallengesCard history={history} />
+            <AchievementGrid history={history} />
+          </div>
+        )}
+      </Sheet>
+      <Sheet open={panel === "historial"} onClose={() => setPanel(null)} title="Historial" tall>
+        {panel === "historial" && <ActivityTab embedded plan={plan} history={history} saveHistory={saveHistory} />}
+      </Sheet>
 
       <BodyMeasureFormSheet open={measureOpen} onClose={() => setMeasureOpen(false)} onSave={saveMeasurements} measurements={history.measurements || []} />
       <PhotoCompareSheet open={compareOpen} onClose={() => setCompareOpen(false)} photos={photos} bodyweight={bwEntries} />
