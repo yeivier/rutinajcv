@@ -18,7 +18,13 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v568";
+const BUILD = "v569";
+const flowCall = async (body) => {
+  let r; try { r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-flow`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 30000); } catch { throw new Error("Sin conexión con el servidor de cobros."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || "No se pudo completar.");
+  return j;
+};
 // Separador de miles consistente (algunos motores omiten el punto en 4 cifras con es-CL).
 (() => {
   const orig = Number.prototype.toLocaleString;
@@ -21422,7 +21428,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
   );
 };
 
-const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid }) => {
+const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid, onEditar }) => {
   const [foodOpen, setFoodOpen] = useState(false);
   const [seg, setSeg] = useState("comidas");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -21786,8 +21792,9 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Nutrición">
         <AjGrupo>
           <AjFila Icon={ShoppingCart} label="Lista de compras" valor={shopping.length ? `${shopPending}` : null} last={!n.notes && !savePlan} onClick={() => { setMenuOpen(false); setShopOpen(true); }} />
-          {n.notes && <AjFila Icon={FileText} label="Notas del plan" last={!savePlan} onClick={() => { setMenuOpen(false); setNotasOpen(true); }} />}
-          {savePlan && <AjFila Icon={Upload} label="Importar de MyFitnessPal" last onClick={() => { setMenuOpen(false); setMfpOpen(true); }} />}
+          {n.notes && <AjFila Icon={FileText} label="Notas del plan" last={!savePlan && !onEditar} onClick={() => { setMenuOpen(false); setNotasOpen(true); }} />}
+          {savePlan && <AjFila Icon={Upload} label="Importar de MyFitnessPal" last={!onEditar} onClick={() => { setMenuOpen(false); setMfpOpen(true); }} />}
+          {onEditar && <AjFila Icon={PencilLine} label="Editar plan de nutrición" last onClick={() => { setMenuOpen(false); onEditar(); }} />}
         </AjGrupo>
         <NutriReminderBanner sid={sid} plan={plan} />
       </Sheet>
@@ -26423,6 +26430,35 @@ const ProgresionTab = ({ roster, toast, onManage }) => {
   );
 };
 
+// Cobro automático con tarjeta (Flow): el coach define monto y periodicidad; cada atleta se suscribe desde Configuración.
+const FlowCobroCard = ({ toast }) => {
+  const [cfg, setCfg] = useState(undefined);
+  const [monto, setMonto] = useState("");
+  const [intervalo, setIntervalo] = useState(3);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { flowCall({ op: "config", get: true }).then((j) => setCfg(j.config || null)).catch((e) => { setCfg(null); setErr(e.message); }); }, []);
+  const guardar = async () => {
+    setBusy(true); setErr("");
+    try { const j = await flowCall({ op: "config", amount: numN(monto), interval: intervalo }); setCfg(j.config); setMonto(""); toast && toast("✓ Plan de cobro creado en Flow"); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const nombres = { 1: "día", 2: "semana", 3: "mes", 4: "año" };
+  return (
+    <div style={{ background: P.s1, borderRadius: 20, padding: "16px 18px", marginBottom: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><CreditCard size={20} /><span style={{ fontSize: 17, fontWeight: 600, flex: 1 }}>Cobro automático con tarjeta</span><span style={{ fontSize: 13, color: P.faint }}>Flow</span></div>
+      {cfg && <div className="num" style={{ fontSize: 15, color: P.dim }}>Plan activo: {Number(cfg.amount).toLocaleString("es-CL")} CLP / {nombres[cfg.interval] || "mes"}</div>}
+      <div style={{ display: "flex", gap: 8 }}>
+        <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" placeholder="Monto (CLP)" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 14, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 14px", fontSize: 16, outline: "none" }} />
+        {[[3, "Mes"], [2, "Semana"]].map(([v, l]) => <button key={v} onClick={() => setIntervalo(v)} style={{ padding: "0 14px", borderRadius: 14, fontSize: 15, background: intervalo === v ? "#fff" : "#2C2C2E", color: intervalo === v ? "#000" : "#fff" }}>{l}</button>)}
+      </div>
+      <button disabled={busy || !numN(monto)} onClick={guardar} style={{ height: 48, borderRadius: 16, background: "#C8F000", color: "#000", fontSize: 16, fontWeight: 700, opacity: busy || !numN(monto) ? .5 : 1 }}>{cfg ? "Cambiar plan" : "Activar cobro automático"}</button>
+      {err && <div style={{ fontSize: 14, color: P.red, lineHeight: 1.4 }}>{err}</div>}
+    </div>
+  );
+};
+
 const CobrosTab = ({ roster, toast }) => {
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState([]); // { id, name, pay }
@@ -26433,11 +26469,17 @@ const CobrosTab = ({ roster, toast }) => {
 
   const reload = async () => {
     setLoading(true);
-    const out = await mapaEnParalelo(roster.students, async (s) => {
-      const p = await sGet(`forja-payments:${s.id}`);
-      return { id: s.id, name: s.name, pay: (p && typeof p.amount === "number") ? p : emptyPayments() };
-    });
-    setRows(out);
+    try {
+      const lista = (roster && roster.students) || [];
+      const out = await Promise.race([
+        mapaEnParalelo(lista, async (s) => {
+          let p = null; try { p = await sGet(`forja-payments:${s.id}`); } catch {}
+          return { id: s.id, name: s.name, pay: (p && typeof p.amount === "number") ? p : emptyPayments() };
+        }),
+        new Promise((res) => setTimeout(() => res(null), 15000)),
+      ]);
+      setRows(out || lista.map((s) => ({ id: s.id, name: s.name, pay: emptyPayments() })));
+    } catch { setRows([]); }
     setLoading(false);
   };
   useEffect(() => { reload(); }, [roster]);
@@ -26473,9 +26515,9 @@ const CobrosTab = ({ roster, toast }) => {
 
   return (
     <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Cobros" sub="Registro manual de packs y pagos — no cobra automáticamente." />
+      <ScreenTitle title="Cobros" sub="Cobro con tarjeta (Flow) y registro manual." />
 
-      <BillingConfigCard />
+      <FlowCobroCard toast={toast} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16, alignItems: "stretch" }}>
         <Card style={{ padding: "14px 15px", height: "100%", boxSizing: "border-box" }}>
@@ -33348,6 +33390,50 @@ const AjFila = ({ Icon, label, valor, onClick, switchOn, onSwitch, danger, last,
   </div>
 );
 
+// Suscripción con tarjeta (Flow). La tarjeta se registra en la página segura de Flow; los cobros siguientes salen solos.
+const SuscripcionSheet = ({ open, onClose, name, toast, esDueno }) => {
+  const [st, setSt] = useState(null);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { if (!open) return; setErr(""); setSt(null); flowCall({ op: "status" }).then(setSt).catch((e) => setErr(e.message)); }, [open]);
+  const monto = st && st.config ? `${Number(st.config.amount).toLocaleString("es-CL")} CLP / ${({ 1: "día", 2: "semana", 3: "mes", 4: "año" })[st.config.interval] || "mes"}` : null;
+  const ir = async () => {
+    setBusy(true); setErr("");
+    try { const j = await flowCall({ op: "subscribe", email, name }); window.location.href = j.url; }
+    catch (e) { setErr(e.message); setBusy(false); }
+  };
+  const cancelar = async () => { setBusy(true); try { await flowCall({ op: "cancel" }); setSt((s) => ({ ...s, estado: "cancelada" })); toast && toast("Suscripción cancelada"); } catch (e) { setErr(e.message); } setBusy(false); };
+  return (
+    <Sheet open={open} onClose={onClose} title="Suscripción">
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {!st && !err && <LoadingBlock label="Cargando…" />}
+        {st && !st.config && <div style={{ fontSize: 16, color: P.faint, lineHeight: 1.45 }}>Tu coach aún no activó los cobros con tarjeta.</div>}
+        {st && st.config && (
+          <>
+            <div style={{ background: P.s1, borderRadius: 18, padding: "16px 18px" }}>
+              <div style={{ fontSize: 15, color: P.faint }}>{st.config.name}</div>
+              <div className="num" style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>{monto}</div>
+              <div style={{ fontSize: 14.5, color: st.estado === "activa" ? "#34C759" : P.faint, marginTop: 6 }}>{st.estado === "activa" ? "Suscripción activa" : st.estado === "cancelada" ? "Suscripción cancelada" : "Sin suscripción"}</div>
+            </div>
+            {st.estado === "activa" ? (
+              <button disabled={busy} onClick={cancelar} style={{ height: 52, borderRadius: 16, background: "#1C1C1E", color: P.red, fontSize: 17 }}>Cancelar suscripción</button>
+            ) : (
+              <>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Tu correo" inputMode="email" autoComplete="email"
+                  style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 17, outline: "none" }} />
+                <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 18, fontWeight: 700, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
+                <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>Registras tu tarjeta una sola vez en la página segura de Flow (tus datos no pasan por FORJA). Después el cobro se hace solo cada periodo.</div>
+              </>
+            )}
+          </>
+        )}
+        {err && <div style={{ fontSize: 14.5, color: P.red, lineHeight: 1.4 }}>{err}</div>}
+      </div>
+    </Sheet>
+  );
+};
+
 const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIdentity, onSwitchAccount, canManageTeam, isDelegate, onManageAccess, onOpenUtility, onOpenRoster, onOpenTeam, onOpenDevices, onRecoverStudents, faceIdWho, onOpenFicha, sid, plan, savePlan, onDeleteAccount }) => {
   const [theme, setTheme] = useTheme();
   const [accent, setAccent] = useAccent();
@@ -33400,6 +33486,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [segOpen, setSegOpen] = useState(false);
   const [cuentaOpen, setCuentaOpen] = useState(false);
+  const [subOpen, setSubOpen] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [planAuto, setPlanAuto] = useState(() => planAutoActivo());
   const [rmFormula] = useRmFormula();
@@ -33431,6 +33518,13 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
         <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
         <AjFila Icon={Sparkles} label="Botón flotante de IA" last switchOn={aiFab} onSwitch={setAiFab} />
       </AjGrupo>
+
+      {isDelegate && (
+        <AjGrupo label="Cuenta">
+          <AjFila Icon={DollarSign} label="Suscripción" last onClick={() => setSubOpen(true)} />
+        </AjGrupo>
+      )}
+      <SuscripcionSheet open={subOpen} onClose={() => setSubOpen(false)} name={studentName} toast={null} />
 
       <AjGrupo label="Ayuda y datos">
         <AjFila Icon={BookOpen} label="Guía de términos" onClick={() => onOpenUtility("guia")} />
@@ -33746,7 +33840,7 @@ const TABS = {
     { id: "entrenar", label: "Entrenar", Icon: Dumbbell, sections: ["sesion", "rutina", "creador", "borradores", "indicaciones", "ia"] },
     { id: "nutricion", label: "Nutrición", Icon: Utensils, sections: ["plan", "editor"] },
     { id: "progreso", label: "Progreso", Icon: BarChart3 },
-    { id: "atletas", label: "Atletas", Icon: Users, sections: ["dashboard", "actividad", "progresion", "rankings", "cobros", "leads", "chat"] },
+    { id: "atletas", label: "Atletas", Icon: Users, sections: ["dashboard", "actividad", "progresion", "rankings", "cobros", "leads"] },
   ],
   coach: [
     { id: "dashboard", label: "Panel", Icon: LayoutDashboard, sections: ["dashboard"] },
@@ -39906,6 +40000,7 @@ const App = () => {
   const [section, setSection] = useState({});
   const [moreOpen, setMoreOpen] = useState(false);
   const [libreSignal, setLibreSignal] = useState(0);
+  const [atMenu, setAtMenu] = useState(false);
   const [buscaR, setBuscaR] = useState(false);
   const [qRut, setQRut] = useState("");
   const [rutPro, setRutPro] = useState(false);
@@ -40656,6 +40751,15 @@ const App = () => {
     return () => window.removeEventListener("pagehide", onPageHide);
   }, []);
 
+  // Regreso desde la página de Flow tras registrar la tarjeta.
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href), f = u.searchParams.get("flow");
+      if (!f) return;
+      u.searchParams.delete("flow"); window.history.replaceState({}, "", u.pathname + u.search + u.hash);
+      toast(f === "ok" ? "✓ Suscripción activa" : f === "tarjeta" ? "No se pudo registrar la tarjeta" : "No se pudo activar la suscripción");
+    } catch {}
+  }, []);
   const applyActive = useCallback((a) => { activeRef.current = a; setActive(a); }, []);
 
   /* Atajos de iPhone. Corre UNA sola vez, cuando el alumno y su sesión ya
@@ -41370,7 +41474,28 @@ const App = () => {
 
         {/* Segmentado de secciones: solo cuando la pestaña agrupa más de una
             (Atletas, Rutinas). Con una sola sección no se dibuja nada. */}
-        {!utility && !enSesion && tabSections.length > 1 && tab !== "entrenar" && (
+        {!utility && !enSesion && tab === "atletas" && tabSections.length > 1 && (() => {
+          const grupo = sub === "dashboard" ? "dashboard" : (sub === "cobros" || sub === "leads") ? "cobros" : "actividad";
+          const subs = grupo === "actividad" ? [["actividad", "Actividad"], ["progresion", "Progresión"]] : grupo === "cobros" ? [["cobros", "Cobros"], ["leads", "Leads"]] : [];
+          return (
+            <div style={{ padding: "6px 16px 2px" }}>
+              <SectionSwitch items={[{ id: "dashboard", label: "Resumen" }, { id: "actividad", label: "Atletas" }, { id: "cobros", label: "Negocio" }]}
+                value={grupo} onChange={(v) => setSection((o) => ({ ...o, atletas: v }))} />
+              {(subs.length > 0 || tabSections.includes("rankings")) && (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+                  {subs.map(([id, l]) => <button key={id} onClick={() => setSection((o) => ({ ...o, atletas: id }))} aria-pressed={sub === id}
+                    style={{ height: 36, padding: "0 14px", borderRadius: 18, fontSize: 15, background: sub === id ? "#fff" : P.s1, color: sub === id ? "#000" : P.text }}>{l}</button>)}
+                  <span style={{ flex: 1 }} />
+                  {tabSections.includes("rankings") && <button onClick={() => setAtMenu(true)} aria-label="Más opciones" style={{ width: 38, height: 36, borderRadius: 18, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={19} /></button>}
+                </div>
+              )}
+              <Sheet open={atMenu} onClose={() => setAtMenu(false)} title="Atletas">
+                <AjGrupo><AjFila Icon={Trophy} label="Rankings" last onClick={() => { setAtMenu(false); setSection((o) => ({ ...o, atletas: "rankings" })); }} /></AjGrupo>
+              </Sheet>
+            </div>
+          );
+        })()}
+        {!utility && !enSesion && tabSections.length > 1 && tab !== "entrenar" && tab !== "atletas" && tab !== "nutricion" && (
           <div style={{ padding: "6px 16px 2px" }}>
             <SectionSwitch compact icons={tabSections.length >= 5} items={tabSections.map((x) => ({ id: x, label: SECTION_LABELS[x] || x, Icon: SECTION_ICONS[x] }))}
               value={sub} onChange={(v) => setSection((o) => ({ ...o, [tab]: v }))} />
@@ -41445,7 +41570,8 @@ const App = () => {
         {tab === "nutricion" && sub === "plan" && (
           <NutritionView plan={plan} n={plan.nutrition} history={history} saveHistory={saveHistory}
             savePlan={savePlan} toast={toast} sid={sid}
-            onOpenSupplements={() => setSupplementsOpen(true)} />
+            onOpenSupplements={() => setSupplementsOpen(true)}
+            onEditar={tabSections.includes("editor") ? () => setSection((o) => ({ ...o, nutricion: "editor" })) : null} />
         )}
         {tab === "mas" && (
           <MasTab toast={toast} sid={sid} isDelegate={!!delegate} onOpenComunidad={() => setComunidadOpen(true)} onOpenUtility={(id) => setUtility(id)} onOpenDevices={() => setDevicesOpen(true)}
@@ -41530,6 +41656,11 @@ const App = () => {
           </ReadOnlyLock>
         )}
         {cs === "nutricion" && (
+          <div style={{ padding: "10px 16px 0" }}>
+            <button onClick={() => setSection((o) => ({ ...o, nutricion: "plan" }))} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 600, color: P.text }}><ChevronLeft size={20} /> Comidas</button>
+          </div>
+        )}
+        {cs === "nutricion" && (
           <ReadOnlyLock active={roleTabAccess.nutricion === "view"} toast={toast}>
             <NutritionEditor plan={plan} savePlan={savePlan} history={history}
               onOpenNutritionAI={() => { irA("rutina", "ia"); setAiJumpSub("nutricion"); }} />
@@ -41584,7 +41715,6 @@ const App = () => {
             <LeadsTab onCreateStudent={createStudentNamed} onManageStudent={manageStudent} toast={toast} />
           </ReadOnlyLock>
         )}
-        {cs === "chat" && <AtletasMensajesTab roster={roster} toast={toast} />}
         </div>
       </div>
 
