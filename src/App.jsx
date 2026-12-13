@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v565";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v566";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -10315,28 +10315,27 @@ const InlineRest = ({ timer, onAdjust, onDismiss }) => {
 /* ============================================================
    Fila de serie — la pieza central
    ============================================================ */
+const SET_CICLO = ["warmup", "normal", "drop", "amrap"];
 const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpenImg, onAttachError, restSec, timer, onStartRest, onAdjustRest, onDismissRest, exId, exName }) => {
-  const [showCmt, setShowCmt] = useState(false);
+  const [mas, setMas] = useState(false);
   const [unit] = useWeightUnit();
   const done = set.done;
-  // minHeight 48: son los inputs que más se tocan durante el entrenamiento
-  // (peso/reps/RIR, serie tras serie, a veces con las manos sudadas) — el
-  // padding solo (antes ~37px de alto) quedaba por debajo del mínimo táctil
-  // recomendado (Apple/Google: 44-48px).
-  const fieldStyle = (w) => ({ width: w, minHeight: 48, padding: "9px 4px", textAlign: "center", fontWeight: 600, fontSize: 16,
-    background: done ? "rgba(255,255,255,.07)" : P.s3, borderColor: done ? "rgba(255,255,255,.35)" : P.line });
-  const inp = (field, ph, w) => (
-    <NumInput placeholder={ph} value={set[field]}
-      onChange={(e) => onPatch({ [field]: e.target.value })}
-      style={fieldStyle(w)} />
+  const fieldStyle = (w) => ({ width: w, minHeight: 46, padding: "8px 2px", textAlign: "center", fontWeight: 600, fontSize: 18, borderRadius: 12,
+    background: done ? "#2C2C2E" : "transparent", border: `1px solid ${done ? "#2C2C2E" : "#3A3A3C"}`, color: done ? "#BDBDC2" : "#fff" });
+  const inp = (field, ph) => (
+    <NumInput placeholder={ph} value={set[field]} onChange={(e) => onPatch({ [field]: e.target.value })} style={fieldStyle("100%")} />
   );
   const coachNote = set.coachNote || "";
   const coachAttachIds = set.coachAttachIds || [];
+  const warm = set.type === "warmup";
+  const cicla = () => { const i = SET_CICLO.indexOf(set.type); onPatch({ type: SET_CICLO[(i + 1) % SET_CICLO.length] }); };
+  const t = SET_TYPES[set.type] || SET_TYPES.normal;
+  const etiqueta = warm ? "C" : set.type === "drop" ? "D" : set.type === "amrap" ? "F" : (set.type && set.type !== "normal" ? t.short.slice(0, 1) : String(idx + 1));
+  const prevTxt = last ? `${last.weight !== "" ? (unit === "kg" ? kg(+last.weight) : fmtUnit(kgToLb(+last.weight))) : "—"}×${last.reps || "—"}` : "—";
   return (
-    <div className={done ? "quench" : ""} style={{ borderRadius: 12, padding: "8px 8px 8px 10px", marginBottom: 6,
-      background: done ? "rgba(255,255,255,.10)" : P.s2, border: `1px solid ${done ? "rgba(255,255,255,.3)" : P.line}` }}>
+    <div className={done ? "quench" : ""} style={{ padding: "7px 0", borderTop: `1px solid #2C2C2E` }}>
       {(coachNote || coachAttachIds.length > 0 || set.coachVideo) && (
-        <div style={{ marginBottom: 7, padding: "7px 9px", background: `${P.s4}`, border: `1px solid ${P.line}`, borderRadius: 8 }}>
+        <div style={{ marginBottom: 7, padding: "7px 9px", background: "#2C2C2E", borderRadius: 10 }}>
           {coachNote && <div style={{ fontSize: 13.5, color: P.ember2, lineHeight: 1.4 }}>{coachNote}</div>}
           {set.coachVideo && (
             <a href={set.coachVideo} target="_blank" rel="noopener noreferrer"
@@ -10345,92 +10344,68 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
             </a>
           )}
           {coachAttachIds.length > 0 && (
-            <div style={{ display: "flex", gap: 6, marginTop: (coachNote || set.coachVideo) ? 6 : 0, overflowX: "auto" }}>
+            <div style={{ display: "flex", gap: 6, marginTop: 6, overflowX: "auto" }}>
               {coachAttachIds.map((id) => <AttachThumb key={id} id={id} onOpen={onOpenImg} size={44} />)}
             </div>
           )}
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <div style={{ width: 30, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-          <span style={{ fontSize: 12, color: P.faint, fontWeight: 700 }}>{idx + 1}</span>
-          <TypeBadge type={set.type} onInfo={() => onInfo(SET_TYPES[set.type]?.g)} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-            <WeightInput valueKg={set.weight} onChangeKg={(v) => onPatch({ weight: v })} placeholder={unit} style={fieldStyle("31%")} />
-            <span style={{ color: P.faint, fontSize: 13 }}>×</span>
-            {inp("reps", set.repsT || "reps", "27%")}
-            {inp("rir", set.rirT !== "" ? `RIR ${set.rirT}` : "RIR", "27%")}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3, paddingLeft: 2 }}>
-            <WeightConversionHint valueKg={set.weight} />
-          </div>
-          <div style={{ display: "flex", gap: 10, marginTop: 4, fontSize: 12.5, color: P.faint, flexWrap: "wrap" }}>
-            <span>Meta: {set.repsT || "—"} reps{set.rirT !== "" ? ` @ RIR ${set.rirT}` : ""}</span>
-            {last && (
-              <button onClick={() => onPatch({ weight: last.weight, reps: last.reps, rir: last.rir })}
-                style={{ color: P.blue, fontWeight: 600 }}>
-                Anterior: {last.weight !== "" ? `${unit === "kg" ? kg(+last.weight) : fmtUnit(kgToLb(+last.weight))} ${unit}` : "—"} × {last.reps || "—"}{last.rir !== "" ? ` @${last.rir}` : ""} ⟲
-              </button>
-            )}
-            {suggest != null && set.weight === "" && (
-              <button onClick={() => onPatch({ weight: String(suggest) })} style={{ color: P.ember2, fontWeight: 600 }}>
-                Sugerido: {unit === "kg" ? kg(suggest) : fmtUnit(kgToLb(suggest))} {unit} (−{set.pct || 15} %)
-              </button>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <AttachButton iconOnly mode="photo" onError={onAttachError}
-              onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
-            <AttachButton iconOnly mode="video" onError={onAttachError}
-              onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
-            {(set.attachIds || []).map((aid) => (
-              <AttachThumb key={aid} id={aid} size={34} onOpen={onOpenImg}
-                onRemove={() => onPatch({ attachIds: (set.attachIds || []).filter((x) => x !== aid) })} />
-            ))}
-          </div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <button onClick={() => setShowCmt((v) => !v)} title="Comentario de la serie"
-            style={{ padding: 5, color: set.comment ? P.ember2 : P.faint }}>
-            <MessageSquare size={16} fill={set.comment ? "rgba(220,220,226,.25)" : "none"} />
-          </button>
-          <button onClick={() => onStartRest && onStartRest()} title={`Iniciar descanso de ${restSec}s`}
-            style={{ padding: 5, color: timer ? P.ember : P.faint }}>
-            <Timer size={16} />
-          </button>
-        </div>
-        <button onClick={onToggleDone} title={done ? "Desmarcar" : "Serie completada"}
-          style={{ width: 48, height: 48, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-            background: done ? P.green : P.s3, color: done ? PLATE_FG : P.dim,
-            border: `1px solid ${done ? P.green : P.line}` }}>
-          <Check size={21} strokeWidth={3} />
+      <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", alignItems: "center", gap: 6 }}>
+        <button onClick={cicla} aria-label={`Serie ${idx + 1}: ${t.label}. Toca para cambiar el tipo`} style={{ width: 38, height: 38, borderRadius: 9, fontWeight: 800, fontSize: 17,
+          background: warm ? "#3A2A0B" : "#fff", color: warm ? "#F5A524" : "#000" }}>{etiqueta}</button>
+        <button onClick={() => last && onPatch({ weight: last.weight, reps: last.reps, rir: last.rir })} aria-label="Copiar la serie anterior"
+          style={{ fontSize: 16, color: "#8E8E93", textAlign: "center" }}>{prevTxt}</button>
+        <WeightInput valueKg={set.weight} onChangeKg={(v) => onPatch({ weight: v })} placeholder={unit} style={fieldStyle("100%")} />
+        {inp("reps", set.repsT || "reps")}
+        {inp("rir", set.rirT !== "" ? `${set.rirT}` : "RIR")}
+        <button onClick={onToggleDone} aria-label={done ? "Desmarcar" : "Serie completada"}
+          style={{ width: 46, height: 46, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
+            background: done ? "#C8F000" : "transparent", color: done ? "#000" : "#6E6E73", border: done ? "none" : "1px solid #3A3A3C" }}>
+          <Check size={22} strokeWidth={done ? 3 : 2} />
         </button>
       </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2, paddingLeft: 2 }}>
+        <button onClick={() => setMas((v) => !v)} aria-label="Más opciones de la serie" aria-expanded={mas} style={{ padding: "2px 6px", color: set.comment || (set.attachIds || []).length ? P.ember2 : "#6E6E73" }}>
+          <MoreHorizontal size={18} />
+        </button>
+        {suggest != null && set.weight === "" && (
+          <button onClick={() => onPatch({ weight: String(suggest) })} style={{ color: P.ember2, fontWeight: 600, fontSize: 13 }}>
+            Sugerido: {unit === "kg" ? kg(suggest) : fmtUnit(kgToLb(suggest))} {unit}
+          </button>
+        )}
+        <WeightConversionHint valueKg={set.weight} />
+      </div>
+      {mas && (
+        <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ fontSize: 13, color: "#8E8E93" }}>Meta: {set.repsT || "—"} reps{set.rirT !== "" ? ` @ RIR ${set.rirT}` : ""} · {t.label} <button onClick={() => onInfo(SET_TYPES[set.type]?.g)} style={{ color: P.blue, fontWeight: 600 }}>¿qué es?</button></div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button onClick={() => onStartRest && onStartRest()} aria-label={`Iniciar descanso de ${restSec}s`} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 12, background: "#2C2C2E", color: timer ? P.ember : "#fff", fontSize: 14 }}><Timer size={16} /> {restSec}s</button>
+            <AttachButton iconOnly mode="photo" onError={onAttachError} onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
+            <AttachButton iconOnly mode="video" onError={onAttachError} onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
+            {(set.attachIds || []).map((aid) => (
+              <AttachThumb key={aid} id={aid} size={34} onOpen={onOpenImg} onRemove={() => onPatch({ attachIds: (set.attachIds || []).filter((x) => x !== aid) })} />
+            ))}
+          </div>
+          <Inp placeholder={`Comentario de la serie ${idx + 1}`} value={set.comment} onChange={(e) => onPatch({ comment: e.target.value })} style={{ fontSize: 14.5 }} />
+        </div>
+      )}
       {set.type === "drop" && (
-        <div style={{ marginTop: 7, paddingLeft: 37 }}>
+        <div style={{ marginTop: 7, paddingLeft: 4 }}>
           {(set.drops || []).map((d, di) => (
             <div key={di} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5 }}>
               <span style={{ fontSize: 12, color: SET_TYPES.drop.color, fontWeight: 700 }}>↓{di + 1}</span>
               <WeightInput valueKg={d.weight} placeholder={unit}
                 onChangeKg={(v) => onPatch({ drops: set.drops.map((x, xi) => xi === di ? { ...x, weight: v } : x) })}
-                style={{ width: 74, minHeight: 48, padding: "7px 4px", textAlign: "center", fontSize: 15 }} />
+                style={{ width: 74, minHeight: 44, padding: "7px 4px", textAlign: "center", fontSize: 15 }} />
               <span style={{ color: P.faint, fontSize: 13 }}>×</span>
               <input type="number" inputMode="numeric" placeholder="reps" value={d.reps}
                 onChange={(e) => onPatch({ drops: set.drops.map((x, xi) => xi === di ? { ...x, reps: e.target.value } : x) })}
-                style={{ width: 66, minHeight: 48, padding: "7px 4px", textAlign: "center", fontSize: 15 }} />
+                style={{ width: 66, minHeight: 44, padding: "7px 4px", textAlign: "center", fontSize: 15 }} />
               <button onClick={() => onPatch({ drops: set.drops.filter((_, xi) => xi !== di) })} style={{ color: P.faint, padding: 5 }}><X size={14} /></button>
             </div>
           ))}
           <button onClick={() => onPatch({ drops: [...(set.drops || []), { weight: "", reps: "" }] })}
             style={{ color: SET_TYPES.drop.color, fontSize: 13.5, fontWeight: 600 }}>+ Añadir caída</button>
-        </div>
-      )}
-      {showCmt && (
-        <div style={{ marginTop: 7, paddingLeft: 37 }}>
-          <Inp placeholder={`Comentario de la serie ${idx + 1} (queda en tu historial)`} value={set.comment}
-            onChange={(e) => onPatch({ comment: e.target.value })} style={{ fontSize: 14.5 }} />
         </div>
       )}
       {timer && <InlineRest timer={timer} onAdjust={onAdjustRest} onDismiss={onDismissRest} />}
@@ -10518,6 +10493,9 @@ const SessionExercise = ({ ex, exIdx, gr, history, onPatchEx, onPatchSet, onSetD
             </div>
           )}
 
+          <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", gap: 6, padding: "6px 0", fontSize: 14, color: "#8E8E93", textAlign: "center" }}>
+            <span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span>RIR</span><Check size={16} style={{ margin: "0 auto" }} />
+          </div>
           {ex.sets.map((s, si) => (
             <SetRow key={s.id} set={s} idx={si} exId={ex.id} exName={ex.name}
               restSec={(s.rest != null && s.rest !== "" ? +s.rest : (ex.rest || 90))}
@@ -11454,7 +11432,7 @@ function aplicarAjustePlan(exs, ov) {
 // Ajuste del usuario: ¿se arma el plan de hoy al empezar una rutina? (activado por defecto).
 const PLAN_AUTO_KEY = "forja-plan-auto";
 const planAutoActivo = () => lsGetRaw(PLAN_AUTO_KEY) !== false;
-const PLAN_ACC = "#3DC8FF";
+const PLAN_ACC = "#C8F000";
 const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onContinue }) => {
   const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
   const [fase, setFase] = useState("prep");
@@ -11477,7 +11455,7 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
   useEffect(() => {
     if (!open || fase !== "prep") return;
     let vivo = true, raf;
-    const t0 = Date.now(), DUR = prepKey === 0 ? 2600 : 1500;
+    const t0 = Date.now(), DUR = prepKey === 0 ? 1100 : 800;
     setPct(0);
     const tick = () => { const f = Math.min(1, (Date.now() - t0) / DUR); setPct(Math.round((1 - Math.pow(1 - f, 2.2)) * 100)); if (f < 1) raf = requestAnimationFrame(tick); else setTimeout(() => vivo && setFase("plan"), 350); };
     raf = requestAnimationFrame(tick);
@@ -11490,7 +11468,6 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
   const cab = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "calc(14px + env(safe-area-inset-top)) 18px 6px" }}>
       <button onClick={onClose} aria-label="Cerrar" style={{ width: 46, height: 46, borderRadius: 23, background: "#2C2C2E", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><X size={22} /></button>
-      <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: ".3em", color: "#fff" }}>{BRAND.name}</span>
     </div>
   );
   const empezar = (conPlan) => {
@@ -11567,54 +11544,63 @@ const PlanHoyPantalla = ({ open, day, plan, history, week, onClose, onStart, onC
     );
   } else {
     const warm = ((plan.warmups || {})[routineOf(day)] || "").trim();
+    const nEj = calc.items.filter((it) => !it.skip).length;
+    const nSer = calc.items.reduce((s2, it) => s2 + (it.skip ? 0 : (it.cardio ? 0 : it.n)), 0);
+    const ajustado = Object.keys(calc.ovEx || {}).length > 0;
+    const prev = (ex) => {
+      const en = (history && history.byEx && history.byEx[ex.id]) || [];
+      const ult = en.length ? seriesDeTrabajo(en[en.length - 1].sets).filter((x) => +x.reps > 0) : [];
+      return ult.length ? ult.map((x) => (+x.weight > 0 ? `${kg(x.weight)}×${x.reps}` : `×${x.reps}`)).join(" · ") : "";
+    };
+    const chipBase = { fontSize: 15, fontWeight: 600, padding: "5px 11px", borderRadius: 999, flexShrink: 0, whiteSpace: "nowrap" };
     cuerpo = (
       <div style={bg}>
-        <style>{`@keyframes fjPlanIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`}</style>
-        {cab}
-        <div style={{ padding: "18px 22px 190px" }}>
-          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: ".16em", color: PLAN_ACC }}>TU PLAN DE HOY</div>
-          <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "4px 0 6px" }}>{day.name}</div>
-          <div style={{ fontSize: 16, color: "#9A9A9F" }}>{calc.subtitulo} · ~{calc.minutos} min</div>
-          <div style={{ margin: "20px 0 16px", padding: "18px 18px", borderRadius: 22, border: `1px solid ${PLAN_ACC}55`, background: `linear-gradient(160deg,${PLAN_ACC}1F,${PLAN_ACC}08)`, fontSize: 16.5, lineHeight: 1.45 }}>{calc.resumen}</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "calc(16px + env(safe-area-inset-top)) 16px 6px" }}>
+          <button onClick={onClose} aria-label="Cerrar" style={{ width: 48, height: 48, borderRadius: 24, background: "#1C1C1E", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><X size={22} /></button>
+          {sede ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: 12, background: "#1C1C1E", fontSize: 16, fontWeight: 600, minWidth: 0 }}><Home size={17} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sede}</span></span> : <span />}
+          <button onClick={() => { setDraft({ energia: ready.energia, tiempo: ready.tiempo, texto: ready.texto || "" }); setFase("ajuste"); }} aria-label="Ajustar cómo llego hoy" style={{ width: 48, height: 48, borderRadius: 24, background: "#1C1C1E", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><SlidersHorizontal size={21} /></button>
+        </div>
+        <div style={{ padding: "22px 20px 190px" }}>
+          <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: ".08em", color: PLAN_ACC }}>PLAN DE HOY{ajustado ? " · AJUSTADO" : ""}</div>
+          <div style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, margin: "6px 0 8px" }}>{day.name}</div>
+          <div style={{ fontSize: 17, color: "#8E8E93" }}>{nEj} ejercicios · {nSer} series · ~{calc.minutos} min</div>
+          <div style={{ display: "flex", gap: 12, margin: "22px 0 18px", padding: "16px 16px", borderRadius: 20, background: "#1C1C1E", fontSize: 16, lineHeight: 1.4 }}>
+            <Sparkles size={22} color={PLAN_ACC} style={{ flexShrink: 0, marginTop: 1 }} /><span>{calc.resumen}</span>
+          </div>
           {warm && (
-            <button onClick={() => setCalOpen((v) => !v)} style={{ width: "100%", textAlign: "left", marginBottom: 14, padding: "14px 18px", borderRadius: 18, background: "#242426", color: "#fff" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15.5, fontWeight: 700 }}><Flame size={18} color={PLAN_ACC} />Calentamiento general<span style={{ flex: 1 }} /><ChevronDown size={18} style={{ transform: calOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} /></span>
+            <button onClick={() => setCalOpen((v) => !v)} style={{ width: "100%", textAlign: "left", marginBottom: 14, padding: "14px 16px", borderRadius: 18, background: "#1C1C1E", color: "#fff" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600 }}><Flame size={18} color={PLAN_ACC} />Calentamiento general<span style={{ flex: 1 }} /><ChevronDown size={18} color="#8E8E93" style={{ transform: calOpen ? "rotate(180deg)" : "none" }} /></span>
               {calOpen && <span style={{ display: "block", fontSize: 14, color: "#BDBDC2", lineHeight: 1.5, marginTop: 10, whiteSpace: "pre-wrap" }}>{warm}</span>}
             </button>
           )}
-          {calc.items.map((it, i) => (
-            <div key={it.ex.id || i} style={{ marginBottom: 14, padding: "18px 18px 16px", borderRadius: 24, background: "#242426", opacity: it.skip ? .45 : 1, animation: `fjPlanIn .45s ease ${Math.min(i, 8) * 60}ms both` }}>
-              <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em", textDecoration: it.skip ? "line-through" : "none" }}>{it.ex.name || "Ejercicio"}</div>
-              {it.cardio ? <div style={{ fontSize: 14.5, color: "#9A9A9F", marginTop: 6 }}>{objetivoEj(it.ex) || "Cardio"}</div> : (
-                <>
-                  {it.motivos.map((m, k) => <div key={k} style={{ fontSize: 14.5, fontWeight: 700, color: PLAN_ACC, lineHeight: 1.35, marginTop: 8 }}>{m}</div>)}
-                  {!it.skip && (
-                    <div style={{ margin: "10px 0 4px", display: "flex", flexDirection: "column", gap: 6 }}>
-                      {(it.sets || []).map((s, k) => (
-                        <div key={k} style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
-                          <span className="num" style={{ width: 18, fontSize: 18, fontWeight: 700, color: "#7A7A80" }}>{k + 1}</span>
-                          <span className="num" style={{ flex: 1, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>
-                            {s.w !== "" && s.w != null ? <>{kg(s.w)}<span style={{ fontSize: 13, fontWeight: 600, color: "#8A8A90" }}> kg</span></> : <span style={{ fontSize: 17, color: "#CFCFD4" }}>{it.primera ? "elige el peso" : "peso corporal"}</span>}
-                            <span style={{ fontSize: 15, color: "#8A8A90", margin: "0 6px" }}>×</span>{s.reps != null ? s.reps : "—"}
-                          </span>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: "#9A9A9F" }}>RIR {s.rir}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {!it.skip && it.tip && <div style={{ display: "flex", gap: 10, marginTop: 10, fontSize: 14, color: "#BDBDC2", lineHeight: 1.45 }}><Lightbulb size={18} color={PLAN_ACC} style={{ flexShrink: 0, marginTop: 1 }} /><span>{it.tip}</span></div>}
-                </>
-              )}
-            </div>
-          ))}
-          <div style={{ fontSize: 14, color: "#8A8A90", lineHeight: 1.45, marginTop: 6 }}>Es una sugerencia: escucha a tu cuerpo. Si algo duele, para.</div>
-        </div>
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "40px 18px calc(16px + env(safe-area-inset-bottom))", background: "linear-gradient(180deg,rgba(0,0,0,0),#000 38%)" }}>
-          <button onClick={() => empezar(true)} style={{ width: "100%", height: 58, borderRadius: 29, background: "#fff", color: "#000", fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}><Play size={18} fill="currentColor" />Empezar con este plan{sede ? ` · ${sede}` : ""}</button>
-          <div style={{ display: "flex", justifyContent: "center", gap: 22, marginTop: 6 }}>
-            <button onClick={() => { setDraft({ energia: ready.energia, tiempo: ready.tiempo, texto: ready.texto || "" }); setFase("ajuste"); }} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 700, color: "#CFCFD4" }}>Ajustar cómo llego hoy</button>
-            <button onClick={() => empezar(false)} style={{ padding: "12px 6px", fontSize: 16, fontWeight: 600, color: "#7A7A80" }}>Sin plan</button>
+          <div style={{ background: "#1C1C1E", borderRadius: 22, padding: "0 18px" }}>
+            {calc.items.map((it, i) => {
+              const quit = it.skip ? it.nBase : Math.max(0, it.nBase - it.n);
+              const badge = it.skip ? ["Omitido", "#2C2C2E", "#BDBDC2"] : quit > 0 ? [`−${quit} serie${quit > 1 ? "s" : ""}`, "#2A3300", PLAN_ACC] : it.n > it.nBase ? [`+${it.n - it.nBase} serie`, "#2A3300", PLAN_ACC] : it.rirPlus ? ["+RIR", "#2C2C2E", "#BDBDC2"] : null;
+              const sets = it.sets || [];
+              const reps = [...new Set(sets.map((x) => x.reps))].join("–");
+              const pesos = [...new Set(sets.map((x) => (x.w !== "" && x.w != null ? kg(x.w) : null)).filter(Boolean))].join(" / ");
+              const rir = sets.length ? sets[0].rir : null;
+              const linea = it.cardio ? (objetivoEj(it.ex) || "Cardio") : `${it.n} × ${reps || "—"}${pesos ? ` · ${pesos} kg` : ""}${rir != null ? ` · RIR ${rir}` : ""}`;
+              const ant = it.cardio ? "" : prev(it.ex);
+              return (
+                <div key={it.ex.id || i} style={{ padding: "18px 0", borderTop: i ? "1px solid #2C2C2E" : "none", opacity: it.skip ? .5 : 1 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                    <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.01em", textDecoration: it.skip ? "line-through" : "none" }}>{it.ex.name || "Ejercicio"}</span>
+                    {badge && <span style={{ ...chipBase, background: badge[1], color: badge[2] }}>{badge[0]}</span>}
+                  </div>
+                  {!it.skip && <div className="num" style={{ fontSize: 18, marginTop: 6 }}>{linea}</div>}
+                  {!it.skip && ant && <div className="num" style={{ fontSize: 15, color: "#8E8E93", marginTop: 4 }}>Ant: {ant}</div>}
+                  {it.motivos.map((m, k) => <div key={k} style={{ fontSize: 14, color: PLAN_ACC, marginTop: 4, lineHeight: 1.35 }}>{m}</div>)}
+                </div>
+              );
+            })}
           </div>
+          <div style={{ fontSize: 14, color: "#8E8E93", lineHeight: 1.45, marginTop: 14 }}>Es una sugerencia: escucha a tu cuerpo. Si algo duele, para.</div>
+        </div>
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "30px 16px calc(14px + env(safe-area-inset-bottom))", background: "linear-gradient(180deg,rgba(0,0,0,0),#000 30%)" }}>
+          <button onClick={() => empezar(true)} style={{ width: "100%", height: 60, borderRadius: 20, background: "#fff", color: "#000", fontSize: 18, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}><Play size={19} fill="#000" />Empezar entrenamiento</button>
+          <div style={{ textAlign: "center" }}><button onClick={() => empezar(false)} style={{ padding: "14px 10px 4px", fontSize: 17, color: "#8E8E93" }}>Empezar sin ajustes</button></div>
         </div>
       </div>
     );
@@ -13049,10 +13035,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   <Trash2 size={22} />
                 </div>
               )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: st.done ? `${VERDE_OK}17` : SES.bg, borderRadius: 22, boxShadow: st.done ? `0 0 0 5px ${VERDE_OK}17, inset 0 0 0 1px ${VERDE_OK}40` : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
-                style={{ width: 44, height: 56, borderRadius: 16, background: sesCellFill(), flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: abierta2 || isWarm ? SES.ink : SES.dim, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                style={{ width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
               {antesDe(r, st)}
@@ -13072,8 +13058,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? VERDE_OK : sesCellFill(), color: st.done ? "#04230F" : SES.faint, border: "none",
-                  boxShadow: st.done ? `0 0 18px ${VERDE_OK}55` : "none",
+                  background: st.done ? "#C8F000" : sesCellFill(), color: st.done ? "#000" : SES.faint, border: "none",
+                  boxShadow: "none",
                   transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
                 <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={22} strokeWidth={st.done ? 3 : 2.2} />
               </button>
@@ -13082,7 +13068,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               );
             })()}
             {renderLegs(st, r.ei, r.si, dónde)}
-            {consigna && <div style={{ fontSize: 13, color: SES.faint, padding: "4px 0 0 36px", lineHeight: 1.35 }}>{consigna}</div>}
             {(() => {
               // Una sola línea por serie, siempre con el mismo estilo: el tipo
               // (top set, back-off…) y lo que hay que hacer. Sin definiciones
@@ -13107,9 +13092,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 const w = Math.round(+pesoMostrado(base * pct / 100, u) / paso) * paso;
                 return `${String(w).replace(".", ",")} ${u}${st.repsT ? ` × ${String(st.repsT).replace(/-/g, "–")}` : ""} (${pct} %)`;
               })();
-              const hacer = isWarm ? hacerCalent : st.sugReps != null
-                ? [`${st.sugReps} reps`, pesoSug, rirTxt].filter(Boolean).join(" · ")
-                : "";
+              const hacer = isWarm ? hacerCalent : "";
               const partes = [tl, hacer].filter(Boolean).join(" · ");
               if (!partes && !(pv && pv.comment)) return null;
               return (
@@ -13341,11 +13324,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: SES.faint, marginTop: 1, whiteSpace: "nowrap" }}>
-            <span className="pulse" style={{ width: 9, height: 9, borderRadius: 5, background: SES.ink, flexShrink: 0 }} />
-            En curso
+          <div className="num" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14.5, color: SES.faint, marginTop: 2, whiteSpace: "nowrap" }}>
+            <span>{sessionClock(elapsed)} · {Math.round(stats.volumen).toLocaleString("es-CL")} kg · {doneSets}/{totalSets}</span>
             {hr.connected && hr.bpm != null && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 6 }}><HeartPulse size={14} /> {hr.bpm}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 4 }}><HeartPulse size={14} /> {hr.bpm}</span>
             )}
           </div>
         </div>
@@ -13354,20 +13336,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <MoreHorizontal size={26} strokeWidth={2.2} />
         </button>
         <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
-          style={{ height: 38, padding: "0 14px", borderRadius: 19, flexShrink: 0, background: SES.ink, color: SES.card, fontSize: 14, fontWeight: 700 }}>
+          style={{ height: 44, padding: "0 20px", borderRadius: 22, flexShrink: 0, background: "#fff", color: "#000", fontSize: 17, fontWeight: 600 }}>
           Terminar
         </button>
       </div>
-      <div style={{ display: "flex", padding: "8px 0 0" }}>
-        {[["Duración", sessionClock(elapsed)], ["Volumen", `${Math.round(stats.volumen).toLocaleString("es-CL")} kg`], ["Series", `${doneSets} / ${totalSets}`]].map(([lbl, val], i) => (
-          <div key={lbl} style={{ flex: i === 1 ? "1.1 1 0" : "1 1 0", minWidth: 0 }}>
-            <div style={{ fontSize: 14, color: SES.faint }}>{lbl}</div>
-            <div className="num" style={{ fontSize: 29, fontWeight: 800, letterSpacing: "-.03em", color: i === 2 ? SES.faint : SES.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.15, whiteSpace: "nowrap" }}>{val}</div>
-          </div>
-        ))}
-      </div>
-      <div aria-hidden style={{ height: 7, borderRadius: 4, background: SES.card, overflow: "hidden", margin: "2px 0 6px" }}>
-        <div style={{ height: "100%", width: `${totalSets ? Math.round(doneSets / totalSets * 100) : 0}%`, background: SES.ink, borderRadius: 4, transition: "width .3s ease" }} />
+      <div aria-hidden style={{ height: 3, borderRadius: 2, background: SES.card, overflow: "hidden", margin: "8px 0 8px" }}>
+        <div style={{ height: "100%", width: `${totalSets ? Math.round(doneSets / totalSets * 100) : 0}%`, background: "#C8F000", borderRadius: 2, transition: "width .3s ease" }} />
       </div>
       <div aria-hidden style={{ height: 1, background: SES.line, margin: "0 -16px" }} />
       </div>
@@ -13823,33 +13797,17 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <RirPicker open dock dockKey={wheelEn.key} value={st.rir !== "" && st.rir != null ? st.rir : (prevD && prevD.rir !== "" ? prevD.rir : (st.rirT !== "" && st.rirT != null ? st.rirT : ""))} onClose={() => setWheelEn(null)} onPick={confirmarRir} />
             )}
             {timer ? (
-              <div style={{ position: "fixed", left: 0, right: 0, bottom: dockAlto, zIndex: 40, background: SES.bg, borderTop: `1px solid ${SES.line}` }}>
-                <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: SES.ink, transition: "width 1s linear" }} /></div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: `12px 14px ${rr ? "12px" : "calc(12px + env(safe-area-inset-bottom))"}` }}>
+              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto}px + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: "1px solid #3A4A00", borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
+                <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: "#C8F000", transition: "width 1s linear" }} /></div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
-                    style={{ height: 54, padding: "0 24px", borderRadius: 20, background: SES.campo, color: SES.ink, fontSize: 19, fontWeight: 600 }}>−15</button>
-                  <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 44, fontWeight: 700, color: SES.ink, fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>{fmtClock(tiempo)}</span>
+                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>−15s</button>
+                  <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 40, fontWeight: 700, color: "#C8F000", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>{fmtClock(tiempo)}</span>
                   <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
-                    style={{ height: 54, padding: "0 24px", borderRadius: 20, background: SES.campo, color: SES.ink, fontSize: 19, fontWeight: 600 }}>+15</button>
+                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>+15s</button>
                   <button aria-label="Saltar el descanso" onClick={onDismissRest}
-                    style={{ height: 54, padding: "0 22px", borderRadius: 27, background: SES.ink, color: SES.card, fontSize: 19, fontWeight: 700 }}>Saltar</button>
+                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>Omitir</button>
                 </div>
-              </div>
-            ) : !rr ? (
-              <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40,
-                padding: `8px 16px calc(8px + env(safe-area-inset-bottom))`,
-                background: SES.card, borderTop: `1px solid ${SES.line}`,
-                display: "flex", alignItems: "center", gap: 4 }}>
-                <Timer size={20} color={SES.faint} strokeWidth={1.8} style={{ flexShrink: 0 }} />
-                <span style={{ fontSize: 17, fontWeight: 400, color: SES.faint, marginLeft: 8, flex: 1 }}>Descanso</span>
-                {(() => {
-                  const sg = (() => { for (const bl of blocks) for (const x of bl.rows) if (!exs[x.ei].sets[x.si].done) return x.ei; return null; })();
-                  const act = restSel != null ? restSel : (sg != null ? (exs[sg].rest || DEFAULT_REST) : DEFAULT_REST);
-                  return [[60, "60s"], [90, "90s"], [120, "2m"], [180, "3m"]].map(([seg, lab]) => (
-                    <button key={seg} onClick={() => onPickRest && onPickRest(seg)} aria-label={`Descanso de ${lab}`} aria-pressed={act === seg}
-                      style={{ padding: "11px 16px", borderRadius: 999, fontSize: 17, fontWeight: 500, color: act === seg ? SES.card : SES.dim, background: act === seg ? SES.ink : "transparent" }}>{lab}</button>
-                  ));
-                })()}
               </div>
             ) : null}
             {/* Que los paneles de abajo no tapen el final de la lista. */}
@@ -13860,7 +13818,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
 
       {/* Volver arriba: aparece pasado cierto scroll, se corre por encima
           de la barra de descanso cuando está sonando para no taparla. */}
-      {showTop && !wheelEn && (
+      {false && showTop && !wheelEn && (
         <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Subir al inicio de la sesión"
           style={{ position: "fixed", right: 16,
@@ -14115,30 +14073,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           const hrTap = hr.connected ? onOpenDevices : (hr.supported ? hr.connect : onOpenDevices);
           return (
             <div>
-              <div style={{ padding: "13px 4px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <span style={{ width: 38, height: 38, borderRadius: 19, background: P.s2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: timer ? SES.acc : P.text }}><Timer size={19} /></span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>Temporizador de descanso</span>
-                    <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 2, lineHeight: 1.3 }}>Cuenta atrás a mano entre series; avisa al terminar.</span>
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  {[[60, "1 min"], [90, "1:30"], [120, "2 min"], [180, "3 min"], [300, "5 min"]].map(([sg, lb]) => (
-                    <button key={sg} onClick={() => { onStartRest && onStartRest(sg, 0, 0); setHerrOpen(false); }} aria-label={`Descanso de ${lb}`}
-                      style={{ flex: 1, height: 42, borderRadius: 21, background: P.s2, color: P.text, fontSize: 13.5, fontWeight: 700 }}>{lb}</button>
-                  ))}
-                </div>
-              </div>
               {fila(HeartPulse, "Pulsómetro", () => { setHerrOpen(false); hrTap(); }, hr.connected ? (hr.bpm != null ? `${hr.bpm} lpm` : "conectado") : null, hr.connected, "Conecta tu banda o reloj para ver las pulsaciones.")}
-              {fila(Undo2, "Deshacer", () => { if (undoStack.length) undo(); setHerrOpen(false); }, null, false, "Anula el último cambio que hiciste en la sesión.")}
-              {fila(Redo2, "Rehacer", () => { if (redoStack.length) redo(); setHerrOpen(false); }, null, false, "Vuelve a poner el cambio que acabas de deshacer.")}
-              {fila(ArrowUpDown, "Unidad de peso", () => setWeightUnit(weightUnit === "kg" ? "lb" : "kg"), weightUnit.toUpperCase(), false, "Cambia entre kilos y libras.")}
               {onBrowseRoutine && fila(List, "Ver la rutina completa", () => { setHerrOpen(false); onBrowseRoutine(); }, null, false, "Mira todos los días y ejercicios de tu rutina.")}
-              {fila(BarChart3, "Cómo va la sesión", () => { setHerrOpen(false); setExiting(true); }, null, false, "Resumen con series, volumen y tiempo hasta ahora.")}
               {onGuardarRutina && exs.some((ex) => (ex.name || "").trim() && seriesDeTrabajo(ex.sets).length > 0) && fila(ClipboardList, "Guardar como rutina", () => { setHerrOpen(false); onGuardarRutina(); }, null, false, "Guarda esta sesión como una rutina para repetirla.")}
               {fila(Camera, "Video y fotos de la sesión", () => { setHerrOpen(false); setMediaOpen(true); }, (active.attachIds || []).length ? String((active.attachIds || []).length) : null, (active.attachIds || []).length > 0, "Adjunta un video o fotos de tus series.")}
-              {fila(isLight ? Moon : Sun, isLight ? "Modo oscuro" : "Modo claro", () => setThemeMode(isLight ? "dark" : "light"), null, false, "Cambia entre fondo claro y oscuro.")}
+              {fila(Trash2, "Cancelar sesión", () => { setHerrOpen(false); setConfirmDiscard(true); }, null, false, null)}
             </div>
           );
         })()}
