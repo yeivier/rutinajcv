@@ -102,7 +102,7 @@
       } catch (e) { document.documentElement.className = "fj-sp-dark"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=566" />
+  <link rel="modulepreload" href="/bundle.js?v=567" />
   <style>
     html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
     html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #FFFFFF; }
@@ -168,7 +168,7 @@
       var t0 = Date.now(), quitado = false;
       window.fjSplashOff = function () {
         if (quitado) return; quitado = true;
-        var resto = Math.max(0, 4300 - (Date.now() - t0));
+        var resto = Math.max(0, 450 - (Date.now() - t0));
         setTimeout(function () {
           var el = document.getElementById("fj-splash"); if (!el) return;
           el.className = "off"; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
@@ -186,7 +186,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=566"></script>
+  <script type="module" src="/bundle.js?v=567"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no

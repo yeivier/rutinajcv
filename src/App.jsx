@@ -18,7 +18,19 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v566";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v567";
+// Separador de miles consistente (algunos motores omiten el punto en 4 cifras con es-CL).
+(() => {
+  const orig = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function (loc, opts) {
+    if ((loc === "es-CL" || loc === "es") && opts == null && isFinite(this) && Math.abs(this) < 1e15) {
+      const n = Math.round(this * 1000) / 1000;
+      const [ent, dec] = String(Math.abs(n)).split(".");
+      return (n < 0 ? "-" : "") + ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (dec ? "," + dec : "");
+    }
+    return orig.call(this, loc, opts);
+  };
+})();   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -8480,11 +8492,12 @@ const ChatMedia = ({ id, onOpen }) => {
   return (
     <button onClick={() => m && onOpen && onOpen(m)} aria-label="Abrir adjunto"
       style={{ width: 180, height: 118, borderRadius: 16, overflow: "hidden", position: "relative",
-        background: thumb ? MONO.chipBg : "#EDEDF2", border: `1px solid ${MONO.line}`,
+        background: "#1C1C1E", border: "1px solid #2C2C2E",
         display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {thumb && <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+      {thumb ? <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        : (isVideo && m.dataUrl ? <video src={`${m.dataUrl}#t=0.1`} preload="metadata" muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} /> : null)}
       {(isVideo || !thumb) && (
-        <span style={{ position: "absolute", width: 42, height: 42, borderRadius: "50%", background: "#101012",
+        <span style={{ position: "absolute", width: 42, height: 42, borderRadius: "50%", background: "rgba(0,0,0,.6)", border: "1px solid rgba(255,255,255,.6)",
           display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
         </span>
@@ -14450,6 +14463,7 @@ const StatResumen = ({ label, texto, edit, onSave, aria }) => {
   );
 };
 const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, setActive, saveActive, savePlan, finishSession, discardSession, onInfo, toast, savedAt, allowedRoutines, abrirDiaId, onAutoStartConsumed, pedirSalida, onSalidaConsumida, fxRestSeg, onOpenAIChat, onLeave, onOpenDevices, sid, library }) => {
+  const [periodoOpen, setPeriodoOpen] = useState(false);
   const [summary, setSummary] = useState(null);
   const [timer, setTimer] = useState(null);
   // Marca de tiempo del último fin de descanso: dispara el destello en
@@ -14797,7 +14811,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
           if (!ms || !(ms.weeks || []).length) return null;
           const act = Math.min(ms.current || 0, ms.weeks.length - 1);
           return (
-            <div style={{ background: P.s1, borderRadius: 22, padding: "16px 18px 14px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div role="button" onClick={() => setPeriodoOpen(true)} aria-label="Abrir periodización" style={{ background: P.s1, borderRadius: 22, padding: "16px 18px 14px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 10, cursor: "pointer" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                 <span style={{ fontSize: 17, fontWeight: 600 }}>Mesociclo · {ms.name || "Bloque"}</span>
                 <span style={{ fontSize: 16, color: P.faint }}>Semana {act + 1}/{ms.weeks.length}</span>
@@ -14814,6 +14828,9 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
             </div>
           );
         })()}
+        <Sheet open={periodoOpen} onClose={() => setPeriodoOpen(false)} title="Periodización" tall>
+          <PeriodizacionView plan={plan} savePlan={savePlan} history={history} toast={toast} />
+        </Sheet>
         {/* Lo siguiente, a un toque: el día que toca, con su botón de empezar. */}
         {!active && proximo && (
           <div style={{ background: P.s1, borderRadius: 22, padding: "18px 18px 16px", marginBottom: 20 }}>
@@ -17389,7 +17406,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
   const esOpc = (k) => !!(WID[k] && WID[k].opcional);
-  const habilitado = (k) => !!WID[k] && !HOY_FIJOS.includes(k) && (!esOpc(k) || wCfg.extra.includes(k));
+  const habilitado = (k) => !!WID[k] && k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && (!esOpc(k) || wCfg.extra.includes(k));
   const idsTodos = Object.keys(WID);
   const idsOrden = [...wCfg.orden.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !wCfg.orden.includes(k))];
   const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
@@ -17398,7 +17415,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const alternar = (k) => setW(idsOrden, wCfg.ocultos.includes(k) ? wCfg.ocultos.filter((x) => x !== k) : [...wCfg.ocultos, k]);
   const quitar = (k) => { if (esOpc(k)) setW(idsOrden.filter((x) => x !== k), wCfg.ocultos, wCfg.extra.filter((x) => x !== k)); else setW(idsOrden, [...wCfg.ocultos.filter((x) => x !== k), k]); };
   const agregar = (k) => { if (esOpc(k)) setW([...idsOrden, k], wCfg.ocultos, [...wCfg.extra.filter((x) => x !== k), k]); else setW(idsOrden, wCfg.ocultos.filter((x) => x !== k)); };
-  const disponibles = idsTodos.filter((k) => !HOY_FIJOS.includes(k) && ((esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k))));
+  const disponibles = idsTodos.filter((k) => k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && ((esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k))));
   const widgetsNodo = (
     <div className="ord-group">
       <OrderableGrid clave={claveHome + "-w"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
@@ -17580,17 +17597,12 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       )}
       {!fechaVista && (
         <FilasIOS grupos={[{ label: "Explorar", rows: [
-          { key: "cal", Icon: Calendar, color: IOS_COL.rojo, label: "Calendario", sub: "Tus entrenos, tu semana y tus turnos", onClick: () => TOOLS.openUtility && TOOLS.openUtility("agenda") },
-          { key: "mapa", Icon: MapPin, color: IOS_COL.verde, label: "Gimnasios y clima", sub: "Mapa cerca de ti y clima ahora", onClick: () => TOOLS.openUtility && TOOLS.openUtility("mapa") },
           { key: "ciencia", Icon: Sparkles, color: IOS_COL.violeta, label: "Ciencia al día", sub: "Estudios y novedades de entrenamiento", onClick: () => TOOLS.openScience && TOOLS.openScience() },
           { key: "com", Icon: Users, color: IOS_COL.celeste, label: "Comunidad", sub: "Desafíos, personas y publicaciones", onClick: () => TOOLS.openComunidad && TOOLS.openComunidad() },
         ] }]} />
       )}
 
-      {/* Solo cuando hay algo que atender: el check-in del día y la nota del coach. */}
-      {!fechaVista && ciDoneCount === 0 && !idsVisibles.includes("checkin") && (
-        <TodayRow Icon={Flame} title="Check-in de hoy" detail="Pendiente" dot onClick={() => setCheckinOpen(true)} />
-      )}
+      {/* Solo la nota del coach: el check-in ya está arriba. */}
       {instrCount > 0 && (
         <TodayRow Icon={MessageSquare} title="Nota del coach"
           detail={plan.instructions[0].title || `${instrCount} indicaciones`} dot onClick={() => setShowInstr(true)} />
@@ -18225,7 +18237,7 @@ const MetricasSaludGrid = ({ history, titulo }) => {
 const SaludAnillos = ({ history, titulo, onAbrir }) => {
   const por = useMemo(() => recSeries(history || {}), [history]);
   const ancla = recAncla(por);
-  const items = REC_ANILLOS.map((m) => { const v = recUltimo(por, m, ancla, 14); return v == null ? null : { m, v, cfg: REC_METRICAS[m] }; }).filter(Boolean);
+  const items = REC_ANILLOS.filter((m) => m !== "pasos").map((m) => { const v = recUltimo(por, m, ancla, 14); return v == null ? null : { m, v, cfg: REC_METRICAS[m] }; }).filter(Boolean);
   if (!items.length) return null;
   return (
     <div>
@@ -18235,7 +18247,7 @@ const SaludAnillos = ({ history, titulo, onAbrir }) => {
           const col = m === "rec" ? recZona(v) : cfg.color;
           return (
             <button key={m} onClick={() => onAbrir(m)} aria-label={`${cfg.n}: ${cfg.lbl(v)}. Ver detalle`}
-              style={{ gridColumn: items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minWidth: 0 }}>
+              style={{ gridColumn: items.length === 4 ? "span 3" : items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minWidth: 0 }}>
               <Anillo pct={(v / cfg.ringMax) * 100} size={82} stroke={9} color={col}><cfg.Icon size={26} strokeWidth={1.8} color={col} /></Anillo>
               <span className="num" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.03em", whiteSpace: "nowrap" }}>{m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 2 }}>{cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
               <span style={{ fontSize: 13, color: P.faint, marginTop: -2 }}>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[m]}</span>
@@ -23205,6 +23217,7 @@ const planStats = (p) => {
 };
 
 const DraftsPanel = ({ toast, onInfo, roster }) => {
+  const [menuDraft, setMenuDraft] = useState(null);
   const [drafts, setDrafts] = useState(null); // null = todavía cargando
   const [openId, setOpenId] = useState(null);
   const [openPlan, setOpenPlan] = useState(null);
@@ -23376,8 +23389,8 @@ const DraftsPanel = ({ toast, onInfo, roster }) => {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 }}>
           {[...drafts].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).map((d) => (
-            <Card key={d.id} style={{ padding: 0, overflow: "hidden" }}>
-              <button onClick={() => openDraft(d)} style={{ width: "100%", textAlign: "left", padding: "14px 15px", display: "flex", alignItems: "center", gap: 12 }}>
+            <Card key={d.id} style={{ padding: 0, overflow: "hidden", position: "relative" }}>
+              <button onClick={() => openDraft(d)} style={{ width: "100%", textAlign: "left", padding: "14px 56px 14px 15px", display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ width: 34, height: 34, borderRadius: 11, background: P.s3, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <ClipboardList size={17} />
                 </div>
@@ -23385,19 +23398,20 @@ const DraftsPanel = ({ toast, onInfo, roster }) => {
                   <div style={{ fontWeight: 700, fontSize: 16 }}>{d.name}</div>
                   <div style={{ fontSize: 12.5, color: P.faint, marginTop: 1 }}>{d.days || 0} día{d.days !== 1 ? "s" : ""} · {d.exs || 0} ejercicios · editado {fmtDateFull(d.updatedAt)}</div>
                 </div>
-                <ChevronRight size={16} color={P.faint} />
               </button>
-              <div style={{ display: "flex", gap: 6, padding: "0 15px 12px" }}>
-                <Btn kind="ghost" small onClick={() => renameDraft(d)}><PencilLine size={13} /> Renombrar</Btn>
-                <div style={{ flex: 1 }} />
-                <Btn kind="line" small onClick={() => setConfirmDel(d)}><Trash2 size={13} /> Eliminar</Btn>
-              </div>
+              <button onClick={() => setMenuDraft(d)} aria-label={`Acciones de ${d.name}`} style={{ position: "absolute", top: 10, right: 10, width: 36, height: 32, borderRadius: 16, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={18} /></button>
             </Card>
           ))}
         </div>
       )}
       <Btn kind="line" onClick={createDraft} style={{ width: "100%" }}><Plus size={16} /> Nuevo borrador</Btn>
 
+      <Sheet open={!!menuDraft} onClose={() => setMenuDraft(null)} title={menuDraft ? menuDraft.name : ""}>
+        <AjGrupo>
+          <AjFila Icon={PencilLine} label="Renombrar" onClick={() => { const d = menuDraft; setMenuDraft(null); renameDraft(d); }} />
+          <AjFila Icon={Trash2} label="Eliminar" danger last onClick={() => { const d = menuDraft; setMenuDraft(null); setConfirmDel(d); }} />
+        </AjGrupo>
+      </Sheet>
       <Confirm open={!!confirmDel} danger title="Eliminar borrador"
         body={confirmDel ? `¿Eliminar «${confirmDel.name}»? Esto no se puede deshacer.` : ""}
         okLabel="Eliminar" onCancel={() => setConfirmDel(null)} onOk={() => deleteDraft(confirmDel)} />
@@ -24743,6 +24757,8 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
 };
 
 const InstructionsEditor = ({ plan, savePlan }) => {
+  const [menuIdx, setMenuIdx] = useState(null);
+  const [confirmIdx, setConfirmIdx] = useState(null);
   const mut = (fn) => { const p = structuredClone(plan); fn(p); p.updatedAt = todayISO(); savePlan(p); };
   return (
     <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
@@ -24751,7 +24767,7 @@ const InstructionsEditor = ({ plan, savePlan }) => {
         <Card key={it.id} style={{ padding: 13, marginBottom: 10 }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 7 }}>
             <Inp value={it.title} placeholder="Título" onChange={(e) => mut((p) => (p.instructions[i].title = e.target.value))} style={{ fontWeight: 700 }} />
-            <button onClick={() => mut((p) => p.instructions.splice(i, 1))} style={{ color: P.faint }}><Trash2 size={16} /></button>
+            <button onClick={() => setMenuIdx(i)} aria-label="Acciones de la indicación" style={{ color: P.faint, padding: "0 6px" }}><MoreHorizontal size={20} /></button>
           </div>
           <Txt value={it.body} placeholder="Detalle de la indicación…" onChange={(e) => mut((p) => (p.instructions[i].body = e.target.value))} />
         </Card>
@@ -24760,6 +24776,11 @@ const InstructionsEditor = ({ plan, savePlan }) => {
         style={{ width: "100%", height: 56, borderRadius: 28, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Plus size={24} />
       </button>
+      <Sheet open={menuIdx != null} onClose={() => setMenuIdx(null)} title="Indicación">
+        <AjGrupo><AjFila Icon={Trash2} label="Eliminar indicación" danger last onClick={() => { setConfirmIdx(menuIdx); setMenuIdx(null); }} /></AjGrupo>
+      </Sheet>
+      <Confirm open={confirmIdx != null} danger title="Eliminar indicación" body="Esto no se puede deshacer." okLabel="Eliminar"
+        onCancel={() => setConfirmIdx(null)} onOk={() => { const i = confirmIdx; setConfirmIdx(null); mut((p) => p.instructions.splice(i, 1)); }} />
     </div>
   );
 };
@@ -36438,12 +36459,15 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                 <div key={g.key} className="fj-studio-card" style={{ "--i": idx, position: "relative", background: P.s1,
                   border: "none", borderRadius: 22, padding: 16,
                   display: "flex", flexDirection: "column", gap: 10, overflow: "hidden" }}>
+                  <button onClick={() => setMenuG({ key: g.key, label: g.label })} aria-label={`Acciones de ${g.label}`} title="Acciones" style={{ ...studioChipBtn, position: "absolute", top: 10, right: 10, width: 38, height: 32, zIndex: 2 }}>
+                    <MoreHorizontal size={19} />
+                  </button>
                   <button onClick={() => { setDetMusc(null); setDetalle(g.key); }} aria-label={`Abrir ${g.label}`}
                     style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                         <div style={{ fontSize: 16, fontWeight: 700, color: P.text, lineHeight: 1.2, flex: 1, minWidth: 0,
-                          paddingRight: 0 }}>{g.label}</div>
+                          paddingRight: 40 }}>{g.label}</div>
                       </div>
                       {g.key === activaKey && <span style={{ display: "inline-block", marginTop: 6, fontSize: 14, fontWeight: 500, color: "#000", background: "#C8F000", padding: "2px 12px", borderRadius: 9 }}>Activa</span>}
                       {meta && (
@@ -36469,19 +36493,9 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                       ))}
                     </div>
                   </button>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "auto" }}>
-                    <button onClick={() => setMenuG({ key: g.key, label: g.label })} aria-label={`Acciones de ${g.label}`} title="Acciones" style={{ ...studioChipBtn, width: 40, height: 34 }}>
-                      <MoreHorizontal size={19} />
-                    </button>
-                  </div>
                 </div>
               );
             })}
-            <button onClick={crearRutina} style={{ minHeight: 150, border: `1.5px dashed ${P.frame}`, borderRadius: R_CARD,
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, color: P.faint }}>
-              <Plus size={22} />
-              <span style={{ fontSize: 13, fontWeight: 700 }}>Nueva rutina</span>
-            </button>
           </div>
           )}
         </>
@@ -37368,8 +37382,6 @@ const ScreenTitle = ({ eyebrow, title, right, sub, tabs, actions }) => (
       <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, flex: 1 }}>
         {eyebrow && <div className="mono" style={{ letterSpacing: ".16em" }}>{eyebrow}</div>}
         <h1 style={{ margin: 0, ...TYPE.large }}>{title}</h1>
-        {/* Greca griega (meandro): firma sutil bajo cada título. */}
-        <div aria-hidden="true" style={{ height: 9, width: 96, marginTop: 8, background: P.faint, opacity: .42, WebkitMaskImage: GRECA_MASK, maskImage: GRECA_MASK, WebkitMaskRepeat: "repeat-x", maskRepeat: "repeat-x", WebkitMaskSize: "auto 9px", maskSize: "auto 9px" }} />
         {sub && String(sub).length <= 32 && (
           <div style={{ ...TYPE.footnote, color: P.faint, overflow: "hidden", textOverflow: "ellipsis",
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{sub}</div>
