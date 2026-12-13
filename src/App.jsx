@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v564";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v565";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -21363,8 +21363,89 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   );
 };
 
+// Suplementos dentro de Nutrición (segmento "Suplementos"): chips de filtro,
+// "Registrar todo" y lista agrupada por momento del día.
+const SuppLista = ({ plan, history, saveHistory, onOpenLabs }) => {
+  const supplements = ((plan.nutrition || {}).supplements) || [];
+  const todayKey = todayISO().slice(0, 10);
+  const checks = (history && history.supplementChecks) || {};
+  const today = checks[todayKey] || {};
+  const [filtro, setFiltro] = useState("todos");
+  const marcar = (ids, valor) => {
+    if (!saveHistory || !ids.length) return;
+    const h = structuredClone(history);
+    h.supplementChecks = h.supplementChecks || {};
+    const dia = { ...(h.supplementChecks[todayKey] || {}) };
+    ids.forEach((id) => { if (valor) dia[id] = true; else delete dia[id]; });
+    h.supplementChecks[todayKey] = dia;
+    pushActivity(h, ids.length > 1 ? `Marcó ${ids.length} suplementos como tomados` : `${valor ? "Marcó" : "Desmarcó"} "${(supplements.find((s) => s.id === ids[0]) || {}).name || "un suplemento"}"`);
+    saveHistory(h);
+  };
+  if (!supplements.length) return <Empty icon={Droplet} title="Sin suplementos cargados" body="Cuando tu coach cargue la lista vas a poder ir marcando acá lo que tomas cada día." />;
+  const lista = supplements.filter((s) => filtro === "todos" || (s.group || "diario") === filtro);
+  const tomados = supplements.filter((s) => today[s.id]).length;
+  const pendientes = supplements.filter((s) => !today[s.id]).map((s) => s.id);
+  const grupos = [];
+  lista.forEach((s) => {
+    const k = (s.when || "").trim() || "Sin horario";
+    let g = grupos.find((x) => x.k === k);
+    if (!g) { g = { k, items: [] }; grupos.push(g); }
+    g.items.push(s);
+  });
+  const ks = Object.keys(DOW_LETTERS);
+  const diasTxt = (s) => {
+    const d = s.days || [];
+    if (!d.length || d.length >= 7) return "L–D";
+    return d.slice().sort((x, y) => ks.indexOf(String(x)) - ks.indexOf(String(y))).map((k) => DOW_LETTERS[k]).join("");
+  };
+  const grupoLbl = Object.fromEntries(SUPP_GROUPS);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
+        {[["todos", "Todos"], ...SUPP_GROUPS].map(([id, l]) => (
+          <button key={id} onClick={() => setFiltro(id)} style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 22, fontSize: 16, background: filtro === id ? "#FFFFFF" : P.s1, color: filtro === id ? "#000" : P.text }}>{l}</button>
+        ))}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", borderRadius: 18, background: P.s1 }}>
+        <span style={{ fontSize: 16, color: P.faint }}>Hoy · {tomados} de {supplements.length} tomados</span>
+        {pendientes.length > 0 && <button onClick={() => marcar(pendientes, true)} style={{ fontSize: 16, fontWeight: 700, color: "#C8F000" }}>Registrar todo</button>}
+      </div>
+      {grupos.map((g) => (
+        <div key={g.k}>
+          <div style={{ display: "flex", justifyContent: "space-between", margin: "0 16px 8px", fontSize: 13, letterSpacing: ".04em", color: P.faint }}>
+            <span>{g.k.toUpperCase()}</span>
+            {g.items.length > 1 && <button onClick={() => marcar(g.items.map((s) => s.id), g.items.some((s) => !today[s.id]))} style={{ fontSize: 14, color: P.faint }}>Marcar bloque</button>}
+          </div>
+          <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
+            {g.items.map((s, i) => {
+              const done = !!today[s.id];
+              return (
+                <button key={s.id} onClick={() => marcar([s.id], !done)} aria-label={`${s.name}: ${done ? "tomado" : "pendiente"}`}
+                  style={{ position: "relative", width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14, padding: "14px 16px" }}>
+                  <span style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: done ? "#34C759" : "transparent", border: done ? "none" : `2px solid ${P.chevron}` }}>
+                    {done && <Check size={19} color="#fff" strokeWidth={3} />}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 19, fontWeight: 600, color: done ? P.dim : P.text }}>{s.name}</span>
+                    <span style={{ display: "block", fontSize: 15, color: P.faint, marginTop: 2 }}>{[s.dose, grupoLbl[s.group || "diario"], diasTxt(s)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <ChevronRight size={18} color={P.chevron || P.faint} />
+                  {i < g.items.length - 1 && <span aria-hidden style={{ position: "absolute", left: 64, right: 0, bottom: 0, height: 1, background: P.line }} />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {onOpenLabs && <button onClick={onOpenLabs} style={{ textAlign: "left", fontSize: 15, color: P.faint, padding: "0 16px" }}>Seguimiento médico · analítica ›</button>}
+    </div>
+  );
+};
+
 const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid }) => {
   const [foodOpen, setFoodOpen] = useState(false);
+  const [seg, setSeg] = useState("comidas");
+  const [menuOpen, setMenuOpen] = useState(false);
   // Comidas registradas solo para un día (history.comidasDia[fecha]): se suman a las del plan únicamente ese día, sin tocar el plan.
   const hoyKeyN = todayISO().slice(0, 10);
   const extrasHoy = (history && history.comidasDia && history.comidasDia[hoyKeyN]) || [];
@@ -21491,252 +21572,89 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
       <ScreenTitle title="Nutrición" right={
         <>
-          <button onClick={() => setFoodOpen(true)} aria-label="Buscar alimento o escanear código de barras" title="Alimentos"
-            style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <ScanLine size={20} />
-          </button>
-          {n.notes && (
-            <button onClick={() => setNotasOpen(true)} aria-label="Ver notas del plan de nutrición" title="Notas del plan"
+          {[[ScanLine, "Escanear o buscar alimento", () => setFoodOpen(true)], [Plus, "Agregar alimento", () => setFoodOpen(true)], [MoreHorizontal, "Más opciones", () => setMenuOpen(true)]].map(([Ic, lb, fn]) => (
+            <button key={lb} onClick={fn} aria-label={lb} title={lb}
               style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <FileText size={20} />
+              <Ic size={20} />
             </button>
-          )}
-          <NutriReminderBanner sid={sid} plan={plan} compact />
+          ))}
         </>
       } />
-
-      {/* Resumen del día (v463): anillo de kcal, reparto por comida y, si el
-          plan trae macros, su proporción. Todo en tarjetas modulares. */}
-      <div className="ord-group"><OrderableGrid clave="nutricion" cols={1} gap={14} modoOrden={modoOrden} setModoOrden={setModoOrden} render={(it) => it.node} items={[
-        { key: "resumen", node: (
-<Card style={{ padding: 20, display: "flex", flexDirection: "column", gap: 18, cursor: "pointer" }} onClick={(e) => { if (!e.target.closest("button")) setDetalle({ t: "dia" }); }}>
+      <SectionSwitch items={[{ id: "comidas", label: "Comidas" }, { id: "suplementos", label: "Suplementos" }]} value={seg} onChange={setSeg} />
+      {seg === "suplementos" && <SuppLista plan={plan} history={history} saveHistory={saveHistory} onOpenLabs={null} />}
+      {seg === "comidas" && (<>
+      <div style={{ background: P.s1, borderRadius: 20, padding: "18px 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <Anillo pct={pctKcal} size={116} stroke={11} color={COL_M.comidas}>
+          <Anillo pct={pctKcal} size={104} stroke={10} color="#C8F000">
             <span style={{ textAlign: "center", lineHeight: 1.05 }}>
-              <span className="num" style={{ display: "block", fontSize: 28, fontWeight: 800, letterSpacing: "-.04em" }}>{hasMealKcal ? kcalEaten.toLocaleString("es-CL") : "—"}</span>
-              <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: P.faint, marginTop: 3 }}>kcal hoy</span>
+              <span className="num" style={{ display: "block", fontSize: 26, fontWeight: 800, letterSpacing: "-.03em" }}>{hasMealKcal ? kcalEaten.toLocaleString("es-CL") : "—"}</span>
+              <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 2 }}>kcal</span>
             </span>
           </Anillo>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: P.faint, display: "flex", alignItems: "center", gap: 6 }}>
-              Meta del día {cyc && (isTrainDay ? <Dumbbell size={14} aria-label="Día de entreno" /> : <Moon size={14} aria-label="Día de descanso" />)}
-            </span>
-            <span className="num" style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>
-              {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"}<span style={{ fontSize: 14, fontWeight: 500, color: P.faint, marginLeft: 4 }}>kcal</span>
-            </span>
-            <span style={{ fontSize: 13, color: P.faint }}>
-              {hasMealKcal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal` : "Meta cumplida") : ""}
-            </span>
+            <span className="num" style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.02em" }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
+            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{mealsDone} de {n.meals.length} comidas</span>
+            <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 15, fontWeight: 600 }}>
+              <ShoppingCart size={17} /> Lista de compras{shopping.length ? ` · ${shopPending}` : ""}
+            </button>
           </div>
         </div>
-
-        {hasMealKcal && n.meals.length > 1 && (
-          <div>
-            <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
-              {n.meals.filter((m) => mealKcal(m) > 0).map((m) => (
-                <button key={m.id} onClick={() => { const el = document.querySelector(`[data-meal="${m.id}"]`); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); }}
-                  aria-label={`${m.name}: ${mealKcal(m)} kcal`}
-                  style={{ flex: mealKcal(m), minWidth: 6, borderRadius: 5, background: COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length], opacity: mealChecks[m.id] ? 1 : .32, transition: `background ${DUR_ROW}ms ${EASE_STD}` }} />
-              ))}
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
-              <span>{mealsDone} de {n.meals.length} comidas</span><span>{Math.round(pctKcal)} %</span>
-            </div>
-          </div>
-        )}
-
-        {((+v.p || 0) > 0 || (+v.c || 0) > 0 || (+v.f || 0) > 0) && (() => {
-          const kP = (+v.p || 0) * 4, kC = (+v.c || 0) * 4, kF = (+v.f || 0) * 9, tot = kP + kC + kF || 1;
-          return (
-            <div>
-              <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Proporción de macronutrientes">
-                {[[kP, "#82BFFF"], [kC, "#FDCA17"], [kF, "#FF6B6B"]].map(([kk, col], i) => <span key={i} style={{ flex: Math.max(kk, 1), borderRadius: 5, background: col }} />)}
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
-                {[["Proteína", v.p, kP, "#82BFFF", macrosHoy.p], ["Carbos", v.c, kC, "#FDCA17", macrosHoy.c], ["Grasas", v.f, kF, "#FF6B6B", macrosHoy.f]].map(([l, val, kk, col, comido]) => (
-                  <div key={l} aria-label={`${l}: ${val ? val + " gramos" : "sin dato"}`}>
-                    <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.05, color: val ? P.text : P.textQuaternary }}>
-                      {val || "—"}{val ? <span style={{ fontSize: 13, fontWeight: 500, color: P.faint, marginLeft: 2 }}>g</span> : null}
-                    </div>
-                    <div style={{ fontSize: 12, color: P.faint, fontWeight: 500, marginTop: 3 }}>{l}{val ? ` · ${Math.round((kk / tot) * 100)} %` : ""}</div>
-                    {val ? (
-                      <>
-                        <div style={{ height: 6, borderRadius: 3, background: `${col}26`, overflow: "hidden", marginTop: 7 }}><i style={{ display: "block", height: "100%", width: `${Math.min(100, (comido / val) * 100)}%`, background: col, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} /></div>
-                        <div className="num" style={{ fontSize: 11, color: P.faint, marginTop: 3 }}>{Math.round(comido)} / {Math.round(val)} g</div>
-                      </>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-      </Card>
-        ) },
-        { key: "atajos", node: (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        <button onClick={() => setFoodOpen(true)} aria-label="Buscar alimento o escanear código de barras"
-          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: `linear-gradient(150deg, ${COL_M.peso}33, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><ScanLine size={15} /> Alimentos</span>
-          <span style={{ width: 46, height: 46, borderRadius: 14, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center" }}><ScanLine size={26} /></span>
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: P.dim }}>Escanear o buscar</span>
-        </button>
-        <button onClick={() => setShopOpen(true)} aria-label={`Lista de compras: ${shopping.length ? `${shopPending} pendientes` : "vacía"}`}
-          style={{ textAlign: "left", padding: "16px 16px 14px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", flexDirection: "column", gap: 8, color: P.text }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 500, color: P.faint }}><ShoppingCart size={15} /> Compras</span>
-          <span className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{shopping.length ? shopPending : "—"}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}>{shopping.length ? " por comprar" : ""}</span></span>
-          <span style={{ display: "block", height: 5, borderRadius: 3, background: P.s4, overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: `${shopping.length ? ((shopping.length - shopPending) / shopping.length) * 100 : 0}%`, background: COL_M.volumen, borderRadius: 3, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
-          </span>
-        </button>
-      </div>
-        ) },
-        { key: "semana", node: n.meals.length > 0 && (
-        <Card style={{ padding: "16px 18px 14px", cursor: "pointer" }} onClick={() => setDetalle({ t: "semana" })} role="button" aria-label="Ver el detalle de los últimos 7 días">
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}>Cumplimiento · 7 días</span>
-            <span className="num" style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.03em" }}>{semana.some((d) => d.pct > 0) ? Math.round(semana.reduce((a, d) => a + d.pct, 0) / semana.length) : 0}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> %</span></span>
-          </div>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 64 }}>
-            {semana.map((d, i) => (
-              <div key={d.key} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}
-                aria-label={`${d.dia}: ${Math.round(d.pct)} % de las comidas`}>
-                <span style={{ width: "100%", height: `${Math.max(6, d.pct * 0.46)}px`, borderRadius: 6, background: d.pct > 0 ? colPct(d.pct) : P.s4, opacity: d.pct > 0 ? (i === semana.length - 1 ? 1 : .8) : .6, transition: `height ${DUR_ROW}ms ${EASE_STD}` }} />
-                <span style={{ fontSize: 11, fontWeight: i === semana.length - 1 ? 700 : 500, color: i === semana.length - 1 ? P.text : P.faint }}>{d.dia}</span>
+        {((+v.p || 0) > 0 || (+v.c || 0) > 0 || (+v.f || 0) > 0) && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, paddingTop: 14, borderTop: `1px solid ${P.line}` }}>
+            {[["Proteína", v.p, "#82BFFF", macrosHoy.p], ["Carbos", v.c, "#FDCA17", macrosHoy.c], ["Grasas", v.f, "#FF6B6B", macrosHoy.f]].map(([l, val, col, comido]) => (
+              <div key={l}>
+                <div style={{ fontSize: 17, fontWeight: 600 }}>{l}</div>
+                <div className="num" style={{ fontSize: 14, color: P.faint, marginTop: 2 }}>{Math.round(comido)} / {val ? Math.round(val) : "—"} g</div>
+                <div style={{ height: 6, borderRadius: 3, background: `${col}33`, overflow: "hidden", marginTop: 8 }}><i style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: col, borderRadius: 3 }} /></div>
               </div>
             ))}
           </div>
-        </Card>
-      ) },
-        { key: "comidas", node: (
-        n.meals.length === 0 ? (
+        )}
+      </div>
+
+      {n.meals.length === 0 ? (
         <Card style={{ padding: "18px 0" }}>
           <Empty icon={Utensils} title="Sin plan de comidas" body="Tu coach aún no carga las comidas del plan." />
-          {savePlan && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
-              <button onClick={() => setMfpOpen(true)} aria-label="Importar tu diario de MyFitnessPal" title="Importar de MyFitnessPal"
-                style={{ width: 52, height: 52, borderRadius: 26, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Upload size={22} />
-              </button>
-            </div>
-          )}
         </Card>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {n.meals.map((m) => {
-            const done = !!mealChecks[m.id];
-            const items = (m.items || []).filter((it) => (it.food || "").trim());
-            const note = (m.notes || "").trim();
-            const opts = parseMealOptions(note);
-            const choice = mealChoices[m.id];
-            const siguiente = m.id === nextMealId;
-            const share = kcalPlanned > 0 ? Math.round((mealKcal(m) / kcalPlanned) * 100) : 0;
-            const verNota = !!notasAbiertas[m.id];
-            const hasDetail = items.length > 0 || !!note || !!opts;
-            return (
-              <Card key={m.id} data-meal={m.id} style={{ padding: "16px 18px", boxShadow: siguiente && !done ? `inset 0 0 0 1.5px ${P.text}` : "none", opacity: done ? .62 : 1, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <button onClick={() => toggleMeal(m.id)} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
-                  style={{ width: 44, height: 44, margin: "-6px 0 -6px -6px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-                    background: done ? PLATE_GRAD : "transparent", border: done ? "none" : `2px solid ${P.chevron}`, transition: `background ${DUR_MICRO}ms ${EASE_STD}` }}>
-                    {done && <Check size={18} color={PLATE_FG} strokeWidth={3} />}
-                  </span>
-                </button>
-                <button onClick={() => setDetalle({ t: "comida", id: m.id })} aria-label={`Abrir ${m.name}`}
-                  style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 14 }}>
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.2, textDecoration: done ? "line-through" : "none", overflowWrap: "anywhere" }}>
-                      {m.name}{opts && choice ? <span style={{ color: P.faint, fontWeight: 500, textDecoration: "none" }}>{" · " + choice}</span> : null}
+        <div>
+          <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "10px 16px 8px" }}>COMIDAS DE HOY</div>
+          <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
+            {n.meals.map((m, i) => {
+              const done = !!mealChecks[m.id];
+              const siguiente = m.id === nextMealId && !done;
+              const r = kcalComida(m);
+              const opts = parseMealOptions((m.notes || "").trim());
+              const choice = mealChoices[m.id];
+              const macros = r.p || r.c || r.f ? `${Math.round(r.p)} g P · ${Math.round(r.c)} g C · ${Math.round(r.f)} g G` : "";
+              const sub = [m.time, macros].filter(Boolean).join(" · ") || (r.kcal > 0 ? `${r.kcal.toLocaleString("es-CL")} kcal` : "");
+              return (
+                <div key={m.id} data-meal={m.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 10px", minHeight: 74 }}>
+                  <button onClick={() => toggleMeal(m.id)} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
+                    style={{ width: 52, height: 52, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span style={{ width: 38, height: 38, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? "#34C759" : "transparent", border: done ? "none" : `2.5px solid ${P.chevron}` }}>
+                      {done && <Check size={21} color="#fff" strokeWidth={3} />}
                     </span>
-                    {(siguiente && !done) || m.time ? <span style={{ fontSize: 12, color: P.faint }}>{siguiente && !done ? "Siguiente" : ""}{siguiente && !done && m.time ? " · " : ""}{m.time || ""}</span> : null}
-                  </span>
-                  {mealKcal(m) > 0 && (
-                    <span style={{ textAlign: "right", flexShrink: 0 }}>
-                      <span className="num" style={{ display: "block", fontSize: 26, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1 }}>{mealKcal(m).toLocaleString("es-CL")}</span>
-                      <span style={{ display: "block", fontSize: 11.5, color: P.faint, marginTop: 3 }}>{kcalComida(m).est ? "~ " : ""}kcal · {share} %</span>
-                    </span>
-                  )}
-                </button>
-                {hasDetail && (
-                  <button onClick={() => setComidasAb((o) => ({ ...o, [m.id]: !o[m.id] }))} aria-expanded={!!comidasAb[m.id]} aria-label={`${comidasAb[m.id] ? "Ocultar" : "Ver"} el detalle de ${m.name}`}
-                    style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: P.faint }}>
-                    <ChevronDown size={20} style={{ transform: comidasAb[m.id] ? "rotate(180deg)" : "none", transition: "transform .2s cubic-bezier(.32,.72,0,1)" }} />
                   </button>
-                )}
+                  <button onClick={() => setDetalle({ t: "comida", id: m.id })} aria-label={`Abrir ${m.name}`} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontSize: 17, fontWeight: 600, color: done ? P.dim : P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}{opts && choice ? ` · ${choice}` : ""}</span>
+                        {siguiente && <span style={{ fontSize: 12.5, fontWeight: 700, background: "#C8F000", color: "#000", borderRadius: 6, padding: "2px 7px", flexShrink: 0 }}>Siguiente</span>}
+                      </span>
+                      {sub && <span style={{ display: "block", fontSize: 13.5, color: P.faint, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
+                    </span>
+                    {r.kcal > 0 && <span className="num" style={{ fontSize: 16, fontWeight: 600, whiteSpace: "nowrap", color: done ? P.dim : P.text }}>{r.est ? "~" : ""}{r.kcal.toLocaleString("es-CL")} kcal</span>}
+                    <ChevronRight size={18} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />
+                  </button>
+                  {i < n.meals.length - 1 && <span aria-hidden style={{ position: "absolute", left: 68, right: 0, bottom: 0, height: 1, background: P.line }} />}
                 </div>
-                {mealKcal(m) > 0 && <div style={{ height: 5, borderRadius: 3, background: `${COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length]}26`, overflow: "hidden", marginTop: 12 }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, share)}%`, background: COL_COMIDAS[n.meals.indexOf(m) % COL_COMIDAS.length], borderRadius: 3 }} /></div>}
-                {comidasAb[m.id] && <>
-                <button onClick={() => setDetalle({ t: "comida", id: m.id })} aria-label={`Editar los alimentos de ${m.name}`}
-                  style={{ marginTop: 10, height: 38, padding: "0 14px", borderRadius: 19, background: P.s3, color: P.text, display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 700 }}><Pencil size={15} /> Editar alimentos</button>
-                {items.length > 0 && (
-                  <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
-                    {items.map((it, ii) => (
-                      <div key={it.id} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "9px 0", borderTop: ii ? `1px solid ${P.line}` : "none" }}>
-                        <span style={{ fontSize: 15, color: P.dim, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>{it.food}</span>
-                        <span style={{ textAlign: "right", flexShrink: 0 }}>
-                          {(it.qty || "").trim() ? <span className="num" style={{ display: "block", fontSize: 16, fontWeight: 800, letterSpacing: "-.02em" }}>{it.qty}</span> : null}
-                          {(() => { const mi = macrosItem(it); return mi ? <span className="num" style={{ display: "block", fontSize: 12, color: P.faint, marginTop: 1 }}>{mi.est ? "~ " : ""}{mi.kcal} kcal</span> : null; })()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {opts ? (
-                  <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-                    {opts.intro && <div style={{ fontSize: 14, color: P.faint, lineHeight: 1.45 }}>{opts.intro}</div>}
-                    {opts.options.map((o) => {
-                      const sel = choice === o.key;
-                      return (
-                        <button key={o.key} onClick={() => setMealChoice(m.id, sel ? null : o.key)} aria-pressed={sel}
-                          style={{ textAlign: "left", display: "flex", gap: 12, alignItems: "flex-start", padding: "10px 12px", borderRadius: 16,
-                            background: sel ? P.s3 : "transparent", transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>
-                          <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, marginTop: 1, display: "flex", alignItems: "center", justifyContent: "center",
-                            background: sel ? PLATE_GRAD : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 800, color: sel ? PLATE_FG : P.faint }}>
-                            {sel ? <Check size={14} color={PLATE_FG} strokeWidth={3} /> : o.key}
-                          </span>
-                          <span style={{ flex: 1, fontSize: 15, color: sel ? P.text : P.dim, lineHeight: 1.45, fontWeight: sel ? 600 : 400 }}>{o.text}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : note ? (
-                  items.length === 0 ? (
-                    <div style={{ marginTop: 10, fontSize: 15, color: P.dim, lineHeight: 1.5, whiteSpace: "pre-line" }}>{note}</div>
-                  ) : (
-                    <>
-                      <button onClick={() => setNotasAbiertas((o) => ({ ...o, [m.id]: !o[m.id] }))} aria-expanded={verNota} aria-label="Ver la nota de esta comida"
-                        style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, color: P.faint, fontSize: 12, fontWeight: 500, padding: "4px 0" }}>
-                        <FileText size={14} /> Nota {verNota ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                      </button>
-                      {verNota && <div style={{ fontSize: 14, color: P.faint, lineHeight: 1.5, whiteSpace: "pre-line" }}>{note}</div>}
-                    </>
-                  )
-                ) : null}
-                </>}
-              </Card>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      )
-        ) },
-        { key: "suplementos", node: (
-        <button onClick={onOpenSupplements} disabled={!onOpenSupplements} aria-label={`Suplementos: ${supplements.length ? `${suppDone} de ${supplements.length}` : "sin cargar"}`}
-          style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
-          <span style={{ width: 46, height: 46, borderRadius: 14, background: `${COL_M.sueno}26`, color: COL_M.sueno, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Pill size={22} /></span>
-          <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-            <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: P.faint }}>Suplementos</span>
-              <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{supplements.length ? suppDone : "—"}<span style={{ fontSize: 13, fontWeight: 500, color: P.faint }}>{supplements.length ? ` / ${supplements.length}` : ""}</span></span>
-            </span>
-            <span style={{ display: "block", height: 7, borderRadius: 4, background: P.s4, overflow: "hidden" }}>
-              <i style={{ display: "block", height: "100%", width: `${supplements.length ? (suppDone / supplements.length) * 100 : 0}%`, background: COL_M.sueno, borderRadius: 4, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
-            </span>
-          </span>
-        </button>
-        ) },
-      ].filter((x) => x.node)} /></div>
-      <OrderDoneBar show={modoOrden === "nutricion"} onDone={() => setModoOrden(null)} />
+      )}
+      </>)}
 
       {(() => {
         const fmt = (x) => Math.round(x).toLocaleString("es-CL");
@@ -21853,7 +21771,17 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                       <Plus size={19} /> Agregar alimento
                     </button>
                     {r.est && <div style={{ fontSize: 12, color: P.faint }}>~ estimado con la base de Chile según los gramos; escanea el producto para el valor exacto.</div>}
-                    {note && <div style={{ fontSize: 14.5, color: P.dim, lineHeight: 1.5, whiteSpace: "pre-line" }}>{note}</div>}
+                    {(() => { const op = parseMealOptions(note); return op ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        {op.intro && <div style={{ fontSize: 14, color: P.faint, lineHeight: 1.45 }}>{op.intro}</div>}
+                        {op.options.map((o) => { const sel = mealChoices[m.id] === o.key; return (
+                          <button key={o.key} onClick={() => setMealChoice(m.id, sel ? null : o.key)} aria-pressed={sel}
+                            style={{ textAlign: "left", display: "flex", gap: 12, padding: "10px 12px", borderRadius: 16, background: sel ? P.s3 : "transparent" }}>
+                            <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sel ? "#C8F000" : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 800, color: sel ? "#000" : P.faint }}>{sel ? <Check size={14} strokeWidth={3} /> : o.key}</span>
+                            <span style={{ flex: 1, fontSize: 15, color: sel ? P.text : P.dim, lineHeight: 1.45 }}>{o.text}</span>
+                          </button>); })}
+                      </div>
+                    ) : (note ? <div style={{ fontSize: 14.5, color: P.dim, lineHeight: 1.5, whiteSpace: "pre-line" }}>{note}</div> : null); })()}
                     <button onClick={() => toggleMeal(m.id)} aria-label={done ? "Desmarcar la comida" : "Marcar como hecha"}
                       style={{ height: 52, borderRadius: 26, background: done ? P.s2 : PLATE_GRAD, color: done ? P.text : PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, fontWeight: 700 }}>
                       <Check size={20} /> {done ? "Hecha" : "Marcar como hecha"}
@@ -21874,6 +21802,15 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           ml.kcal = kcalComida(ml).kcal;
           p.updatedAt = todayISO(); savePlan(p);
         } : null} />
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Nutrición">
+        <AjGrupo>
+          <AjFila Icon={ShoppingCart} label="Lista de compras" valor={shopping.length ? `${shopPending}` : null} last={!n.notes && !savePlan} onClick={() => { setMenuOpen(false); setShopOpen(true); }} />
+          {n.notes && <AjFila Icon={FileText} label="Notas del plan" last={!savePlan} onClick={() => { setMenuOpen(false); setNotasOpen(true); }} />}
+          {savePlan && <AjFila Icon={Upload} label="Importar de MyFitnessPal" last onClick={() => { setMenuOpen(false); setMfpOpen(true); }} />}
+        </AjGrupo>
+        <NutriReminderBanner sid={sid} plan={plan} />
+      </Sheet>
 
       <Sheet open={notasOpen} onClose={() => setNotasOpen(false)} title="Notas del plan" tall>
         <div style={{ fontSize: 16, color: P.dim, lineHeight: 1.6, whiteSpace: "pre-line" }}>{n.notes}</div>
