@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v559";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
+const BUILD = "v561";   // sube al cambiar el bundle: sirve para saber qué versión está corriendo
 // ¡OJO! bundle.js se sirve con Cache-Control: immutable por 1 año (netlify.toml)
 // — el navegador SOLO pide una copia nueva si cambia el "?v=" con el que lo
 // pide index.html. Cada vez que subas este BUILD tenés que actualizar TAMBIÉN
@@ -14456,6 +14456,38 @@ const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) =
   </button>
 );
 
+/* Cabecera de Entrenar (guías de iPhone): título, «+» y «•••» arriba a la derecha y UN segmentado de dos vistas
+   (Plan activo · Rutinas). Antes había una barra de 6 íconos sin texto y segundas barras debajo. */
+const EntrenarCabecera = ({ seg, onSeg, canRutinas, plus, mas }) => {
+  const [menu, setMenu] = useState(null);
+  const btn = { width: 44, height: 44, borderRadius: 22, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  const lista = menu === "plus" ? plus : menu === "mas" ? mas : null;
+  return (
+    <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14, marginBottom: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <h1 style={{ margin: 0, ...TYPE.large }}>Entrenar</h1>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button onClick={() => setMenu(menu === "plus" ? null : "plus")} aria-label="Agregar" aria-expanded={menu === "plus"} style={btn}><Plus size={22} strokeWidth={2.2} /></button>
+          <button onClick={() => setMenu(menu === "mas" ? null : "mas")} aria-label="Más acciones" aria-expanded={menu === "mas"} style={btn}><MoreHorizontal size={22} /></button>
+        </div>
+      </div>
+      {canRutinas && <SectionSwitch value={seg} onChange={onSeg} items={[{ id: "sesion", label: "Plan activo" }, { id: "rutinas", label: "Rutinas" }]} />}
+      {lista && (
+        <>
+          <span onClick={() => setMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
+          <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 41, minWidth: 250, background: "#2C2C2E", borderRadius: 16, padding: 6, boxShadow: "0 14px 34px rgba(0,0,0,.65)", animation: "tabIn .18s ease both" }}>
+            {lista.filter(Boolean).map((it, i) => (
+              <button key={it.label} role="menuitem" onClick={() => { setMenu(null); it.onClick(); }}
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 12px", borderRadius: 10, fontSize: 17, color: it.danger ? "#FF453A" : P.text, borderTop: it.danger && i ? "1px solid rgba(255,255,255,.08)" : "none" }}>
+                <it.Icon size={19} strokeWidth={1.9} style={{ flexShrink: 0 }} /><span>{it.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 // Dato del resumen de sesión que se corrige tocándolo (duración, series, tonelaje).
 const StatResumen = ({ label, texto, edit, onSave, aria }) => {
   const [ed, setEd] = useState(false);
@@ -14477,7 +14509,7 @@ const StatResumen = ({ label, texto, edit, onSave, aria }) => {
     </Card>
   );
 };
-const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, savePlan, finishSession, discardSession, onInfo, toast, savedAt, allowedRoutines, abrirDiaId, onAutoStartConsumed, pedirSalida, onSalidaConsumida, fxRestSeg, onOpenAIChat, onLeave, onOpenDevices, sid, library }) => {
+const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, setActive, saveActive, savePlan, finishSession, discardSession, onInfo, toast, savedAt, allowedRoutines, abrirDiaId, onAutoStartConsumed, pedirSalida, onSalidaConsumida, fxRestSeg, onOpenAIChat, onLeave, onOpenDevices, sid, library }) => {
   const [summary, setSummary] = useState(null);
   const [timer, setTimer] = useState(null);
   // Marca de tiempo del último fin de descanso: dispara el destello en
@@ -14606,6 +14638,7 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
   const [restSel, setRestSel] = useState(() => { try { const v = +localStorage.getItem("forja-ses-rest"); return v > 0 ? v : null; } catch { return null; } });
   const pickRest = (seg) => { setRestSel(seg); try { localStorage.setItem("forja-ses-rest", String(seg)); } catch {} };
   useEffect(() => { let vivo = true; listaDeGimnasios().then((r) => { if (vivo) setGymDef(r.ultimo || ""); }).catch(() => {}); return () => { vivo = false; }; }, []);
+  const [rutinaSel, setRutinaSel] = useState(null);       // rutina activa elegida a mano (si no, la del día que toca)
   const [previewDay, setPreviewDay] = useState(null);   // día cuya lista de ejercicios se previsualiza antes del gimnasio
   const [histOpen, setHistOpen] = useState(false);       // hoja "Historial" (mes → semana → sesiones)
   const [pastOpen, setPastOpen] = useState(false);      // hoja "Registrar sesión pasada" (retroactiva)
@@ -14629,6 +14662,7 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
   }, [activeRoutine]);
 
   const ovRef = useRef(null);
+  useEffect(() => { if (libreSignal) setPidiendoGym({ id: "free-" + uid(), name: "Entrenamiento libre", exs: [], free: true }); }, [libreSignal]); // eslint-disable-line
   const startSession = (day, gym, fecha, ov) => {
     // Si `day` es el turno PRINCIPAL de hoy (schedule) y hoy también tiene un
     // segundo turno programado (schedule2: ABS/Calves/Cardio, ver el
@@ -14781,9 +14815,25 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
       const d = g0.days[i0];
       return d ? { ...d, _rutina: g0.label } : null;
     })();
+    const rutinaActKey = (rutinaSel && routineGroups.some((g) => g.key === rutinaSel)) ? rutinaSel
+      : ((proximo && (routineGroups.find((g) => g.days.some((d) => d.id === proximo.id)) || {}).key) || (routineGroups[0] || {}).key);
     return (
       <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
-        <ScreenTitle title="Entrenar" right={plan.days.length > 0 ? <RoutinesExportButton plan={plan} toast={toast} iconOnly /> : null} />
+        <EntrenarCabecera seg="sesion" canRutinas={!!(cabExtra && cabExtra.canRutinas)} onSeg={(v) => cabExtra && cabExtra.onSeg(v)}
+          plus={[
+            { label: "Entreno libre", Icon: Zap, onClick: () => setPidiendoGym({ id: "free-" + uid(), name: "Entrenamiento libre", exs: [], free: true }) },
+            cabExtra && cabExtra.onNueva && { label: "Nueva rutina", Icon: Plus, onClick: cabExtra.onNueva },
+            cabExtra && cabExtra.onImportar && { label: "Importar con IA", Icon: Sparkles, onClick: cabExtra.onImportar },
+            { label: "Programa conocido", Icon: Trophy, onClick: () => setProgramasOpen(true) },
+          ]}
+          mas={[
+            { label: "Historial", Icon: History, onClick: () => setHistOpen(true) },
+            { label: "Ejercicios", Icon: Library, onClick: () => TOOLS.openAtlas && TOOLS.openAtlas() },
+            { label: "Temporizador", Icon: Timer, onClick: () => TOOLS.openUtility && TOOLS.openUtility("timer") },
+            cabExtra && cabExtra.onIndicaciones && { label: "Indicaciones del plan", Icon: ClipboardList, onClick: cabExtra.onIndicaciones },
+            cabExtra && cabExtra.onComparar && { label: "Comparar rutinas", Icon: Columns2, onClick: cabExtra.onComparar },
+            cabExtra && cabExtra.onVaciar && { label: "Vaciar el plan", Icon: Trash2, danger: true, onClick: cabExtra.onVaciar },
+          ]} />
 
         {active && (
           <button onClick={() => setBrowsing(false)} aria-label="Volver a mi sesión" title="Volver a mi sesión"
@@ -14841,18 +14891,19 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           <Empty icon={Dumbbell} title="Aún no hay rutina" body="Tu coach todavía no carga días de entrenamiento. Pídele que entre en modo Coach y arme el plan." />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {routineGroups.map((g) => {
-              const open = openRoutines.includes(g.key);
+            {routineGroups.filter((g) => g.key === rutinaActKey).map((g) => {
+              const open = true;
               return (
                 <Card key={g.key} style={{ overflow: "hidden" }}>
-                  <button onClick={() => toggleRoutine(g.key)} aria-expanded={open}
-                    style={{ width: "100%", textAlign: "left", padding: "16px 18px", display: "flex", alignItems: "center", gap: 12 }}>
+                  <div style={{ padding: "16px 18px 6px", display: "flex", alignItems: "center", gap: 12 }}>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontWeight: 750, fontSize: 18, letterSpacing: "-.025em", lineHeight: 1.2, overflowWrap: "anywhere" }}>{g.label}</span>
-                      <span style={{ display: "block", fontSize: 13, color: P.faint2, marginTop: 3 }}>{g.days.length} {g.days.length === 1 ? "día" : "días"}</span>
+                      <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, letterSpacing: ".05em", textTransform: "uppercase", color: P.faint2 }}>Rutina activa</span>
+                      {routineGroups.length > 1
+                        ? <MenuMini valor={g.key} opciones={routineGroups.map((x) => ({ id: x.key, label: x.label }))} onChange={setRutinaSel} />
+                        : <span style={{ display: "block", fontWeight: 750, fontSize: 19, letterSpacing: "-.025em" }}>{g.label}</span>}
                     </span>
-                    <ChevronDown size={20} color={P.faint2} style={{ transform: open ? "rotate(180deg)" : "none", transition: `transform ${DUR_PUSH}ms ${EASE_STD}`, flexShrink: 0 }} />
-                  </button>
+                    <span style={{ fontSize: 14, color: P.faint2, flexShrink: 0 }}>{g.days.length} {g.days.length === 1 ? "día" : "días"}</span>
+                  </div>
                   {open && (
                     <div style={{ padding: "0 8px 10px" }}>
                       {g.days.map((d) => {
@@ -14903,36 +14954,11 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           </div>
         )}
 
-        {/* Acciones: entrenamiento libre, registrar una sesión pasada, empezar un
-            programa conocido y crear una rutina propia. */}
         {!active && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 26 }}>
-            {[
-              { k: "libre", Icon: Plus, label: "Libre", primary: true, on: () => setPidiendoGym({ id: "free-" + uid(), name: "Entrenamiento libre", exs: [], free: true }) },
-              { k: "hist", Icon: History, label: "Historial", on: () => setHistOpen(true) },
-              { k: "prog", Icon: Trophy, label: "Programas", on: () => setProgramasOpen(true) },
-              { k: "crear", Icon: ClipboardList, label: "Mi rutina", on: () => {
-                const nombre = (prompt("Nombre de tu rutina\n(por ejemplo: «Pecho y hombro» o «Día de pierna»)", "") || "").trim();
-                if (!nombre) return;
-                const np = structuredClone(plan);
-                np.days = [...(np.days || []), { id: uid(), name: nombre, routine: ROUTINE_MIA, exs: [] }];
-                np.routineNames = { ...(np.routineNames || {}) };
-                if (!np.routineNames[ROUTINE_MIA]) np.routineNames[ROUTINE_MIA] = ROUTINE_MIA_LABEL;
-                np.updatedAt = todayISO();
-                savePlan(np);
-                toast && toast(`✓ «${nombre}» creada — entrénala y agrégale ejercicios`);
-              } },
-            ].map((x) => (
-              <button key={x.k} onClick={x.on} aria-label={x.label} title={x.label}
-                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 7, padding: 0 }}>
-                <span style={{ width: 54, height: 54, borderRadius: 27, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: x.primary ? PLATE_GRAD : P.s1, color: x.primary ? PLATE_FG : P.text, boxShadow: x.primary ? "none" : CARD_SHADOW }}>
-                  <x.Icon size={x.primary ? 26 : 22} strokeWidth={x.primary ? 2.4 : 1.9} />
-                </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: P.dim }}>{x.label}</span>
-              </button>
-            ))}
-          </div>
+          <button onClick={() => setPidiendoGym({ id: "free-" + uid(), name: "Entrenamiento libre", exs: [], free: true })}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", height: 50, marginTop: 14, borderRadius: 14, background: P.s1, color: P.text, fontSize: 17, fontWeight: 600 }}>
+            <Plus size={19} strokeWidth={2.2} /> Entreno libre
+          </button>
         )}
         <GymPickerSheet open={cambiandoGym} dayName="" onClose={() => setCambiandoGym(false)}
           onElegir={(g) => { setGymDef(g); setCambiandoGym(false); }} />
@@ -14962,14 +14988,6 @@ const TrainTab = ({ saveHistory, plan, history, active, setActive, saveActive, s
           body={`Se descartará «${active ? active.dayName : ""}» con todo lo que lleves registrado y empezará «${confirmSwitch ? confirmSwitch.name : ""}». Esta acción no se puede deshacer.`}
           okLabel="Descartar y empezar" onCancel={() => setConfirmSwitch(null)}
           onOk={() => { const day = confirmSwitch; setConfirmSwitch(null); discardSession(); setPreviewDay(day); }} />
-        <div style={{ marginTop: 28 }}>
-          <FilasIOS grupos={[{ label: "Herramientas", rows: [
-            { key: "atlas", Icon: Library, color: IOS_COL.azul, label: "Ejercicios", sub: "Catálogo con técnica y músculos", onClick: () => TOOLS.openAtlas && TOOLS.openAtlas() },
-            { key: "timer", Icon: Timer, color: IOS_COL.naranja, label: "Temporizador", sub: "Descansos, intervalos y cuenta regresiva", onClick: () => TOOLS.openUtility && TOOLS.openUtility("timer") },
-            TOOLS.coach && { key: "comparar", Icon: Columns2, color: IOS_COL.violeta, label: "Comparar rutinas o sesiones", sub: "Lado a lado", onClick: TOOLS.coach.onOpenCompare },
-            TOOLS.coach && TOOLS.coach.onResetPlan && { key: "vaciar", Icon: Trash2, color: IOS_COL.rojo, danger: true, label: "Vaciar el plan y empezar de cero", sub: "Pide confirmación", onClick: TOOLS.coach.onResetPlan },
-          ] }]} />
-        </div>
         {summarySheet}
       </div>
     );
@@ -36374,7 +36392,7 @@ function useAbrirRutinaPedida(onKey) {
 
 const ROUTINE_BADGE_COLORS = [P.ember, P.accent2];
 const nuevoEjercicio = () => ({ id: uid(), isNew: true, name: "", muscle: MUSCLES[0], equipment: "", rest: DEFAULT_REST, video: "", superset: "", notes: "", secondary: [], sets: [{ id: uid(), type: "normal", repsT: "8-10", rirT: "2" }] });
-const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history }) => {
+const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno }) => {
   const enhanced = (plan.athlete || {}).enhanced === "asistido";
   const refTable = enhanced ? BB_VOLUME_REF_ENHANCED : BB_VOLUME_REF;
   const groups = useMemo(() => groupDaysByRoutine(plan.days, plan.routineNames), [plan.days, plan.routineNames]);
@@ -36390,7 +36408,9 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history }) => {
   const [rename, setRename] = useState(null); // {key, value}
   const [del, setDel] = useState(null); // {key, label}
   const [filtroMusc, setFiltroMusc] = useState(""); // filtra la grilla de tarjetas por músculo dominante
-  const [soloPro, setSoloPro] = useState(false); // filtra a solo las rutinas de atletas pro cargadas (plan.routineMeta)
+  const [soloProL, setSoloPro] = useState(false); // filtra a solo las rutinas de atletas pro cargadas (plan.routineMeta)
+  const soloPro = proExterno != null ? proExterno : soloProL;
+  const [menuG, setMenuG] = useState(null);       // rutina con el menú ••• abierto
   const [detalle, setDetalle] = useState(null); // clave de la rutina abierta a pantalla completa (o null)
   const [muscOpen, setMuscOpen] = useState(null); // músculo expandido dentro de "Comparar"
   const [detMusc, setDetMusc] = useState(null); // músculo expandido dentro del detalle de una rutina
@@ -36520,11 +36540,15 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history }) => {
   }, [filas, A, B]);
 
   return (
-    <div style={{ padding: `18px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
-      <ScreenTitle title="Creador" sub="Todas tus rutinas de un vistazo — comparalas por volumen y edítalas con el lápiz."
-        tabs={<SectionSwitch compact value={modo} onChange={setModo}
-          items={[{ id: "cards", label: "Rutinas" }, { id: "comparar", label: "Comparar" }]} />} />
-
+    <div style={{ padding: `4px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
+      <Sheet open={!!menuG} onClose={() => setMenuG(null)} title={menuG ? menuG.label : ""}>
+        <FilasPlanas filas={menuG ? [
+          { key: "ed", label: "Editar", onClick: () => { const k2 = menuG.key; setMenuG(null); setDetMusc(null); setDetalle(k2); } },
+          { key: "du", label: "Duplicar", onClick: () => { const k2 = menuG.key; setMenuG(null); duplicar(k2); } },
+          { key: "re", label: "Renombrar", onClick: () => { const m = menuG; setMenuG(null); setRename({ key: m.key, value: m.label }); } },
+          { key: "el", label: "Eliminar", onClick: () => { const m = menuG; setMenuG(null); setDel({ key: m.key, label: m.label }); } },
+        ] : []} />
+      </Sheet>
       {modo === "cards" ? (
         groups.length === 0 ? (
           <Empty icon={Layers} title="Todavía no hay rutinas" body="Creá la primera y empezá a cargarle días y ejercicios desde «Rutina»." />
@@ -36536,7 +36560,7 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history }) => {
                 style={{ ...studioChipBtn, flexShrink: 0, ...(!filtroMusc && !soloPro ? { background: P.text, color: P.bg, borderColor: P.text } : {}) }}>
                 Todas
               </button>
-              {hayPro && (
+              {hayPro && proExterno == null && (
                 <button onClick={() => setSoloPro((v) => !v)}
                   style={{ ...studioChipBtn, flexShrink: 0, ...(soloPro ? { background: P.ember, color: PLATE_FG, borderColor: P.ember } : {}) }}>
                   <Trophy size={12} /> Atletas pro
@@ -36600,15 +36624,9 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history }) => {
                       ))}
                     </div>
                   </button>
-                  <div style={{ display: "flex", gap: 6, marginTop: "auto", flexWrap: "wrap" }}>
-                    <button onClick={() => { setDetMusc(null); setDetalle(g.key); }} aria-label={`Editar ${g.label}`} title="Editar" style={{ ...studioChipBtn, background: P.text, color: P.bg }}>
-                      <Pencil size={15} />
-                    </button>
-                    <button onClick={() => duplicar(g.key)} aria-label="Duplicar" title="Duplicar" style={studioChipBtn}>
-                      <Copy size={15} />
-                    </button>
-                    <button onClick={() => setDel({ key: g.key, label: g.label })} aria-label="Eliminar" title="Eliminar" style={{ ...studioChipBtn, color: P.red }}>
-                      <Trash2 size={15} />
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "auto" }}>
+                    <button onClick={() => setMenuG({ key: g.key, label: g.label })} aria-label={`Acciones de ${g.label}`} title="Acciones" style={{ ...studioChipBtn, width: 40, height: 34 }}>
+                      <MoreHorizontal size={19} />
                     </button>
                   </div>
                 </div>
@@ -37693,7 +37711,7 @@ const MiniSesion = ({ active, onOpen, onClose }) => {
 
 // Cada pestaña recuerda dónde quedó (como las apps de sistema); tocar la
 // pestaña activa sube suavemente al principio.
-const TAB_ACTIVO = "#D8F936";   // lima de la barra inferior (referencia)
+const TAB_ACTIVO = "#C8F000";   // lima de la barra inferior (referencia)
 const _tabScroll = {};
 const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
   const n = tabs.length;
@@ -39971,6 +39989,8 @@ const App = () => {
   // pestaña para que volver a ella recuerde dónde estabas.
   const [section, setSection] = useState({});
   const [moreOpen, setMoreOpen] = useState(false);
+  const [libreSignal, setLibreSignal] = useState(0);
+  const [rutPro, setRutPro] = useState(false);
   const [controlCenterOpen, setControlCenterOpen] = useState(false);
   // Buscador universal: un solo campo que alcanza TODO —pantallas,
   // herramientas, ajustes, atletas (coach) y ejercicios— y salta directo
@@ -41140,6 +41160,12 @@ const App = () => {
     : tab === "atletas" ? sub : null;
   // Ir a un destino con los nombres de pestaña/sección de antes.
   const irSesion = () => { setTab("entrenar"); setSection((o) => ({ ...o, entrenar: "sesion" })); };
+  const nuevaRutina = () => {
+    const p = structuredClone(plan); const key = nextRoutineKey(p.days);
+    p.days = [...p.days, { id: uid(), name: "Día 1", routine: key, exs: [] }]; p.updatedAt = todayISO(); savePlan(p);
+    toast("✓ Rutina nueva creada — ábrela con el lápiz para cargarle días y ejercicios.");
+    setTab("entrenar"); setSection((o) => ({ ...o, entrenar: "creador" })); setRutPro(false);
+  };
   const irPlan = () => { setTab("nutricion"); setSection((o) => ({ ...o, nutricion: "plan" })); };
   const irA = (t, sec) => {
     const m = NAV_VIEJA[t] ? NAV_VIEJA[t](sec) : [t, sec];
@@ -41426,10 +41452,35 @@ const App = () => {
 
         {/* Segmentado de secciones: solo cuando la pestaña agrupa más de una
             (Atletas, Rutinas). Con una sola sección no se dibuja nada. */}
-        {!utility && !enSesion && tabSections.length > 1 && (
+        {!utility && !enSesion && tabSections.length > 1 && tab !== "entrenar" && (
           <div style={{ padding: "6px 16px 2px" }}>
             <SectionSwitch compact icons={tabSections.length >= 5} items={tabSections.map((x) => ({ id: x, label: SECTION_LABELS[x] || x, Icon: SECTION_ICONS[x] }))}
               value={sub} onChange={(v) => setSection((o) => ({ ...o, [tab]: v }))} />
+          </div>
+        )}
+
+        {!utility && !enSesion && tab === "entrenar" && sub !== "sesion" && sub !== "ia" && (
+          <div style={{ padding: "14px 20px 0" }}>
+            <EntrenarCabecera seg="rutinas" canRutinas onSeg={(v) => setSection((o) => ({ ...o, entrenar: v === "rutinas" ? "creador" : "sesion" }))}
+              plus={[
+                { label: "Entreno libre", Icon: Zap, onClick: () => { irSesion(); setLibreSignal((n) => n + 1); } },
+                roleTabAccess.rutina === "edit" && { label: "Nueva rutina", Icon: Plus, onClick: nuevaRutina },
+                roleTabAccess.rutina === "edit" && { label: "Importar con IA", Icon: Sparkles, onClick: () => irA("rutina", "rutina") },
+              ]}
+              mas={[
+                { label: "Indicaciones del plan", Icon: ClipboardList, onClick: () => irA("indicaciones", "indicaciones") },
+                { label: "Comparar rutinas", Icon: Columns2, onClick: () => setCompareOpen(true) },
+                roleTabAccess.rutina === "edit" && { label: "Vaciar el plan", Icon: Trash2, danger: true, onClick: () => setConfirmReset(true) },
+              ]} />
+            {(sub === "creador" || sub === "borradores") && (
+              <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
+                {[["mis", "Mis rutinas"], ["borr", "Borradores"], ["pro", "Atletas pro"]].map(([id, l]) => {
+                  const on = id === "borr" ? sub === "borradores" : sub === "creador" && (id === "pro") === rutPro;
+                  return <button key={id} onClick={() => { if (id === "borr") setSection((o) => ({ ...o, entrenar: "borradores" })); else { setRutPro(id === "pro"); setSection((o) => ({ ...o, entrenar: "creador" })); } }}
+                    aria-pressed={on} style={{ flexShrink: 0, height: 38, padding: "0 18px", borderRadius: 19, fontSize: 16, fontWeight: 600, background: on ? TAB_ACTIVO : P.s1, color: on ? "#000" : P.text }}>{l}</button>;
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -41447,7 +41498,11 @@ const App = () => {
             autoOpenPosing={autoOpenPosing} onAutoOpenPosingConsumed={() => setAutoOpenPosing(false)} />
         )}
         {tab === "entrenar" && sub === "sesion" && (
-          <TrainTab saveHistory={saveHistory} plan={plan} history={history} active={active} setActive={applyActive} saveActive={saveActive} savePlan={savePlan}
+          <TrainTab cabExtra={{ canRutinas: canCoach && allowedSections(currentTabDef || {}).includes("creador"), onSeg: (v) => setSection((o) => ({ ...o, entrenar: v === "rutinas" ? "creador" : "sesion" })),
+              onNueva: canCoach && roleTabAccess.rutina === "edit" ? nuevaRutina : null, onImportar: canCoach && roleTabAccess.rutina === "edit" ? () => irA("rutina", "rutina") : null,
+              onIndicaciones: canCoach && roleTabAccess.indicaciones ? () => irA("indicaciones", "indicaciones") : null, onComparar: canCoach ? () => setCompareOpen(true) : null,
+              onVaciar: canCoach && roleTabAccess.rutina === "edit" ? () => setConfirmReset(true) : null }} libreSignal={libreSignal}
+            saveHistory={saveHistory} plan={plan} history={history} active={active} setActive={applyActive} saveActive={saveActive} savePlan={savePlan}
             finishSession={finishSession} discardSession={discardSession} onInfo={onInfo} toast={toast} savedAt={savedAt}
             allowedRoutines={delegate ? (currentStudent && currentStudent.allowedRoutines) : undefined}
             abrirDiaId={abrirDiaId} onAutoStartConsumed={() => setAbrirDiaId(null)} pedirSalida={pedirSalida} onSalidaConsumida={() => setPedirSalida(false)} fxRestSeg={fxRestSeg}
@@ -41565,7 +41620,7 @@ const App = () => {
         )}
         {cs === "creador" && (
           <ReadOnlyLock active={roleTabAccess.creador === "view"} toast={toast}>
-            <RoutineStudioView plan={plan} savePlan={savePlan} toast={toast} onInfo={onInfo} history={history} />
+            <RoutineStudioView plan={plan} savePlan={savePlan} toast={toast} onInfo={onInfo} history={history} proExterno={rutPro} />
           </ReadOnlyLock>
         )}
         {cs === "indicaciones" && (
