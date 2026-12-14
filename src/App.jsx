@@ -18,7 +18,9 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v572";
+const BUILD = "v573";
+// Variación acotada: por encima de ±100 % se muestra "100 %+" en vez de cifras infladas (+587 %).
+const pctAcotado = (v) => (Math.abs(v) > 100 ? `${v < 0 ? "−" : ""}100%+` : `${Math.abs(v).toFixed(1).replace(".", ",")}%`);
 // Reloj aislado: solo este hijo se vuelve a dibujar cada segundo, no la pantalla entera de la sesión.
 const ConReloj = ({ ms = 1000, children }) => {
   const [now, setNow] = useState(Date.now());
@@ -1272,7 +1274,7 @@ function progresionDeAtleta(history) {
     const ult = ens[ens.length - 1], prev = ens[ens.length - 2];
     const r = retoDeEjercicio(ult.sets, prev.sets);
     if (!r || r.anotadas === 0 || r.volPrev <= 0) return;
-    const pct = (r.dif / r.volPrev) * 100;
+    const pct = Math.max(-100, Math.min(100, (r.dif / r.volPrev) * 100));
     ejercicios.push({
       exId, nombre: ult.exName || "Ejercicio", fecha: ult.date,
       pct, dif: r.dif, volHoy: r.volHoy, volPrev: r.volPrev,
@@ -1292,7 +1294,8 @@ function progresionDeAtleta(history) {
   }, 0);
   const vol4 = volEntre(ahora - 4 * semana, ahora);
   const vol4prev = volEntre(ahora - 8 * semana, ahora - 4 * semana);
-  const pctVol = vol4prev > 0 ? ((vol4 - vol4prev) / vol4prev) * 100 : null;
+  const pctVolRaw = vol4prev > 0 ? ((vol4 - vol4prev) / vol4prev) * 100 : null;
+  const pctVol = pctVolRaw == null ? null : Math.max(-100, Math.min(100, pctVolRaw));
 
   // --- Estado final ---
   let estado, nota;
@@ -1304,7 +1307,7 @@ function progresionDeAtleta(history) {
   } else if (pctVol != null && pctVol <= -8) {
     estado = "baja"; nota = `Su volumen del mes cayó ${Math.abs(Math.round(pctVol))} %.`;
   } else if (pctVol != null && pctVol >= 8) {
-    estado = "sube"; nota = `Su volumen del mes subió ${Math.round(pctVol)} %.`;
+    estado = "sube"; nota = `Su volumen del mes subió ${pctVolRaw > 100 ? "más de 100" : Math.round(pctVol)} %.`;
   } else if (bajan > suben) {
     estado = "baja"; nota = `${bajan} de ${ejercicios.length} ejercicios bajaron la última vez.`;
   } else if (suben > bajan) {
@@ -2334,13 +2337,28 @@ const POSES_FOTO = ["frontal", "lateral", "posterior", "video"];
 const poseDe = (e) => (e && POSES_FOTO.includes(e.angle) ? e.angle : "otra");
 const poseNombre = (k) => ({ frontal: "Frontal", lateral: "Lateral", posterior: "Posterior", video: "Video de posing", otra: "Otra foto" }[k] || "Foto");
 const mediaSrc = (m) => (m ? (m.kind === "video" ? m.poster : m.dataUrl) : null);
+// Caché de adjuntos: las miniaturas y los recuadros A/B comparten la misma lectura (aparecen al instante y no quedan vacíos).
+const _attachCache = new Map();
+const cargarAttach = async (id) => {
+  if (_attachCache.has(id)) return _attachCache.get(id);
+  let v = null;
+  for (let k = 0; k < 2 && !v; k++) { try { v = await sGet(`attach:${id}`); } catch { v = null; } }
+  if (v) _attachCache.set(id, v);
+  return v;
+};
+const ImgSegura = ({ src, alt, style }) => {
+  const [mal, setMal] = useState(false);
+  useEffect(() => { setMal(false); }, [src]);
+  if (!src || mal) return <Camera size={26} color={P.faint} />;
+  return <img src={src} alt={alt || ""} onError={() => setMal(true)} style={style} />;
+};
 const FotoMini = ({ id, w = 54, h = 72 }) => {
-  const [m, setM] = useState(null);
-  useEffect(() => { let on = true; sGet(`attach:${id}`).then((v) => on && setM(v || null)); return () => { on = false; }; }, [id]);
+  const [m, setM] = useState(() => _attachCache.get(id) || null);
+  useEffect(() => { let on = true; cargarAttach(id).then((v) => on && setM(v || null)); return () => { on = false; }; }, [id]);
   const src = mediaSrc(m);
   return (
     <span style={{ width: w, height: h, borderRadius: 12, background: P.s3, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {src ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={16} color={P.faint} />}
+      <ImgSegura src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
     </span>
   );
 };
@@ -2412,8 +2430,8 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
   }, [open, sorted]);
   const [aMedia, setAMedia] = useState(null);
   const [bMedia, setBMedia] = useState(null);
-  useEffect(() => { let on = true; if (aId) sGet(`attach:${aId}`).then((v) => on && setAMedia(v || null)); else setAMedia(null); return () => { on = false; }; }, [aId]);
-  useEffect(() => { let on = true; if (bId) sGet(`attach:${bId}`).then((v) => on && setBMedia(v || null)); else setBMedia(null); return () => { on = false; }; }, [bId]);
+  useEffect(() => { let on = true; if (aId) { setAMedia(_attachCache.get(aId) || null); cargarAttach(aId).then((v) => on && setAMedia(v || null)); } else setAMedia(null); return () => { on = false; }; }, [aId]);
+  useEffect(() => { let on = true; if (bId) { setBMedia(_attachCache.get(bId) || null); cargarAttach(bId).then((v) => on && setBMedia(v || null)); } else setBMedia(null); return () => { on = false; }; }, [bId]);
 
   const aEntry = sorted.find((p) => p.id === aId);
   const bEntry = sorted.find((p) => p.id === bId);
@@ -2452,7 +2470,7 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
           display: "flex", alignItems: "center", justifyContent: "center",
           border: on ? `2px solid ${P.text}` : `2px solid transparent`,
           transition: `border-color ${DUR_ROW}ms ${EASE_STD}` }}>
-          {src ? <img src={src} alt={`Foto ${tag}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={26} color={P.faint} />}
+          <ImgSegura src={src} alt={`Foto ${tag}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
@@ -9410,7 +9428,7 @@ const ExerciseProgress = ({ entries, sessions }) => {
 
   const deltaR = (p) => p && (
     <span style={{ color: p.color, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
-      <p.Icon size={12} strokeWidth={2.4} />{Math.abs(p.pct).toFixed(1).replace(".", ",")}%
+      <p.Icon size={12} strokeWidth={2.4} />{pctAcotado(p.pct)}
     </span>
   );
   const mejorE1 = withBest.reduce((m, x) => Math.max(m, x.e1rm || 0), 0);
@@ -9887,7 +9905,7 @@ const ProgressSummaryPanel = ({ history }) => {
 
   const delta = (p) => p && (
     <span style={{ color: p.color, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
-      <p.Icon size={14} strokeWidth={2.8} />{Math.abs(p.pct).toFixed(1).replace(".", ",")}%
+      <p.Icon size={14} strokeWidth={2.8} />{pctAcotado(p.pct)}
     </span>
   );
   return (
@@ -19582,7 +19600,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
     const conteo = { v: 0, a: 0, r: 0 };
     if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
     const tot = conteo.v + conteo.a + conteo.r;
-    const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)} - ${recFechaCorta(fin)} ${String(fin).slice(2, 4)}` : "";
+    const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)}${String(ini).slice(0, 4) !== String(fin).slice(0, 4) ? " " + String(ini).slice(0, 4) : ""} – ${recFechaCorta(fin)} ${String(fin).slice(0, 4)}` : "";
     cuerpo = (
       <div style={bg}>
         {cab("Vista de tendencias", () => { setMenu(false); setVista("hoy"); })}
@@ -21584,6 +21602,23 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
   const comidaLinea = (m, done) => (mealKcal(m) > 0 ? `${mealKcal(m).toLocaleString("es-CL")} kcal` : (m.time || ""));
   const pctKcal = hasMealKcal && kcalGoal > 0 ? Math.max(0, Math.min(100, (kcalEaten / kcalGoal) * 100)) : 0;
   const nextMealId = (n.meals.find((m) => !mealChecks[m.id]) || {}).id;
+  // Lista visible: comidas del plan sin duplicados vacíos + todos los registros fuera de plan en UNA fila "Registro rápido".
+  const extraIdsHoy = new Set(extrasHoy.map((x) => x.id));
+  const vacia = (m) => !(m.items || []).some((it) => (it.food || "").trim()) && !(+m.kcal > 0) && !(m.notes || "").trim();
+  const planVisible = n.meals.filter((m) => !extraIdsHoy.has(m.id)).filter((m, _, arr) => !(vacia(m) && arr.some((o) => o !== m && !vacia(o) && String(o.name || "").trim().toLowerCase() === String(m.name || "").trim().toLowerCase())))
+    .filter((m, i, arr) => arr.findIndex((o) => o.id === m.id) === i);
+  const filasLista = [...planVisible, ...(extrasHoy.length ? [{ id: "__rapido", name: "Registro rápido", items: [] }] : [])];
+  const [rapidoOpen, setRapidoOpen] = useState(false);
+  const toggleVarias = (ids, marcar) => {
+    if (!saveHistory) return;
+    const h = structuredClone(history);
+    h.mealChecks = h.mealChecks || {};
+    const dia = { ...(h.mealChecks[todayKey] || {}) };
+    ids.forEach((id) => { if (marcar) dia[id] = true; else delete dia[id]; });
+    h.mealChecks[todayKey] = dia;
+    pushActivity(h, marcar ? "Marcó el registro rápido como hecho" : "Desmarcó el registro rápido");
+    saveHistory(h);
+  };
   const [notasAbiertas, setNotasAbiertas] = useState({});
   const [comidasAb, setComidasAb] = useState({});   // comidas con el detalle desplegado (cerradas por defecto)
   // Cumplimiento de los últimos 7 días: % de comidas marcadas por día.
@@ -21617,7 +21652,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           </Anillo>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="num" style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.02em" }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
-            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{mealsDone} de {n.meals.length} comidas</span>
+            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{filasLista.filter((m) => (m.id === "__rapido" ? extrasHoy.every((x) => !!mealChecks[x.id]) : !!mealChecks[m.id])).length} de {filasLista.length} comidas</span>
             <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 15, fontWeight: 600 }}>
               <ShoppingCart size={17} /> Lista de compras{shopping.length ? ` · ${shopPending}` : ""}
             </button>
@@ -21644,23 +21679,24 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         <div>
           <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "10px 16px 8px" }}>COMIDAS DE HOY</div>
           <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
-            {n.meals.map((m, i) => {
-              const done = !!mealChecks[m.id];
+            {filasLista.map((m, i) => {
+              const rapido = m.id === "__rapido";
+              const done = rapido ? extrasHoy.every((x) => !!mealChecks[x.id]) : !!mealChecks[m.id];
               const siguiente = m.id === nextMealId && !done;
-              const r = kcalComida(m);
+              const r = rapido ? extrasHoy.reduce((s, x) => { const q = kcalComida(x); return { kcal: s.kcal + q.kcal, p: s.p + q.p, c: s.c + q.c, f: s.f + q.f, est: s.est || q.est }; }, { kcal: 0, p: 0, c: 0, f: 0, est: false }) : kcalComida(m);
               const opts = parseMealOptions((m.notes || "").trim());
               const choice = mealChoices[m.id];
               const macros = r.p || r.c || r.f ? `${Math.round(r.p)} g P · ${Math.round(r.c)} g C · ${Math.round(r.f)} g G` : "";
               const sub = [m.time, macros].filter(Boolean).join(" · ") || (r.kcal > 0 ? `${r.kcal.toLocaleString("es-CL")} kcal` : "");
               return (
                 <div key={m.id} data-meal={m.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 10px", minHeight: 74 }}>
-                  <button onClick={() => toggleMeal(m.id)} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
+                  <button onClick={() => (rapido ? toggleVarias(extrasHoy.map((x) => x.id), !done) : toggleMeal(m.id))} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
                     style={{ width: 52, height: 52, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <span style={{ width: 38, height: 38, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? "#34C759" : "transparent", border: done ? "none" : `2.5px solid ${P.chevron}` }}>
                       {done && <Check size={21} color="#fff" strokeWidth={3} />}
                     </span>
                   </button>
-                  <button onClick={() => setDetalle({ t: "comida", id: m.id })} aria-label={`Abrir ${m.name}`} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
+                  <button onClick={() => (rapido ? setRapidoOpen(true) : setDetalle({ t: "comida", id: m.id }))} aria-label={`Abrir ${m.name}`} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 17, fontWeight: 600, color: done ? P.dim : P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}{opts && choice ? ` · ${choice}` : ""}</span>
@@ -21671,7 +21707,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                     {r.kcal > 0 && <span className="num" style={{ fontSize: 16, fontWeight: 600, whiteSpace: "nowrap", color: done ? P.dim : P.text }}>{r.est ? "~" : ""}{r.kcal.toLocaleString("es-CL")} kcal</span>}
                     <ChevronRight size={18} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />
                   </button>
-                  {i < n.meals.length - 1 && <span aria-hidden style={{ position: "absolute", left: 68, right: 0, bottom: 0, height: 1, background: P.line }} />}
+                  {i < filasLista.length - 1 && <span aria-hidden style={{ position: "absolute", left: 68, right: 0, bottom: 0, height: 1, background: P.line }} />}
                 </div>
               );
             })}
@@ -21826,6 +21862,23 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           ml.kcal = kcalComida(ml).kcal;
           p.updatedAt = todayISO(); savePlan(p);
         } : null} />
+
+      <Sheet open={rapidoOpen} onClose={() => setRapidoOpen(false)} title="Registro rápido">
+        <AjGrupo>
+          {extrasHoy.map((x, i) => { const q = kcalComida(x); const hecha = !!mealChecks[x.id]; return (
+            <div key={x.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "0 14px 0 8px", minHeight: 64 }}>
+              <button onClick={() => toggleVarias([x.id], !hecha)} aria-label={hecha ? "Desmarcar" : "Marcar"} style={{ width: 46, height: 46, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: hecha ? "#34C759" : "transparent", border: hecha ? "none" : `2px solid ${P.chevron}` }}>{hecha && <Check size={18} color="#fff" strokeWidth={3} />}</span>
+              </button>
+              <button onClick={() => { setRapidoOpen(false); setDetalle({ t: "comida", id: x.id }); }} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 8, padding: "10px 0" }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
+                <span className="num" style={{ fontSize: 15, color: P.faint }}>{q.kcal.toLocaleString("es-CL")} kcal</span>
+                <ChevronRight size={17} color={P.chevron || P.faint} />
+              </button>
+              {i < extrasHoy.length - 1 && <span aria-hidden style={{ position: "absolute", left: 56, right: 0, bottom: 0, height: 1, background: P.line }} />}
+            </div>); })}
+        </AjGrupo>
+      </Sheet>
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Nutrición">
         <AjGrupo>
@@ -25504,12 +25557,12 @@ const ProgresionEstado = ({ roster, toast, onManage }) => {
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ ...TYPE.headline, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
-                  <div style={{ ...TYPE.footnote, color: P.faint, marginTop: 1 }}>{m.label} · {r.prog.nota}</div>
+                  <div style={{ ...TYPE.footnote, color: P.faint, marginTop: 1 }}>{m.label}: {r.prog.nota}</div>
                 </div>
                 {r.prog.pctVol != null && (
                   <span style={{ fontFamily: "inherit",
                     fontSize: 12.5, fontWeight: 700, color: col, flexShrink: 0 }}>
-                    {r.prog.pctVol >= 0 ? "+" : "−"}{Math.abs(Math.round(r.prog.pctVol))}%
+                    {r.prog.pctVol >= 0 ? "+" : "−"}{Math.abs(Math.round(r.prog.pctVol))}%{Math.abs(r.prog.pctVol) >= 100 ? "+" : ""}
                   </span>
                 )}
                 <ChevronDown size={17} color={P.chevron} strokeWidth={2.4}
@@ -26497,16 +26550,16 @@ const FlowCobroCard = ({ toast }) => {
   );
 };
 
+const _cobrosCache = { rows: null };
 const CobrosTab = ({ roster, toast }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]); // { id, name, pay }
+  const [loading, setLoading] = useState(false);   // nunca un spinner a pantalla completa: se muestra la lista y se completa por detrás
+  const [rows, setRows] = useState(() => _cobrosCache.rows || ((roster && roster.students) || []).map((s) => ({ id: s.id, name: s.name, pay: emptyPayments() }))); // { id, name, pay }
   const [editing, setEditing] = useState(null); // id del alumno cuyo pack se edita
   const [payingId, setPayingId] = useState(null); // id del alumno al que se le registra un pago
   const [amountDraft, setAmountDraft] = useState("");
   const [noteDraft, setNoteDraft] = useState("");
 
   const reload = async () => {
-    setLoading(true);
     try {
       const lista = (roster && roster.students) || [];
       const out = await Promise.race([
@@ -26516,9 +26569,8 @@ const CobrosTab = ({ roster, toast }) => {
         }),
         new Promise((res) => setTimeout(() => res(null), 15000)),
       ]);
-      setRows(out || lista.map((s) => ({ id: s.id, name: s.name, pay: emptyPayments() })));
-    } catch { setRows([]); }
-    setLoading(false);
+      if (out) { _cobrosCache.rows = out; setRows(out); }
+    } catch { /* se queda lo que ya se ve */ }
   };
   useEffect(() => { reload(); }, [roster]);
 
