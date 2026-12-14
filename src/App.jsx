@@ -18,7 +18,14 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v570";
+const BUILD = "v571";
+// Una sesión que quedó abierta horas sin finalizar no puede durar "2621 min": se acota a una estimación por series hechas.
+const MAX_SESION_MIN = 240;
+const duracionSana = (min, setsDone) => (+min > MAX_SESION_MIN ? Math.max(10, (+setsDone || 0) * 4 + 10) : min);
+const sanearHistorial = (h) => {
+  if (!h || !Array.isArray(h.sessions) || !h.sessions.some((s) => +s.durationMin > MAX_SESION_MIN)) return h;
+  return { ...h, sessions: h.sessions.map((s) => (+s.durationMin > MAX_SESION_MIN ? { ...s, durationMin: duracionSana(s.durationMin, s.setsDone), durationFix: true } : s)) };
+};
 const flowCall = async (body) => {
   let r; try { r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-flow`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 30000); } catch { throw new Error("Sin conexión con el servidor de cobros."); }
   const j = await r.json().catch(() => ({}));
@@ -15792,7 +15799,8 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
   const decimal = campo === "weight";
   const tecla = (d) => { const cur = buf == null ? "" : buf; if (cur.replace(",", "").length >= 6) return; const nx = cur + d; setBuf(nx); onTexto(nx); };
   const coma = () => { if (!decimal) return; const cur = buf == null ? "" : buf; if (cur.includes(",")) return; const nx = (cur === "" ? "0" : cur) + ","; setBuf(nx); onTexto(nx); };
-  const borrar = () => { const cur = buf == null ? String(valor || "") : buf; const nx = cur.slice(0, -1); setBuf(nx); onTexto(nx); };
+  // El valor actual cuenta como "seleccionado": el primer borrar lo limpia entero; después borra de a un dígito.
+  const borrar = () => { const nx = buf == null ? "" : buf.slice(0, -1); setBuf(nx); onTexto(nx); };
   const paso = (d) => { setBuf(null); onPaso(d); };
   const base = { height: 58, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink };
   const dig = (d) => <button key={d} onClick={() => tecla(String(d))} aria-label={String(d)} className="num" style={{ ...base, background: SES.campo, fontSize: 40, fontWeight: 700 }}>{d}</button>;
@@ -40330,7 +40338,7 @@ const App = () => {
     const nm = (r.students.find((s) => s.id === id) || {}).name || "";
     const { p, h, a } = await loadStudent(id, nm);
     sidRef.current = id; activeRef.current = a;
-    setSid(id); setPlan(p); setHistory(h); setActive(a); setSavedAt("");
+    setSid(id); setPlan(p); setHistory(sanearHistorial(h)); setActive(a); setSavedAt("");
     setMyTeamId(teamId || null);
     setTab(teamId ? "atletas" : "hoy");
     setReady(true); setLoading(false);
@@ -40362,7 +40370,7 @@ const App = () => {
     delegateSessionStartRef.current = Date.now();
     reportAccess(prof.id, prof.name);
     const h2 = await logActivityFor(prof.id, "Entró a la app", "login");
-    if (h2 && sidRef.current === prof.id) setHistory(h2);
+    if (h2 && sidRef.current === prof.id) setHistory(sanearHistorial(h2));
   };
   // Al entrar como dueño o equipo SIEMPRE se lee el roster real: si antes
   // se usó un perfil con acceso en este mismo dispositivo, el estado
@@ -40871,7 +40879,7 @@ const App = () => {
     // (a.sessionDate), no en hoy — así cae en la semana correspondiente del
     // Progreso y en el historial de cada ejercicio con la fecha real.
     const date = a.sessionDate || todayISO();
-    const durationMin = Math.max(1, Math.round((Date.now() - new Date(a.startedAt).getTime()) / 60000));
+    let durationMin = Math.max(1, Math.round((Date.now() - new Date(a.startedAt).getTime()) / 60000));
     const setsTotal = a.exs.reduce((acc, e) => acc + e.sets.length, 0);
     let volume = 0, setsDone = 0, hasComments = false;
     const prs = [];
@@ -40896,6 +40904,7 @@ const App = () => {
       recordedExs.push({ exId: ex.id, name: ex.name });
     });
     if ((a.attachIds || []).length > 0) hasComments = true;
+    durationMin = duracionSana(durationMin, setsDone);
     h.sessions.push({ id: a.id, date, startedAt: a.startedAt, endedAt: new Date().toISOString(), dayId: a.dayId, dayName: a.dayName, gym: a.gym || "", durationMin, volume, setsDone, setsTotal, prs, hasComments, exs: recordedExs, attachIds: a.attachIds || [] });
     setHistory(h);
     sSet(`forja-history:${sidRef.current}`, h).then(() => force((x) => x + 1));
