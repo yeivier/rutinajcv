@@ -18,7 +18,9 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v574";
+const BUILD = "v575";
+// Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
+const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
 const PRO_NOMBRE_RE = /arnold|schwarzenegger|coleman|yates|cutler|bumstead|ramy|kai greene|heath|platz|haney|mentzer|columbu/i;
 const esRutinaPro = (plan, g) => !!((plan && plan.routineMeta) || {})[g.key] || PRO_NOMBRE_RE.test(String(g.label || ""));
@@ -13109,11 +13111,20 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 </div>
               )}
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
+              <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
               <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
                 aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
                 style={{ width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
+                <button onClick={(e) => { e.stopPropagation(); if (cmtKey === restKey(r.ei, r.si)) { clearTimeout(cmtTimer.current); setCmtKey(null); } else openCmt(restKey(r.ei, r.si)); }}
+                  aria-label={`${st.comment ? "Editar" : "Agregar"} nota de la ${dónde}`}
+                  style={{ position: "absolute", top: -9, right: -9, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", color: st.comment || cmtKey === restKey(r.ei, r.si) ? "#C8F000" : "#8E8E93", transition: "color .15s ease" }}>
+                  <span style={{ width: 20, height: 20, borderRadius: 10, background: "#2C2C2E", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <MessageSquare size={11} strokeWidth={2.4} fill={st.comment ? "currentColor" : "none"} />
+                  </span>
+                </button>
+              </span>
               {antesDe(r, st)}
               <NumCell {...celda} hecha={!!st.done} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
                 valor={st.weight === "" || st.weight == null ? "" : String(pesoMostrado(st.weight, unitDeSerie(st, r.ei))).replace(".", ",")}
@@ -13160,12 +13171,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 {puedeEditar && !block.group && (
                   <button onClick={() => setTipoEn({ ei: r.ei, si: r.si })} aria-label={`Cambiar el tipo de la ${dónde} (ahora ${(SET_TYPES[st.type] || SET_TYPES.normal).label})`}
                     style={{ height: 36, padding: "0 10px", borderRadius: 18, background: SES.campo, color: SES.dim, fontSize: 13, fontWeight: 650, marginRight: 4 }}>{(SET_TYPES[st.type] || SET_TYPES.normal).short || "Tipo"}</button>
-                )}
-                {cmtKey !== restKey(r.ei, r.si) && (
-                  <button onClick={() => openCmt(restKey(r.ei, r.si))} aria-label={`Comentar la ${dónde}`}
-                    style={{ width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center", color: st.comment ? SES.ink : SES.faint, flexShrink: 0 }}>
-                    <MessageSquare size={18} fill={st.comment ? "currentColor" : "none"} />
-                  </button>
                 )}
                 {attachKey !== restKey(r.ei, r.si) && (
                   <button onClick={() => setAttachKey(restKey(r.ei, r.si))}
@@ -24933,15 +24938,15 @@ const InstructionsEditor = ({ plan, savePlan }) => {
    comentarios— para ese alumno puntual, cargado al vuelo.
    ============================================================ */
 const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]); // { id, name, lastDays, pct }
+  const [loading, setLoading] = useState(!_equipoCache.act);
+  const [rows, setRows] = useState(_equipoCache.act || []); // { id, name, lastDays, pct }
   const [q, setQ] = useState("");
   const [openStudent, setOpenStudent] = useState(null); // { id, name, plan, history }
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      if (!_equipoCache.act) setLoading(true);
       // Atletas del roster + perfiles con acceso (p. ej. Connie), que viven en
       // forja-access y no en el roster: antes no aparecían acá y no había forma
       // de entrar a su espacio desde coach.
@@ -24957,7 +24962,7 @@ const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
         const lastDays = last ? Math.max(0, Math.round((Date.now() - new Date(last.date).getTime()) / 86400000)) : null;
         return { id: s.id, name: s.name, createdAt: s.createdAt, perfil: !!s.perfil, lastDays, pct: adherencePct(plan, hist, monthKeyOf(todayISO())) };
       });
-      if (!cancelled) { setRows(out); setLoading(false); }
+      if (!cancelled) { _equipoCache.act = out; setRows(out); setLoading(false); }
     })();
     return () => { cancelled = true; };
   }, [roster]);
@@ -25502,14 +25507,14 @@ const RANK_CRITERIA = [
    encontrar al que se cayó, que es justo lo que un coach con 20 alumnos no
    puede hacer todas las semanas. */
 const ProgresionEstado = ({ roster, toast, onManage }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(!_equipoCache.prog);
+  const [rows, setRows] = useState(_equipoCache.prog || []);
   const [abierto, setAbierto] = useState(null);
   const [filtro, setFiltro] = useState("todos");
 
   useEffect(() => {
     (async () => {
-      setLoading(true);
+      if (!_equipoCache.prog) setLoading(true);
       const out = await mapaEnParalelo(roster.students, async (st) => {
         const h = await sGet(`forja-history:${st.id}`);
         const hist = (h && h.sessions) ? h : emptyHistory();
@@ -25517,7 +25522,7 @@ const ProgresionEstado = ({ roster, toast, onManage }) => {
       });
       out.sort((a, b) => (PROG_ORDEN[a.prog.estado] - PROG_ORDEN[b.prog.estado])
         || a.name.localeCompare(b.name, "es"));
-      setRows(out);
+      _equipoCache.prog = out; setRows(out);
       setLoading(false);
     })();
   }, [roster]);
@@ -25653,8 +25658,8 @@ const ProgresionEstado = ({ roster, toast, onManage }) => {
 };
 
 const RankingsTab = ({ roster, toast }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(!_equipoCache.rank);
+  const [rows, setRows] = useState(_equipoCache.rank || []);
   const [criterion, setCriterion] = useState("kcal");
   const [exName, setExName] = useState("");
   const [winners, setWinners] = useState([]);
@@ -25664,13 +25669,13 @@ const RankingsTab = ({ roster, toast }) => {
 
   useEffect(() => {
     (async () => {
-      setLoading(true);
+      if (!_equipoCache.rank) setLoading(true);
       const out = await mapaEnParalelo(roster.students, async (s) => {
         const [p, h] = await Promise.all([sGet(`forja-plan:${s.id}`), sGet(`forja-history:${s.id}`)]);
         const hist = (h && h.sessions) ? h : emptyHistory();
         return { id: s.id, name: s.name, plan: p || emptyPlan(), history: hist, weight: numN((p && p.athlete || {}).weight), metrics: progressMetrics(hist) };
       });
-      setRows(out);
+      _equipoCache.rank = out; setRows(out);
       setLoading(false);
       const w = await sGet("forja-monthly-winners");
       setWinners((w && w.list) || []);
@@ -25922,13 +25927,13 @@ const BillingConfigCard = () => {
 // una curva semanal. Igual que RosterSheet/CobrosTab, no agrega ninguna
 // fuente de verdad nueva — es una vista calculada sobre datos reales.
 const DashboardTab = ({ roster, toast }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]); // { id, name, sessions:[], daysPerWeek }
+  const [loading, setLoading] = useState(!_equipoCache.dash);
+  const [rows, setRows] = useState(_equipoCache.dash || []); // { id, name, sessions:[], daysPerWeek }
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      if (!_equipoCache.dash) setLoading(true);
       const out = await mapaEnParalelo(roster.students, async (s) => {
         const [plan, history] = await Promise.all([sGet(`forja-plan:${s.id}`), sGet(`forja-history:${s.id}`)]);
         return ({
@@ -25938,7 +25943,7 @@ const DashboardTab = ({ roster, toast }) => {
           daysPerWeek: plan ? (plan.days || []).length : 0,
         });
       });
-      if (!cancelled) { setRows(out); setLoading(false); }
+      if (!cancelled) { _equipoCache.dash = out; setRows(out); setLoading(false); }
     })();
     return () => { cancelled = true; };
   }, [roster]);
