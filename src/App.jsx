@@ -18,7 +18,10 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v573";
+const BUILD = "v574";
+// Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
+const PRO_NOMBRE_RE = /arnold|schwarzenegger|coleman|yates|cutler|bumstead|ramy|kai greene|heath|platz|haney|mentzer|columbu/i;
+const esRutinaPro = (plan, g) => !!((plan && plan.routineMeta) || {})[g.key] || PRO_NOMBRE_RE.test(String(g.label || ""));
 // Variación acotada: por encima de ±100 % se muestra "100 %+" en vez de cifras infladas (+587 %).
 const pctAcotado = (v) => (Math.abs(v) > 100 ? `${v < 0 ? "−" : ""}100%+` : `${Math.abs(v).toFixed(1).replace(".", ",")}%`);
 // Reloj aislado: solo este hijo se vuelve a dibujar cada segundo, no la pantalla entera de la sesión.
@@ -44,10 +47,13 @@ const flowCall = async (body) => {
 (() => {
   const orig = Number.prototype.toLocaleString;
   Number.prototype.toLocaleString = function (loc, opts) {
-    if ((loc === "es-CL" || loc === "es") && opts == null && isFinite(this) && Math.abs(this) < 1e15) {
-      const n = Math.round(this * 1000) / 1000;
-      const [ent, dec] = String(Math.abs(n)).split(".");
-      return (n < 0 ? "-" : "") + ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (dec ? "," + dec : "");
+    const soloDec = opts == null || Object.keys(opts).every((k) => k === "maximumFractionDigits" || k === "minimumFractionDigits");
+    if ((loc === "es-CL" || loc === "es") && soloDec && isFinite(this) && Math.abs(this) < 1e15) {
+      const mx = opts && opts.maximumFractionDigits != null ? opts.maximumFractionDigits : 3, mn = opts && opts.minimumFractionDigits != null ? opts.minimumFractionDigits : 0;
+      let [ent, dec = ""] = Math.abs(this).toFixed(Math.max(mx, mn)).split(".");
+      while (dec.length > mn && dec.endsWith("0")) dec = dec.slice(0, -1);
+      const neg = this < 0 && (+ent > 0 || +dec > 0);
+      return (neg ? "-" : "") + ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (dec ? "," + dec : "");
     }
     return orig.call(this, loc, opts);
   };
@@ -3499,7 +3505,7 @@ const fmtDateFull = (iso) => {
   return d.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const kg = (v) => { const n = parseFloat(String(v).replace(",", ".")); if (!isFinite(n)) return String(v ?? ""); return n % 1 === 0 ? String(n) : n.toFixed(1).replace(".", ","); };
+const kg = (v) => { const n = parseFloat(String(v).replace(",", ".")); if (!isFinite(n)) return String(v ?? ""); const t = n % 1 === 0 ? String(n) : n.toFixed(1); const [e, d] = t.replace("-", "").split("."); return (n < 0 ? "-" : "") + e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d ? "," + d : ""); };   // con separador de miles
 // Etiqueta cualitativa para las horas de sueño — no hay un "objetivo" de
 // sueño configurable en la app (a diferencia de pasos/agua, donde 12.000 y
 // 5 L son metas redondas de sistema), así que en vez de una meta numérica
@@ -7550,9 +7556,9 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
   // parte de arriba cortada y sin poder subir a verla.
   return (
     <SheetPortal>
-    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.72)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
+    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.9)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
       <div ref={hojaRef} className={closing ? "sheetOut" : "sheetIn"} onClick={(e) => e.stopPropagation()} {...swipe}
-        style={{ background: _oscuro() ? P.s4 : P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
+        style={{ background: _oscuro() ? "#1C1C1E" : P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
           maxHeight: tall ? "calc(100dvh - env(safe-area-inset-top) - 8px)" : "82dvh", minHeight: "60dvh",
           display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Asa de arrastre, como las hojas de sistema de iOS */}
@@ -14770,29 +14776,33 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
     // se entrenó hoy); 2) si no, el siguiente al último que se entrenó (el
     // más reciente POR FECHA, no por orden de guardado) dentro de su misma
     // rutina (cíclico); sin historial, el primero de la primera rutina.
-    const proximo = (() => {
-      if (!routineGroups.length) return null;
+    const calcProximo = (grupos) => {
+      if (!grupos.length) return null;
       const hoyIso = isoDate(new Date());
       const prog = scheduledDayFor(plan, new Date());
       if (prog) {
-        const g = routineGroups.find((gg) => gg.days.some((d) => d.id === prog.id));
+        const g = grupos.find((gg) => gg.days.some((d) => d.id === prog.id));
         const hecho = (history.sessions || []).some((x) => sesIso(x) === hoyIso && x.dayId === prog.id);
         if (g && !hecho) { const d = g.days.find((x) => x.id === prog.id); if (d) return { ...d, _rutina: g.label, _hoy: true }; }
       }
-      const ult = [...(history.sessions || [])].filter((x) => routineGroups.some((g) => g.days.some((d) => d.id === x.dayId)))
+      const ult = [...(history.sessions || [])].filter((x) => grupos.some((g) => g.days.some((d) => d.id === x.dayId)))
         .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-      let g0 = routineGroups[0], i0 = 0;
+      let g0 = grupos[0], i0 = 0;
       if (ult) {
-        const g = routineGroups.find((gg) => gg.days.some((d) => d.id === ult.dayId));
+        const g = grupos.find((gg) => gg.days.some((d) => d.id === ult.dayId));
         const i = g.days.findIndex((d) => d.id === ult.dayId);
         g0 = g; i0 = (i + 1) % g.days.length;
       }
       const d = g0.days[i0];
       return d ? { ...d, _rutina: g0.label } : null;
-    })();
+    };
+    const proximoBase = calcProximo(routineGroups);
     const elegirActiva = (k) => { setRutinaSel(k); if (savePlan) { const np = structuredClone(plan); np.rutinaActiva = k; savePlan(np); } };
     const rutinaActKey = (plan.rutinaActiva && routineGroups.some((g) => g.key === plan.rutinaActiva)) ? plan.rutinaActiva : (rutinaSel && routineGroups.some((g) => g.key === rutinaSel)) ? rutinaSel
-      : ((proximo && (routineGroups.find((g) => g.days.some((d) => d.id === proximo.id)) || {}).key) || (routineGroups[0] || {}).key);
+      : ((proximoBase && (routineGroups.find((g) => g.days.some((d) => d.id === proximoBase.id)) || {}).key) || (routineGroups[0] || {}).key);
+    // El día "que toca" se calcula DENTRO de la rutina activa: así el héroe, la lista de días y el estado "Hoy" no se contradicen.
+    const grupoAct = routineGroups.find((g) => g.key === rutinaActKey);
+    const proximo = grupoAct ? (calcProximo([grupoAct]) || proximoBase) : proximoBase;
     return (
       <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
         <EntrenarCabecera seg="sesion" canRutinas={!!(cabExtra && cabExtra.canRutinas)} onSeg={(v) => cabExtra && cabExtra.onSeg(v)}
@@ -14873,7 +14883,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
           <>
             <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 6px 8px" }}>
               <span style={{ flex: 1, fontSize: 15, fontWeight: 500, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint }}>Días del plan activo</span>
-              {routineGroups.length > 1 && <MenuMini valor={rutinaActKey} opciones={routineGroups.map((x) => ({ id: x.key, label: x.label }))} onChange={elegirActiva} align="right" color={P.faint} />}
+              {routineGroups.filter((x) => !esRutinaPro(plan, x) || x.key === rutinaActKey).length > 1 && <MenuMini valor={rutinaActKey} opciones={routineGroups.filter((x) => !esRutinaPro(plan, x) || x.key === rutinaActKey).map((x) => ({ id: x.key, label: x.label }))} onChange={elegirActiva} align="right" color={P.faint} />}
             </div>
             {routineGroups.filter((g) => g.key === rutinaActKey).map((g) => (
               <div key={g.key} style={{ background: P.s1, borderRadius: 20, overflow: "hidden" }}>
@@ -36503,7 +36513,7 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
   const [delEx, setDelEx] = useState(null); // { dayId, exId, name }
 
   const routineMeta = plan.routineMeta || {};
-  const hayPro = useMemo(() => groups.some((g) => routineMeta[g.key]), [groups, routineMeta]);
+  const hayPro = useMemo(() => groups.some((g) => esRutinaPro(plan, g)), [groups, plan]);
   // Músculos que de verdad aparecen en alguna rutina (top 3 de cada una),
   // ordenados por cuántas rutinas los tienen entre sus protagonistas — así
   // los chips de filtro son relevantes y no una lista fija que no aplica.
@@ -36518,14 +36528,15 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
     return Object.keys(count).sort((a, b) => count[b] - count[a]);
   }, [groups, statsByKey]);
   const groupsFiltrados = useMemo(() => groups.filter((g) => {
-    if (soloPro && !routineMeta[g.key]) return false;
+    if (proExterno === false && esRutinaPro(plan, g)) return false;   // "Mis rutinas" no mezcla las de atletas pro
+    if (soloPro && !esRutinaPro(plan, g)) return false;
     if (filtroTexto && !String(g.label || "").toLowerCase().includes(String(filtroTexto).toLowerCase())) return false;
     if (filtroMusc) {
       const s = statsByKey[g.key];
       if (!s || !(s.porMusculo[filtroMusc] > 0)) return false;
     }
     return true;
-  }), [groups, statsByKey, filtroMusc, soloPro, routineMeta, filtroTexto]);
+  }), [groups, statsByKey, filtroMusc, soloPro, routineMeta, filtroTexto, proExterno, plan]);
 
   // Si se borra/duplica una rutina, que A/B sigan apuntando a algo que
   // existe — sin esto, comparar quedaba mudo (select en blanco) hasta
