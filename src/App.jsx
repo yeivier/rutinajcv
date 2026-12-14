@@ -18,7 +18,13 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v571";
+const BUILD = "v572";
+// Reloj aislado: solo este hijo se vuelve a dibujar cada segundo, no la pantalla entera de la sesión.
+const ConReloj = ({ ms = 1000, children }) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(iv); }, [ms]);
+  return children(now);
+};
 // Una sesión que quedó abierta horas sin finalizar no puede durar "2621 min": se acota a una estimación por series hechas.
 const MAX_SESION_MIN = 240;
 const duracionSana = (min, setsDone) => (+min > MAX_SESION_MIN ? Math.max(10, (+setsDone || 0) * 4 + 10) : min);
@@ -5949,12 +5955,22 @@ function instalarFormasIOS() {
   if (typeof window === "undefined" || window.__fjFormas) return;
   window.__fjFormas = true;
   const px = (v) => parseFloat(v) || 0;
-  const procesa = (raiz) => {
+  // En lotes y por fases: primero se LEE todo (estilos y medidas) y después se ESCRIBE. Antes cada elemento
+  // mezclaba lectura y escritura, lo que obligaba al navegador a recalcular el layout una y otra vez.
+  const cola = [];
+  let programado = false;
+  const reune = (raiz) => {
     if (!raiz || raiz.nodeType !== 1) return;
-    const lista = raiz.matches && raiz.matches('[style*="border-radius"]') ? [raiz] : [];
-    raiz.querySelectorAll && lista.push(...raiz.querySelectorAll('[style*="border-radius"]'));
-    for (const e of lista) {
-      if (e.dataset && e.dataset.fjr) continue;
+    if (raiz.matches && raiz.matches('[style*="border-radius"]')) cola.push(raiz);
+    if (raiz.querySelectorAll) raiz.querySelectorAll('[style*="border-radius"]').forEach((e) => cola.push(e));
+    if (!programado && cola.length) { programado = true; requestAnimationFrame(vacia); }
+  };
+  const vacia = () => {
+    programado = false;
+    const lote = cola.splice(0, 160);
+    const cambios = [];
+    for (const e of lote) {
+      if (!e.isConnected || (e.dataset && e.dataset.fjr)) continue;
       if (!e.closest(".fj") && !e.classList.contains("fj")) continue;
       if (e.closest("[data-fjkeep]")) { e.dataset.fjr = "1"; continue; }
       const cs = getComputedStyle(e);
@@ -5965,11 +5981,12 @@ function instalarFormasIOS() {
       const w = r.width, h = r.height, m = Math.min(w, h);
       if (Math.abs(w - h) <= 3 && tl >= m / 2 - 2) continue;     // círculo
       if (tl >= m / 2 - 2 && h < 34) continue;                     // etiqueta / barra fina
-      const t = m >= 140 ? 22 : m >= 90 ? 18 : m >= 56 ? 14 : 12;
-      if (tl > t) e.style.setProperty("border-radius", `${t}px`, "important");
-      e.dataset.fjr = "1";
+      cambios.push([e, tl, m >= 140 ? 22 : m >= 90 ? 18 : m >= 56 ? 14 : 12]);
     }
+    for (const [e, tl, t] of cambios) { if (tl > t) e.style.setProperty("border-radius", `${t}px`, "important"); e.dataset.fjr = "1"; }
+    if (cola.length) { programado = true; requestAnimationFrame(vacia); }
   };
+  const procesa = reune;
   try {
     const obs = new MutationObserver((muts) => { for (const mu of muts) mu.addedNodes.forEach((n) => procesa(n)); });
     obs.observe(document.body, { childList: true, subtree: true });
@@ -6457,8 +6474,8 @@ const GlobalStyle = () => {
        Ni brusco ni lento: ~250 ms con curva suave; al presionar se hunde un poco y al soltar
        vuelve con suavidad. Va al final para ordenar las reglas sueltas de arriba. */
     .fj button, .fj [role="button"], .fj [role="tab"], .fj [role="radio"], .fj a, .fj .fj-card, .fj label, .fj input, .fj select, .fj textarea {
-      transition: transform 260ms ${EASE_STD}, opacity 260ms ease-out, background-color 260ms ease-out, color 220ms ease-out,
-        border-color 220ms ease-out, box-shadow 280ms ease-out;
+      transition: transform 180ms ${EASE_STD}, opacity 160ms ease-out, background-color 160ms ease-out, color 150ms ease-out,
+        border-color 150ms ease-out, box-shadow 180ms ease-out;
     }
     .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.975); opacity: .88; transition-duration: 110ms, 110ms, 110ms, 110ms, 110ms, 110ms; background-color: unset; }
     .fj button[style*="width: 100%"]:not(:disabled):active, .fj button[style*="flex: 1"]:not(:disabled):active { transform: scale(.985); opacity: .9; background-color: unset; }
@@ -6468,15 +6485,15 @@ const GlobalStyle = () => {
     .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
-    @keyframes fjTabIn2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    .fj .tabIn { animation: fjTabIn2 380ms cubic-bezier(.22,1,.36,1); }
+    @keyframes fjTabIn2 { from { opacity: .4; } to { opacity: 1; } }
+    .fj .tabIn { animation: fjTabIn2 140ms ease-out; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .fj .sheetIn { animation: fjSheetUp2 440ms cubic-bezier(.22,1,.36,1); }
-    .fj .sheetOut { animation-duration: 340ms; }
-    .fj .scrimIn { animation-duration: 360ms; }
-    .fj .scrimOut { animation-duration: 300ms; }
-    .fj .modalIn { animation-duration: 280ms; }
-    .fj .paneIn { animation-duration: 380ms; }
+    .fj .sheetIn { animation: fjSheetUp2 300ms cubic-bezier(.22,1,.36,1); }
+    .fj .sheetOut { animation-duration: 220ms; }
+    .fj .scrimIn { animation-duration: 220ms; }
+    .fj .scrimOut { animation-duration: 200ms; }
+    .fj .modalIn { animation-duration: 200ms; }
+    .fj .paneIn { animation-duration: 240ms; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
@@ -6550,7 +6567,7 @@ const EASE_OUT = "cubic-bezier(.4,0,1,1)";     // algo que se va
 const DUR_MICRO = 140; // check, interruptor
 const DUR_ROW = 200;   // fila, tarjeta, chip — también el cross-fade de pestaña
 const DUR_PUSH = 360;  // push de pantalla (fila → detalle)
-const DUR_SHEET = 480; // hoja modal
+const DUR_SHEET = 300; // hoja modal
 // Paso de serie/ejercicio dentro de la sesión. Va aparte —y bastante más
 // corto— que DUR_PUSH: entrenando se toca "Siguiente" o "Atrás" varias
 // veces seguidas y 320 ms se sienten lentos, además de encadenarse unos
@@ -12165,7 +12182,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const [weightUnit, setWeightUnit] = useWeightUnit();
   const [themeMode, setThemeMode] = useTheme();
   const pendingWrites = usePendingWrites();
-  const [now, setNow] = useState(Date.now());
   const [ficha, setFicha] = useState(null);
   const [viewImg, setViewImg] = useState(null);
   const [cmtKey, setCmtKey] = useState(null);
@@ -12325,7 +12341,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const didPrefill = useRef(false);
   const restFiredRef = useRef(false);
 
-  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
   useEffect(() => () => clearTimeout(cmtTimer.current), []);
   // Mientras dure la sesión, la pantalla no se apaga sola.
   usePantallaDespierta(true);
@@ -12344,13 +12359,18 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
 
   useEffect(() => {
     if (!timer) { restFiredRef.current = false; return; }
-    const left = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
-    if (left > 0 || restFiredRef.current) return;
-    restFiredRef.current = true;
-    // Se acabó el descanso: se cierra el reloj y ya está. No hay a dónde
-    // "avanzar" — la serie que toca ya está a la vista, más abajo.
-    onDismissRest();
-  }, [timer, now]);
+    const check = () => {
+      const left = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+      if (left > 0 || restFiredRef.current) return;
+      restFiredRef.current = true;
+      // Se acabó el descanso: se cierra el reloj y ya está. No hay a dónde
+      // "avanzar" — la serie que toca ya está a la vista, más abajo.
+      onDismissRest();
+    };
+    check();
+    const iv = setInterval(check, 500);
+    return () => clearInterval(iv);
+  }, [timer]);
 
   const exs = active.exs;
   const lastEntryOf = (exId) => { const arr = exEntries(history, (exs.find((x) => x.id === exId)) || { id: exId }); return arr.length ? arr[arr.length - 1] : null; };
@@ -12420,7 +12440,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   // "X de Y", igual que no cuentan como volumen.
   const totalSets = exs.reduce((a, e) => a + e.sets.filter((s) => s.type !== "warmup").length, 0);
   const doneSets = exs.reduce((a, e) => a + e.sets.filter((s) => s.type !== "warmup" && s.done).length, 0);
-  const elapsed = Math.max(0, Math.floor((now - new Date(active.startedAt).getTime()) / 1000));
   useEffect(() => {
     if (didPrefill.current) return;
     didPrefill.current = true;
@@ -13285,7 +13304,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   // Se recalcula con `now` (el reloj de la sesión, que corre cada
   // segundo), así la duración y el ritmo van en vivo mientras la hoja
   // está abierta.
-  const stats = useMemo(() => sessionStats(active, history.bodyweight), [active, history.bodyweight, now]);
+  const stats = useMemo(() => sessionStats(active, history.bodyweight), [active, history.bodyweight]);
 
   // Pulso en vivo. Las muestras se acumulan en una ref (no hace falta
   // re-renderizar por cada latido) y de ahí salen la media y la máxima.
@@ -13322,7 +13341,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
           <div className="num" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14.5, color: SES.faint, marginTop: 2, whiteSpace: "nowrap" }}>
-            <span>{sessionClock(elapsed)} · {Math.round(stats.volumen).toLocaleString("es-CL")} kg · {doneSets}/{totalSets}</span>
+            <span><ConReloj>{(now) => sessionClock(Math.max(0, Math.floor((now - new Date(active.startedAt).getTime()) / 1000)))}</ConReloj> · {Math.round(stats.volumen).toLocaleString("es-CL")} kg · {doneSets}/{totalSets}</span>
             {hr.connected && hr.bpm != null && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 4 }}><HeartPulse size={14} /> {hr.bpm}</span>
             )}
@@ -13565,7 +13584,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         );
         const falta = (bj) => { const k = flatSets.findIndex((f) => f.bi === bj && !exs[blocks[bj].rows[f.ri].ei].sets[blocks[bj].rows[f.ri].si].done); return k >= 0 ? k : flatSets.findIndex((f) => f.bi === bj); };
         // Descanso a pantalla completa
-        const restante = timer ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0;
+        const restante = timer ? Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000)) : 0;
         const fraccion = timer && timer.total ? Math.min(1, restante / timer.total) : 0;
         const nombreSig = exs[r.ei].name;
         return (
@@ -13782,8 +13801,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           sigCampo();
         };
         const valorTxt = (campo) => { const a = actual(campo); return a == null ? "" : String(a).replace(".", ","); };
-        const tiempo = timer ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0;
-        const frac = timer ? Math.max(0, Math.min(1, ((timer.endsAt - now) / 1000) / (timer.total || 1))) : 0;
         return (
           <>
             {rr && wheelEn.field !== "rir" && (
@@ -13794,6 +13811,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <RirPicker open dock dockKey={wheelEn.key} value={st.rir !== "" && st.rir != null ? st.rir : (prevD && prevD.rir !== "" ? prevD.rir : (st.rirT !== "" && st.rirT != null ? st.rirT : ""))} onClose={() => setWheelEn(null)} onPick={confirmarRir} />
             )}
             {timer ? (
+              <ConReloj>{(now) => { const tiempo = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const frac = Math.max(0, Math.min(1, ((timer.endsAt - now) / 1000) / (timer.total || 1))); return (
               <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: "1px solid #3A4A00", borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
                 <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: "#C8F000", transition: "width 1s linear" }} /></div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
@@ -13806,6 +13824,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                     style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>Omitir</button>
                 </div>
               </div>
+            ); }}</ConReloj>
             ) : null}
             {/* Que los paneles de abajo no tapen el final de la lista. */}
             <div aria-hidden style={{ height: `calc(${rr ? DOCK_H : 0}px + ${timer ? 78 : 56}px + env(safe-area-inset-bottom))` }} />
@@ -20956,9 +20975,13 @@ function rankear(lista, q, limite = 80, filtrar = true) {
   return lista.map((a, i) => ({ a, i, r: rel(a) })).filter((x) => x.r >= 0)
     .sort((x, y) => x.r - y.r || x.a.name.length - y.a.name.length || x.i - y.i).slice(0, limite).map((x) => x.a);
 }
+// Caché: la misma consulta se repetía en cada render (cada alimento de cada comida) y recorría toda la base.
+const _buscarLocalCache = new Map();
 function buscarLocal(q) {
   if (normaTxt(q).replace(/\s+/g, "").length < 3) return [];
-  return rankear(CL_INDEX, q, 80);
+  let r = _buscarLocalCache.get(q);
+  if (!r) { r = rankear(CL_INDEX, q, 80); if (_buscarLocalCache.size > 400) _buscarLocalCache.clear(); _buscarLocalCache.set(q, r); }
+  return r;
 }
 const OFF_FIELDS = "code,product_name,product_name_es,brands,nutriments,serving_quantity,quantity";
 const num1 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
@@ -21047,18 +21070,23 @@ function gramosDe(qty) {
 }
 // Calorías y macros de UN alimento de una comida: los guardados (lector / base) o, si el coach lo escribió a mano,
 // una estimación con la base local de Chile según el nombre y los gramos. est=true marca que es estimado.
+const _macrosItemCache = new Map();
 function macrosItem(it) {
   if (!it || !(it.food || "").trim()) return null;
   if (it.kcal !== "" && it.kcal != null && isFinite(+it.kcal)) return { kcal: Math.round(+it.kcal), p: +it.p || 0, c: +it.c || 0, f: +it.f || 0, est: false };
   const g = gramosDe(it.qty);
   if (g == null || g <= 0) return null;
+  const ck = `${it.food}|${g}`;
+  if (_macrosItemCache.has(ck)) return _macrosItemCache.get(ck);
   const nom = String(it.food).replace(/\(.*?\)/g, " ").replace(/[^\wáéíóúñü ]/gi, " ").trim();
   const toks = nom.split(/\s+/).filter(Boolean);
   for (const q of [nom, toks.slice(0, 2).join(" "), toks[0]]) {
     if (!q || q.length < 4) continue;
-    const hit = buscarLocal(q).find((a) => a.src !== "off" && a.kcal > 0) || buscarLocal(q)[0];
-    if (hit && hit.kcal > 0) { const r = macroPorGramos(hit, g); return { ...r, est: true }; }
+    const lst = buscarLocal(q);
+    const hit = lst.find((a) => a.src !== "off" && a.kcal > 0) || lst[0];
+    if (hit && hit.kcal > 0) { const r = { ...macroPorGramos(hit, g), est: true }; _macrosItemCache.set(ck, r); return r; }
   }
+  _macrosItemCache.set(ck, null);
   return null;
 }
 // Total de una comida a partir de sus alimentos (lo que de verdad se registró). Si no todos los alimentos se pueden
@@ -37721,7 +37749,7 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
   };
   return (
     <div data-tabbar style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center",
-      background: "rgba(22,22,24,.94)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderTop: "none", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      background: "rgb(22,22,24)", borderTop: "none", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div data-fjkeep style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: "var(--fj-w)", padding: "6px 8px 4px" }}>
         {tabs.map(({ id, label, Icon }) => {
           const on = vis === id;
@@ -40554,7 +40582,20 @@ const App = () => {
     await enterDelegate(prof); maybeOfferFaceId(prof.id, prof.name);
   };
 
-  useEffect(() => { instalarFormasIOS(); instalarRevelado(); }, []);
+  useEffect(() => { instalarFormasIOS(); }, []);
+  // Medición opcional (agrega ?perf=1 a la URL): imprime en consola cuánto pasa entre el toque a una pestaña / botón y el siguiente cuadro pintado.
+  useEffect(() => {
+    try {
+      if (!/[?&]perf=1/.test(window.location.search)) return;
+      const on = (ev) => {
+        const t0 = performance.now(), el = ev.target && ev.target.closest && ev.target.closest("button,[role=button]");
+        const nombre = el ? (el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 24) || "botón") : "—";
+        requestAnimationFrame(() => requestAnimationFrame(() => console.log(`[perf] ${nombre}: ${Math.round(performance.now() - t0)} ms hasta pintar`)));
+      };
+      document.addEventListener("click", on, true);
+      return () => document.removeEventListener("click", on, true);
+    } catch {}
+  }, []);   // instalarRevelado() desactivado: retrasaba la aparición de las fichas hasta ~0,8 s
   useEffect(() => {
     // Red de seguridad del arranque: si CUALQUIER cosa inesperada truena acá
     // adentro (una forma de dato que el código no esperaba, una promesa que
