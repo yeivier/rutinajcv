@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v569";
+const BUILD = "v570";
 const flowCall = async (body) => {
   let r; try { r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-flow`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 30000); } catch { throw new Error("Sin conexión con el servidor de cobros."); }
   const j = await r.json().catch(() => ({}));
@@ -13787,7 +13787,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <RirPicker open dock dockKey={wheelEn.key} value={st.rir !== "" && st.rir != null ? st.rir : (prevD && prevD.rir !== "" ? prevD.rir : (st.rirT !== "" && st.rirT != null ? st.rirT : ""))} onClose={() => setWheelEn(null)} onPick={confirmarRir} />
             )}
             {timer ? (
-              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto}px + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: "1px solid #3A4A00", borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
+              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: "1px solid #3A4A00", borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
                 <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: "#C8F000", transition: "width 1s linear" }} /></div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
@@ -15799,7 +15799,8 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
   const lat = { ...base, background: "#2C2C2E", fontSize: 22, fontWeight: 600 };
   const stp = decimal ? 5 : 1;
   return (
-    <div data-dock className="ord-group" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center" }}>
+    <SheetPortal>
+    <div data-dock className="ord-group" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 41, display: "flex", justifyContent: "center", transform: "translateZ(0)" }}>
       <div style={{ width: "100%", maxWidth: "var(--fj-w)", background: SES.bg, borderTop: `1px solid ${SES.line}`, padding: "12px 12px calc(12px + env(safe-area-inset-bottom))", boxSizing: "border-box", height: `calc(${DOCK_H}px + env(safe-area-inset-bottom))`,
         display: "grid", gridTemplateColumns: "1fr 1fr 1fr 0.95fr", gridAutoRows: "58px", gap: 8, alignContent: "start" }}>
         {[1, 2, 3].map(dig)}
@@ -15812,6 +15813,7 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
         <button onClick={onSig} aria-label="Siguiente" style={{ ...base, gridColumn: "span 2", background: SES.ink, color: SES.card }}><ArrowRight size={32} strokeWidth={2.2} /></button>
       </div>
     </div>
+    </SheetPortal>
   );
 };
 const NumberWheelSheet = (props) => (props.field === "rir" ? <RirPicker {...props} /> : <NumberWheelSheetBase {...props} />);
