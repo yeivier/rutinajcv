@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v576";
+const BUILD = "v577";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -3089,13 +3089,18 @@ const todayISO = () => new Date().toISOString();
 // Horas SIEMPRE en Chile (America/Santiago), en 24 h con AM/PM al lado
 // ("14:35 PM"), sin importar la zona del teléfono de quien mira o registra.
 const TZ_CL = "America/Santiago";
+// Los formateadores de fecha son caros de crear: se crean una sola vez y se reutilizan.
+const _fmtHoraCL = {};
 function horaCL(ms, seg) {
   const d = new Date(ms); if (Number.isNaN(d.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("es-CL", { timeZone: TZ_CL, hour: "2-digit", minute: "2-digit", second: seg ? "2-digit" : undefined, hourCycle: "h23" }).formatToParts(d);
+  const kf = seg ? "s" : "n";
+  const fmt = _fmtHoraCL[kf] || (_fmtHoraCL[kf] = new Intl.DateTimeFormat("es-CL", { timeZone: TZ_CL, hour: "2-digit", minute: "2-digit", second: seg ? "2-digit" : undefined, hourCycle: "h23" }));
+  const parts = fmt.formatToParts(d);
   const g = (t) => (parts.find((x) => x.type === t) || {}).value || "";
   return `${g("hour")}:${g("minute")}${seg ? ":" + g("second") : ""} ${+g("hour") >= 12 ? "PM" : "AM"}`;
 }
-const diaCL = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ_CL }).format(new Date(ms));
+let _fmtDiaCL = null;
+const diaCL = (ms) => (_fmtDiaCL || (_fmtDiaCL = new Intl.DateTimeFormat("en-CA", { timeZone: TZ_CL }))).format(new Date(ms));
 // Inicio/fin de una sesión: lo guardado (startedAt/endedAt) o, en sesiones
 // viejas, el fin = hora de guardado y el inicio = fin − duración.
 function sesTiempos(s) {
@@ -3498,13 +3503,23 @@ const haceDias = (iso) => {
   if (!(d >= 0)) return fmtDate(iso);
   return d === 0 ? "hoy" : d === 1 ? "ayer" : d < 30 ? `hace ${d} d` : fmtDate(iso);
 };
+let _fmtDate = null, _fmtDateFull = null;
+const _memoFecha = new Map(), _memoFechaFull = new Map();
 const fmtDate = (iso) => {
+  const k = typeof iso === "string" ? iso : null;
+  if (k !== null && _memoFecha.has(k)) return _memoFecha.get(k);
   const d = new Date(iso);
-  return d.toLocaleDateString("es-CL", { day: "numeric", month: "short" });
+  const r = (_fmtDate || (_fmtDate = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short" }))).format(d);
+  if (k !== null) { if (_memoFecha.size > 2000) _memoFecha.clear(); _memoFecha.set(k, r); }
+  return r;
 };
 const fmtDateFull = (iso) => {
+  const k = typeof iso === "string" ? iso : null;
+  if (k !== null && _memoFechaFull.has(k)) return _memoFechaFull.get(k);
   const d = new Date(iso);
-  return d.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const r = (_fmtDateFull || (_fmtDateFull = new Intl.DateTimeFormat("es-CL", { weekday: "short", day: "numeric", month: "short", year: "numeric" }))).format(d);
+  if (k !== null) { if (_memoFechaFull.size > 2000) _memoFechaFull.clear(); _memoFechaFull.set(k, r); }
+  return r;
 };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const kg = (v) => { const n = parseFloat(String(v).replace(",", ".")); if (!isFinite(n)) return String(v ?? ""); const t = n % 1 === 0 ? String(n) : n.toFixed(1); const [e, d] = t.replace("-", "").split("."); return (n < 0 ? "-" : "") + e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d ? "," + d : ""); };   // con separador de miles
@@ -5542,13 +5557,34 @@ const normNombreEj = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/
 // plurales ni orden de palabras— y por los vínculos manuales que el usuario
 // haya hecho (history.aliasKeys), sin tocar los datos guardados.
 const CLAVE_STOP = new Set(["en", "de", "con", "la", "el", "los", "las", "a", "o", "y", "tipo", "del", "al", "por", "para", "un", "una"]);
+const _claveEjCache = new Map();
 const claveEj = (name) => {
+  const nm = String(name || "");
+  const hit = _claveEjCache.get(nm);
+  if (hit !== undefined) return hit;
+  const r = _claveEjCalc(nm);
+  if (_claveEjCache.size > 3000) _claveEjCache.clear();
+  _claveEjCache.set(nm, r);
+  return r;
+};
+const _claveEjCalc = (name) => {
   const t = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
     .filter((w) => w && !CLAVE_STOP.has(w)).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
   return [...new Set(t)].sort().join(" ");
 };
+// Resultado en caché por objeto de historial: en la sesión se pide muchas veces por render y recorre todo el historial.
+const _exEntriesCache = new WeakMap();
 const exEntries = (history, ex) => {
+  if (!ex || !history || typeof history !== "object") return exEntriesCalc(history, ex);
+  let m = _exEntriesCache.get(history);
+  if (!m) { m = new Map(); _exEntriesCache.set(history, m); }
+  const key = `${ex.id}|${ex.name}`;
+  let r = m.get(key);
+  if (!r) { r = exEntriesCalc(history, ex); m.set(key, r); }
+  return r;
+};
+const exEntriesCalc = (history, ex) => {
   const byEx = (history && history.byEx) || {};
   if (!ex) return [];
   const k = claveEj(ex.name);
@@ -7474,6 +7510,21 @@ const TempoExplainer = ({ result, tempo }) => (
 // con nada que se deslice horizontal adentro del contenido (chips,
 // carruseles). Puramente horizontal y de un solo golpe, no un arrastre
 // lento — para no disparar por accidente al leer con el dedo apoyado.
+// Campo de nota con estado propio: escribir no vuelve a dibujar toda la sesión en cada letra; se guarda al pausar, al salir del campo o con Enter.
+const NotaSerieInput = React.forwardRef(({ valor, onGuardar, onToque, onEnter }, ref) => {
+  const [txt, setTxt] = useState(valor || "");
+  const t = useRef(null), ult = useRef(valor || ""), pend = useRef(false), ultTxt = useRef(valor || "");
+  useEffect(() => { if (!pend.current) { setTxt(valor || ""); ult.current = valor || ""; } }, [valor]);
+  const guarda = (v) => { clearTimeout(t.current); pend.current = false; if (v !== ult.current) { ult.current = v; onGuardar(v); } };
+  useEffect(() => () => { clearTimeout(t.current); if (pend.current && ultTxt.current !== ult.current) onGuardar(ultTxt.current); }, []); // eslint-disable-line
+  return (
+    <input ref={ref} value={txt} placeholder="Nota de la serie"
+      onChange={(e) => { const v = e.target.value; setTxt(v); ultTxt.current = v; pend.current = true; onToque && onToque(); clearTimeout(t.current); t.current = setTimeout(() => guarda(v), 450); }}
+      onBlur={() => guarda(txt)} onFocus={onToque}
+      onKeyDown={(e) => { onToque && onToque(); if (e.key === "Enter") { guarda(txt); onEnter && onEnter(); } }}
+      style={{ flex: 1, minWidth: 0, height: 40, padding: "0 12px", fontSize: 16, borderRadius: 12, background: "#1C1C1E", border: "1px solid #2C2C2E", color: "#fff", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+  );
+});
 const CURVA_IOS = "cubic-bezier(.32,.72,0,1)";   // curva de empuje de iOS: arranca suave y frena largo
 function useSwipeBack(onBack) {
   const g = useRef(null);
@@ -12704,10 +12755,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         <div data-cmt style={{ maxHeight: abierto ? 70 : 0, opacity: abierto ? 1 : 0, overflow: "hidden",
           transition: `max-height ${DUR_ROW}ms ${EASE_STD}, opacity .16s ease` }}>
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8, visibility: abierto ? "visible" : "hidden", pointerEvents: abierto ? "auto" : "none" }}>
-            <input ref={abierto ? cmtRef : null} value={st.comment || ""} placeholder="Nota de la serie"
-              onChange={(e) => { setVal(ei, si, "comment", e.target.value); touchCmt(); }}
-              onFocus={touchCmt} onKeyDown={(e) => { touchCmt(); if (e.key === "Enter") { clearTimeout(cmtTimer.current); setCmtKey(null); } }}
-              style={{ flex: 1, minWidth: 0, height: 40, padding: "0 12px", fontSize: 15, borderRadius: 12, background: "#1C1C1E", border: "1px solid #2C2C2E", color: "#fff", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+            {abierto && <NotaSerieInput ref={cmtRef} valor={st.comment || ""} onGuardar={(v) => setVal(ei, si, "comment", v)} onToque={touchCmt} onEnter={() => { clearTimeout(cmtTimer.current); setCmtKey(null); }} />}
             <button data-keep onClick={() => { clearTimeout(cmtTimer.current); setCmtKey(null); }} aria-label="Listo"
               style={{ width: 40, height: 40, borderRadius: 12, background: "#2C2C2E", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={18} /></button>
           </div>
@@ -41390,14 +41438,23 @@ const App = () => {
       const t = e.touches[0];
       g = e.touches.length === 1 && t.clientX <= 28 && !document.querySelector(".sheetIn, .modalIn, .paneIn") && navPuede.current && navPuede.current()
         ? { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, alvo: e.target } : null;
+      // El oyente NO pasivo (necesario para poder frenar el scroll) se pone solo en toques que nacen en el borde izquierdo y solo en el nodo tocado:
+      // un oyente no pasivo a nivel de ventana hace que iOS espere a JavaScript en CADA movimiento del dedo, y eso se siente como "pegado".
+      if (g) {
+        const alvo = g.alvo, s = g;
+        if (alvo && alvo.addEventListener) {
+          alvo.addEventListener("touchmove", tm, { passive: false }); alvo.addEventListener("touchend", te, { passive: true }); alvo.addEventListener("touchcancel", tc, { passive: true });
+          s.quita = () => { alvo.removeEventListener("touchmove", tm); alvo.removeEventListener("touchend", te); alvo.removeEventListener("touchcancel", tc); };
+        }
+      }
     };
     const tm = (e) => {
       if (!g || g.fin) return;
       const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
       if (!g.on) {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > dx) { g = null; return; }
+        if (Math.abs(dy) > 14 && Math.abs(dy) > dx) { if (g.quita) g.quita(); g = null; return; }
         if (dx < 8) return;
-        const el = pagina(); if (!el) { g = null; return; }
+        const el = pagina(); if (!el) { if (g.quita) g.quita(); g = null; return; }
         const r = el.getBoundingClientRect(), ancho = window.innerWidth || 390;
         const capa = document.createElement("div");
         capa.className = "fj";
@@ -41405,13 +41462,6 @@ const App = () => {
         const copia = el.cloneNode(true);
         copia.style.cssText += `;position:absolute;top:${r.top}px;left:0;width:${r.width}px;animation:none;transform:none`;
         capa.appendChild(copia); document.body.appendChild(capa);
-        // Al cambiar de pantalla el nodo tocado se desmonta y el navegador sigue mandando el resto del gesto
-        // a ESE nodo (ya fuera del documento): hay que escucharlo directamente para no perder el arrastre.
-        const alvo = g.alvo;
-        if (alvo && alvo.addEventListener) {
-          alvo.addEventListener("touchmove", tm, { passive: false }); alvo.addEventListener("touchend", te, { passive: true }); alvo.addEventListener("touchcancel", tc, { passive: true });
-          g.quita = () => { alvo.removeEventListener("touchmove", tm); alvo.removeEventListener("touchend", te); alvo.removeEventListener("touchcancel", tc); };
-        }
         g.on = true; g.capa = capa; g.ancho = ancho; g.guardado = { ...navEstado.current, pila: [...navPila.current], scroll: window.scrollY };
         navAtras.current && navAtras.current();   // la pantalla anterior se dibuja debajo
         requestAnimationFrame(() => { const n = pagina(); if (n) { n.style.animation = "none"; n.style.willChange = "transform"; n.style.transform = `translate3d(${-ancho * 0.28}px,0,0)`; } });
@@ -41423,7 +41473,7 @@ const App = () => {
       const n = pagina(); if (n) { n.style.transition = "none"; n.style.transform = `translate3d(${-g.ancho * 0.28 * (1 - p)}px,0,0)`; }
     };
     const te = () => {
-      const s = g; if (!s || s.fin || !s.on) { if (s && !s.on) g = null; return; }
+      const s = g; if (!s || s.fin || !s.on) { if (s && !s.on) { if (s.quita) s.quita(); g = null; } return; }
       s.fin = true;
       const v = s.dx / Math.max(1, Date.now() - s.t);
       const confirma = s.dx > s.ancho * 0.33 || (v > 0.5 && s.dx > 40);
@@ -41446,10 +41496,7 @@ const App = () => {
     };
     const tc = () => { if (g && !g.fin) limpia(g); };
     window.addEventListener("touchstart", ts, { passive: true });
-    window.addEventListener("touchmove", tm, { passive: false });
-    window.addEventListener("touchend", te, { passive: true });
-    window.addEventListener("touchcancel", tc, { passive: true });
-    return () => { window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); window.removeEventListener("touchend", te); window.removeEventListener("touchcancel", tc); };
+    return () => { window.removeEventListener("touchstart", ts); if (g && g.quita) g.quita(); };
   }, []);
 
   // Entrenando, Focus Mode es la pantalla ENTERA: sin cabecera de
