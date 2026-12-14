@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
       if (!(amount >= 350)) return json({ error: "Monto inválido." }, 400);
       const interval = [1, 2, 3, 4].includes(Number(b.interval)) ? Number(b.interval) : 3;   // 3 = mensual
       const planId = `forja-${amount}-${interval}-${Date.now().toString(36)}`;
-      const cfg = { planId, name: String(b.name || "Suscripción FORJA").slice(0, 60), amount, currency: "CLP", interval };
+      const cfg = { planId, name: String(b.name || "BWY services").slice(0, 60), amount, currency: "CLP", interval };
       await flow("/plans/create", { planId, name: cfg.name, currency: "CLP", amount, interval, interval_count: 1, urlCallback: `${SELF}?cb=1` });
       await setKv("forja-flow-config", cfg);
       return json({ ok: true, config: cfg });
