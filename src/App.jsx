@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue } from "react";
 import { createPortal } from "react-dom";
 import {
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v577";
+const BUILD = "v578";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6013,6 +6013,39 @@ function volStatusColor(status) {
    aparecen en pantalla: los círculos (botones redondos, avatares) y las
    etiquetas/barras finas se dejan como están; las cápsulas de botón y los
    campos pasan a esquinas de 12 px y las tarjetas grandes a 16-20 px. */
+/* Toque y teclado a la manera de iOS, todo por DOM (sin estado de React: no redibuja nada).
+   · Un oyente de touchstart vacío activa el estado :active en Safari de iPhone desde el MISMO cuadro del toque.
+   · Al enfocar un campo, se espera a que el teclado termine de subir y se desplaza suavemente solo lo necesario
+     para que quede visible por encima de él (usa visualViewport: alto REAL visible).
+   · Arrastrar el contenido con el teclado abierto lo cierra (keyboardDismissMode de UIScrollView).
+   · Los campos de una línea muestran "Listo" en la tecla de retorno. */
+function instalarTeclado() {
+  if (typeof window === "undefined" || window.__fjTeclado) return;
+  window.__fjTeclado = true;
+  document.addEventListener("touchstart", () => {}, { passive: true, capture: true });
+  const esCampo = (el) => !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && !/^(checkbox|radio|button|submit|range|file)$/i.test(el.type || "");
+  let temp = null;
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!esCampo(el) || el.closest("[data-dock]")) return;
+    if (el.tagName === "INPUT" && !el.enterKeyHint) { try { el.enterKeyHint = "done"; } catch {} }
+    clearTimeout(temp);
+    temp = setTimeout(() => {
+      if (document.activeElement !== el) return;
+      const vv = window.visualViewport, r = el.getBoundingClientRect();
+      const abajo = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      if (r.bottom > abajo - 24 || r.top < 56) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} }
+    }, 320);
+  }, true);
+  let ini = null;
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; ini = esCampo(document.activeElement) && e.touches.length === 1 && !document.activeElement.contains(e.target) ? { y: t.clientY, x: t.clientX } : null; }, { passive: true, capture: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!ini) return;
+    const t = e.touches[0];
+    if (Math.abs(t.clientY - ini.y) > 28 && Math.abs(t.clientY - ini.y) > Math.abs(t.clientX - ini.x)) { ini = null; try { document.activeElement.blur(); } catch {} }
+  }, { passive: true, capture: true });
+}
+
 function instalarFormasIOS() {
   if (typeof window === "undefined" || window.__fjFormas) return;
   window.__fjFormas = true;
@@ -8902,9 +8935,10 @@ const BuscadorEjercicio = ({ items, value, onChange, ariaLabel }) => {
   const [q, setQ] = useState("");
   const { lista: catalogo, cargando } = useCatalogo(open);
   const actual = (items.find((x) => x[0] === value) || [])[1] || "—";
-  const nq = norma(q);
-  const exp = useMemo(() => aliasDe(q), [q]);
-  const pal = catPalabras(q);
+  const qDif = useDeferredValue(q);
+  const nq = norma(qDif);
+  const exp = useMemo(() => aliasDe(qDif), [qDif]);
+  const pal = catPalabras(qDif);
   const coincide = (texto) => {
     const t = " " + norma(texto);
     return pal.every((w) => t.includes(" " + w)) || exp.some((e) => t.includes(" " + e));
@@ -32510,12 +32544,14 @@ const GlobalSearchSheet = ({ open, onClose, items }) => {
     if (open) { setQ(""); const t = setTimeout(() => { try { inputRef.current && inputRef.current.focus(); } catch {} }, 80); return () => clearTimeout(t); }
   }, [open]);
   const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const query = norm(q.trim());
+  const qDif = useDeferredValue(q);   // el campo responde al instante; el filtrado va un paso detrás sin bloquear la tecla
+  const query = norm(qDif.trim());
+  const heno = useMemo(() => items.map((it) => norm(`${it.label} ${it.sub || ""} ${it.kw || ""}`)), [items]);   // texto normalizado una sola vez por lista
   const GRUPOS = ["Ir a", "Herramientas", "Atletas", "Ejercicios"];
   // Sin texto: la app entera como directorio, pero sin volcar cientos de
   // ejercicios (esos aparecen al escribir). Con texto: filtra todo.
   const filtrado = query
-    ? items.filter((it) => norm(`${it.label} ${it.sub || ""} ${it.kw || ""}`).includes(query))
+    ? items.filter((it, i) => heno[i].includes(query))
     : items.filter((it) => it.group !== "Ejercicios");
   const porGrupo = GRUPOS.map((g) => [g, filtrado.filter((it) => it.group === g)]).filter(([, arr]) => arr.length);
   if (!open) return null;
@@ -35372,12 +35408,13 @@ const CatalogPickerSheet = ({ open, onClose, nombre, actual, onElegir }) => {
   const { lista, cargando, error } = useCatalogo(open);
   useEffect(() => { if (open) setQ(""); }, [open]);
 
-  const palabras = catPalabras(q);
+  const qDif = useDeferredValue(q);
+  const palabras = catPalabras(qDif);
   const resultados = useMemo(() => {
     if (!lista.length) return [];
     if (palabras.length) return lista.filter((e) => catCoincide(e._b, palabras)).slice(0, 40);
     return catSugerencias(nombre || "", lista, 12).map((x) => x.e);
-  }, [lista, q, nombre]);
+  }, [lista, qDif, nombre]);
 
   return (
     <Sheet open={open} onClose={onClose} title="Imagen del ejercicio" tall>
@@ -40718,7 +40755,7 @@ const App = () => {
     await enterDelegate(prof); maybeOfferFaceId(prof.id, prof.name);
   };
 
-  useEffect(() => { instalarFormasIOS(); }, []);
+  useEffect(() => { instalarFormasIOS(); instalarTeclado(); }, []);
   // Medición opcional (agrega ?perf=1 a la URL): imprime en consola cuánto pasa entre el toque a una pestaña / botón y el siguiente cuadro pintado.
   useEffect(() => {
     try {
