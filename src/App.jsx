@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v578";
+const BUILD = "v579";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -1067,6 +1067,7 @@ const SET_TYPES = {
   warmup:   setType("Calentamiento (Warm-up set)", "WRM", "warmup"),
   normal:   setType("Serie de trabajo (Working set)", "WRK", "efectiva", true),
   top:      setType("Top set", "TOP", "topset", true),
+  fallo:    setType("Al fallo", "FAL", "efectiva", true),
   backoff:  setType("Back-off", "B-O", "backoff"),
   drop:     setType("Drop set", "DROP", "dropset"),
   restpause:setType("Rest-pause", "R-P", "restpause"),
@@ -1100,6 +1101,41 @@ const MULTI_LEG_TYPES = {
                pctPresets: [15, 20, 25, 30], pctRecomendado: 25 },
   restpause: { leg: "ráfaga",     add: "+ Añadir ráfaga",      hint: "Mismo peso: 10–20 s de pausa entre ráfagas." },
   cluster:   { leg: "mini-serie", add: "+ Añadir mini-serie",  hint: "Mismo peso: 10–15 s de pausa entre mini-series, sin soltar del todo." },
+};
+
+// ── Unilateral (por lado) ─────────────────────────────────────────────
+// ex.unilateral (bool) manda; si no está, vale la preferencia guardada del
+// dispositivo para ese ejercicio; si tampoco, se deduce del nombre. El peso
+// anotado es SIEMPRE por lado; el volumen real cuenta los dos lados.
+const UNI_KEY = "forja-unilat";
+const RE_UNI = /unilateral|una mano|una pierna|un brazo|a una |single[ -]?(arm|leg)|b[uú]lgara|zancada|desplante|lunge/i;
+let _uniPrefs = null;
+const uniPrefs = () => {
+  if (_uniPrefs) return _uniPrefs;
+  try { _uniPrefs = JSON.parse(window.localStorage.getItem(UNI_KEY) || "{}") || {}; } catch { _uniPrefs = {}; }
+  return _uniPrefs;
+};
+const esUnilateral = (ex) => {
+  if (!ex) return false;
+  if (typeof ex.unilateral === "boolean") return ex.unilateral;
+  const pr = uniPrefs()[claveEj(ex.name)];
+  if (typeof pr === "boolean") return pr;
+  return RE_UNI.test(String(ex.name || ""));
+};
+const guardarPrefUni = (name, v) => {
+  uniPrefs()[claveEj(name)] = !!v;
+  try { window.localStorage.setItem(UNI_KEY, JSON.stringify(_uniPrefs)); } catch {}
+};
+// Volumen real de una serie: serie + drops/rest-pause; con I/D cada lado
+// aporta lo suyo; unilateral sin desglose = kg/lado × reps × 2.
+const volSerie = (st, uni) => {
+  const k = uni ? 2 : 1;
+  let v = 0;
+  if (st.lado && (st.lado.i || st.lado.d)) {
+    [st.lado.i, st.lado.d].forEach((x) => { if (x) v += num(x.weight !== "" && x.weight != null ? x.weight : st.weight) * num(x.reps); });
+  } else v = num(st.weight) * num(st.reps) * k;
+  (st.drops || []).forEach((d) => { v += num(d.weight !== "" && d.weight != null ? d.weight : st.weight) * num(d.reps) * k; });
+  return v;
 };
 
 const MUSCLES = ["Espalda","Pecho","Hombro","Bíceps","Tríceps","Cuádriceps","Femoral","Glúteo","Gemelo","Core","Antebrazo","Trapecio","Otro"];
@@ -6580,8 +6616,8 @@ const GlobalStyle = () => {
     .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
-    @keyframes fjTabIn2 { from { opacity: .5; transform: translate3d(0,6px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-    .fj .tabIn { animation: fjTabIn2 240ms cubic-bezier(.32,.72,0,1); }
+    @keyframes fjTabIn2 { from { opacity: .72; } to { opacity: 1; } }
+    .fj .tabIn { animation: fjTabIn2 130ms ease-out; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .fj .sheetIn { animation: fjSheetUp2 360ms cubic-bezier(.32,.72,0,1); }
     .fj .sheetOut { animation-duration: 260ms; }
@@ -12349,6 +12385,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     if (next.has(bi)) next.delete(bi); else next.add(bi);
     return next;
   });
+  const [opcSerie, setOpcSerie] = useState(null); // {ei, si}: hoja de opciones de la serie
+  const [serPane, setSerPane] = useState(null);
   const [tipoEn, setTipoEn] = useState(null); // {ei, si} de la serie cuyo tipo se está eligiendo
   // Focus Mode: modo aparte que se activa rápido (segmentado "Lista / Focus")
   // y se recuerda. En Focus se ve UN ejercicio a la vez —la misma tabla de
@@ -12706,69 +12744,84 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   // MULTI_LEG_TYPES): la primera parte ya va en los campos de siempre
   // (peso/reps/RIR de la serie); esto agrega/edita/quita cada parte
   // extra. Comparte conversión de unidad con el resto de la fila.
-  const renderLegs = (st, ei, si, dónde) => {
-    const cfg = MULTI_LEG_TYPES[st.type];
-    if (!cfg) return null;
-    const u = unitDeSerie(st, ei);
+  const agregarTecnica = (ei, si, kind) => {
+    const st = exs[ei].sets[si];
     const legs = st.drops || [];
+    const ref = +(legs.length ? legs[legs.length - 1].weight : st.weight);
+    const w = kind === "drop"
+      ? (isFinite(ref) && ref > 0 ? String(Math.round(ref * 0.8 * 2) / 2) : "")
+      : (st.weight == null ? "" : String(st.weight));
+    patchSet(ei, si, { drops: [...legs, { k: kind, weight: w, reps: "", done: false, ...(kind === "rp" ? { rest: 15 } : {}) }] });
+  };
+  const renderLegs = (st, ei, si, dónde) => {
+    const legs = st.drops || [];
+    const lado = st.lado;
+    if (!legs.length && !lado) return null;
+    const u = unitDeSerie(st, ei);
+    const kind = (d) => d.k || (st.type === "restpause" ? "rp" : "drop");
+    const upd = (di, p) => patchSet(ei, si, { drops: legs.map((x, xi) => xi === di ? { ...x, ...p } : x) });
+    const guia = { marginTop: 6, marginLeft: 21, paddingLeft: 12, borderLeft: `2px solid ${SES.line}`, display: "flex", flexDirection: "column", gap: 6 };
+    const celdaS = { flex: true, alto: 3, altoMin: 40, radio: 12 };
+    const wTxt = (kgv) => (kgv === "" || kgv == null ? "" : String(pesoMostrado(kgv, u)).replace(".", ","));
+    const wCommit = (v, antes) => (v === "" ? "" : (isNaN(+v) ? antes : String(pesoAKg(+v, u))));
+    const upLado = (side, p) => {
+      const nl = { i: { ...(lado.i || {}) }, d: { ...(lado.d || {}) } };
+      nl[side] = { ...nl[side], ...p };
+      const wmax = Math.max(num(nl.i.weight), num(nl.d.weight));
+      const rm = Math.round((num(nl.i.reps) + num(nl.d.reps)) / 2);
+      patchSet(ei, si, { lado: nl, weight: wmax ? String(wmax) : "", reps: rm ? String(rm) : "" });
+    };
     return (
-      <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ fontSize: 11.5, color: SES.faint, lineHeight: 1.35 }}>{cfg.hint}</div>
-        {legs.map((d, di) => {
-          // Peso del que sale el %: el de la serie para la 1ª caída, el de
-          // la caída anterior para las siguientes — así el % se aplica en
-          // cadena, como se hace de verdad (bajar 25 % de lo que acabás de
-          // levantar, no siempre del peso inicial).
-          const refKg = di === 0 ? st.weight : legs[di - 1].weight;
-          const refNum = refKg !== "" && refKg != null ? +refKg : NaN;
-          const puedeSugerir = !!cfg.pctPresets && isFinite(refNum) && refNum > 0;
-          const aplicarPct = (p) => {
-            const nuevoKg = Math.round(refNum * (1 - p / 100) * 2) / 2;
-            patchSet(ei, si, { drops: legs.map((x, xi) => xi === di ? { ...x, pct: p, weight: String(nuevoKg) } : x) });
-          };
-          return (
-            <div key={di} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: SES.acc, width: 20, flexShrink: 0, textAlign: "center" }}>{di + 2}ª</span>
-                <NumCell aria={`Peso de la parte ${di + 2} de la ${dónde}`} placeholder={u} ancho={64}
-                  valor={d.weight === "" || d.weight == null ? "" : String(pesoMostrado(d.weight, u)).replace(".", ",")}
-                  onCommit={(v) => patchSet(ei, si, { drops: legs.map((x, xi) => xi === di ? { ...x, weight: v === "" ? "" : (isNaN(+v) ? x.weight : String(pesoAKg(+v, u))), pct: undefined } : x) })} />
-                <span style={{ color: SES.faint, fontSize: 13 }}>×</span>
-                <NumCell aria={`Repeticiones de la parte ${di + 2} de la ${dónde}`} placeholder="reps" ancho={54}
-                  valor={d.reps == null ? "" : String(d.reps)}
-                  onCommit={(v) => patchSet(ei, si, { drops: legs.map((x, xi) => xi === di ? { ...x, reps: v } : x) })} />
-                <button onClick={() => patchSet(ei, si, { drops: legs.filter((_, xi) => xi !== di) })}
-                  aria-label={`Quitar la parte ${di + 2} de la ${dónde}`} style={{ color: SES.faint, padding: 5 }}>
-                  <X size={13} />
-                </button>
+      <>
+        {lado && (
+          <div className="deployIn" style={guia}>
+            {[["i", "I"], ["d", "D"]].map(([sd, lbl]) => (
+              <div key={sd} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span className="mono" style={{ width: 46, flexShrink: 0, fontSize: 12, fontWeight: 700, color: SES.faint, textAlign: "center" }}>{lbl}</span>
+                <NumCell {...celdaS} aria={`Peso del lado ${lbl === "I" ? "izquierdo" : "derecho"} de la ${dónde}`} placeholder={u} sufijo="" valor={wTxt((lado[sd] || {}).weight)}
+                  onCommit={(v) => upLado(sd, { weight: wCommit(v, (lado[sd] || {}).weight) })} />
+                <NumCell {...celdaS} aria={`Repeticiones del lado ${lbl === "I" ? "izquierdo" : "derecho"} de la ${dónde}`} placeholder="reps" sufijo="" valor={(lado[sd] || {}).reps == null ? "" : String(lado[sd].reps)}
+                  onCommit={(v) => upLado(sd, { reps: v })} />
+                {sd === "i" ? (
+                  <button onClick={() => patchSet(ei, si, { lado: null })} aria-label={`Unir lados de la ${dónde}`} style={{ width: 40, height: 40, flexShrink: 0, color: SES.faint, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={16} /></button>
+                ) : <span style={{ width: 40, flexShrink: 0 }} />}
               </div>
-              {/* % de bajada: tocarlo calcula solo el peso de esta caída a
-                  partir del peso anterior. Sigue siendo editable a mano
-                  después (el botón no ata el campo, solo lo llena). */}
-              {puedeSugerir && (
-                <div style={{ display: "flex", gap: 5, flexWrap: "wrap", paddingLeft: 26 }}>
-                  {cfg.pctPresets.map((p) => {
-                    const activo = d.pct === p;
-                    return (
-                      <button key={p} onClick={() => aplicarPct(p)}
-                        aria-label={`Bajar ${p}% para la parte ${di + 2} de la ${dónde}${p === cfg.pctRecomendado ? " (recomendado)" : ""}`}
-                        style={{ fontSize: 11.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999,
-                          background: activo ? SES.acc : SES.campo, color: activo ? SES.accInk : SES.faint,
-                          border: `1px solid ${activo ? SES.acc : SES.line}` }}>
-                        −{p}%{p === cfg.pctRecomendado ? " · recomendado" : ""}
-                      </button>
-                    );
-                  })}
+            ))}
+          </div>
+        )}
+        {legs.length > 0 && (
+          <div className="deployIn" style={guia}>
+            {legs.map((d, di) => {
+              const rp = kind(d) === "rp";
+              const sinPeso = d.weight === "" || d.weight == null;
+              return (
+                <div key={di} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  {rp ? (
+                    <button onClick={() => { const ciclo = [10, 15, 20, 30]; const cur = d.rest || 15; upd(di, { rest: ciclo[(ciclo.indexOf(cur) + 1) % ciclo.length] }); }}
+                      aria-label={`Pausa corta de la parte ${di + 2}: ${d.rest || 15} segundos. Toca para cambiar`}
+                      className="mono" style={{ width: 46, flexShrink: 0, fontSize: 11, fontWeight: 700, color: SES.faint, textAlign: "center", lineHeight: 1.15 }}>RP<br />{d.rest || 15}s</button>
+                  ) : <span className="mono" style={{ width: 46, flexShrink: 0, fontSize: 11, fontWeight: 700, color: SES.faint, textAlign: "center" }}>DROP</span>}
+                  <NumCell {...celdaS} hecha={!!d.done} aria={`Peso de la parte ${di + 2} de la ${dónde}`} placeholder={u} sufijo="" vacio={rp && sinPeso ? wTxt(st.weight) : ""} valor={wTxt(d.weight)}
+                    onCommit={(v) => upd(di, { weight: wCommit(v, d.weight) })} />
+                  <NumCell {...celdaS} hecha={!!d.done} aria={`Repeticiones de la parte ${di + 2} de la ${dónde}`} placeholder="reps" sufijo="" valor={d.reps == null ? "" : String(d.reps)}
+                    onCommit={(v) => upd(di, { reps: v })} />
+                  <button onClick={() => upd(di, { done: !d.done })} aria-pressed={!!d.done} aria-label={`${d.done ? "Desmarcar" : "Marcar"} la parte ${di + 2} de la ${dónde}`}
+                    style={{ width: 40, height: 40, borderRadius: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                      background: d.done ? "#C8F000" : sesCellFill(), color: d.done ? "#000" : SES.faint, transition: `background-color .25s ${EASE_STD}` }}>
+                    <Check size={18} strokeWidth={d.done ? 3 : 2.2} />
+                  </button>
+                  <button onClick={() => patchSet(ei, si, { drops: legs.filter((_, xi) => xi !== di) })} aria-label={`Quitar la parte ${di + 2} de la ${dónde}`}
+                    style={{ width: 28, height: 40, flexShrink: 0, color: SES.faint, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={14} /></button>
                 </div>
-              )}
+              );
+            })}
+            <div style={{ display: "flex", gap: 14, paddingBottom: 2 }}>
+              <button onClick={() => agregarTecnica(ei, si, "drop")} aria-label={`Añadir drop a la ${dónde}`} className="mono" style={{ fontSize: 11, fontWeight: 700, color: SES.faint, padding: "2px 0" }}>+ DROP</button>
+              <button onClick={() => agregarTecnica(ei, si, "rp")} aria-label={`Añadir rest-pause a la ${dónde}`} className="mono" style={{ fontSize: 11, fontWeight: 700, color: SES.faint, padding: "2px 0" }}>+ RP</button>
             </div>
-          );
-        })}
-        <button onClick={() => patchSet(ei, si, { drops: [...legs, { weight: "", reps: "" }] })}
-          style={{ alignSelf: "flex-start", color: SES.acc, fontSize: 12.5, fontWeight: 600 }}>
-          {cfg.add}
-        </button>
-      </div>
+          </div>
+        )}
+      </>
     );
   };
 
@@ -13138,7 +13191,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 10px", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: SES.faint }}>
           <span style={{ width: 44, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Serie</span>
           <span style={{ width: 70, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Anterior</span>
-          <span style={{ flex: 1, textAlign: "center" }}>{unitFor(block.group ? block.members[0] : block.ei)}</span>
+          <span style={{ flex: 1, textAlign: "center", whiteSpace: "nowrap", letterSpacing: !block.group && esUnilateral(exs[block.ei]) ? 0 : undefined, fontSize: !block.group && esUnilateral(exs[block.ei]) ? 11 : undefined }}>{unitFor(block.group ? block.members[0] : block.ei)}{!block.group && esUnilateral(exs[block.ei]) ? "/lado" : ""}</span>
           <span style={{ flex: 1, textAlign: "center" }}>Repes</span>
           <span style={{ flex: 1, textAlign: "center" }}>RIR</span>
           <span style={{ width: 52, flexShrink: 0, display: "flex", justifyContent: "center" }}><Check size={20} strokeWidth={2} /></span>
@@ -13214,18 +13267,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               )}
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
-              <button onClick={() => setFilaAbierta(abierta2 ? null : restKey(r.ei, r.si))} aria-expanded={abierta2}
-                aria-label={`Más opciones de la ${dónde}: comentar, foto, unidad, tipo`}
+              <button onClick={() => setOpcSerie({ ei: r.ei, si: r.si })} aria-expanded={!!opcSerie}
+                aria-label={`Opciones de la ${dónde}: tipo, técnicas, nota, discos`}
                 style={{ width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
               </button>
-                <button onClick={(e) => { e.stopPropagation(); if (cmtKey === restKey(r.ei, r.si)) { clearTimeout(cmtTimer.current); setCmtKey(null); } else openCmt(restKey(r.ei, r.si)); }}
-                  aria-label={`${st.comment ? "Editar" : "Agregar"} nota de la ${dónde}`}
-                  style={{ position: "absolute", top: -9, right: -9, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", color: st.comment || cmtKey === restKey(r.ei, r.si) ? "#C8F000" : "#8E8E93", transition: "color .15s ease" }}>
-                  <span style={{ width: 20, height: 20, borderRadius: 10, background: "#2C2C2E", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <MessageSquare size={11} strokeWidth={2.4} fill={st.comment ? "currentColor" : "none"} />
-                  </span>
-                </button>
               </span>
               {antesDe(r, st)}
               <NumCell {...celda} hecha={!!st.done} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
@@ -13268,38 +13314,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 foto o archivo, unidad, borrar y mover. Se abren al tocar el
                 número; si la serie ya tiene comentario o adjunto, estos se
                 muestran siempre debajo. */}
-            {abierta2 && (
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2, marginTop: 6, padding: "4px 0 2px 44px" }}>
-                {puedeEditar && !block.group && (
-                  <button onClick={() => setTipoEn({ ei: r.ei, si: r.si })} aria-label={`Cambiar el tipo de la ${dónde} (ahora ${(SET_TYPES[st.type] || SET_TYPES.normal).label})`}
-                    style={{ height: 36, padding: "0 10px", borderRadius: 18, background: SES.campo, color: SES.dim, fontSize: 13, fontWeight: 650, marginRight: 4 }}>{(SET_TYPES[st.type] || SET_TYPES.normal).short || "Tipo"}</button>
-                )}
-                {attachKey !== restKey(r.ei, r.si) && (
-                  <button onClick={() => setAttachKey(restKey(r.ei, r.si))}
-                    aria-label={`Adjuntar foto, video o archivo a la ${dónde}${(st.attachIds || []).length ? ` (${st.attachIds.length} adjunto${st.attachIds.length === 1 ? "" : "s"})` : ""}`}
-                    style={{ width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center", color: (st.attachIds || []).length ? SES.ink : SES.faint, flexShrink: 0 }}>
-                    <Paperclip size={18} />
-                  </button>
-                )}
-                <button onClick={() => setVal(r.ei, r.si, "unit", unitDeSerie(st, r.ei) === "lb" ? "kg" : "lb")}
-                  aria-label={`Anotar esta serie en ${unitDeSerie(st, r.ei) === "lb" ? "kilos" : "libras"} (ahora ${unitDeSerie(st, r.ei)})`}
-                  title={unitDeSerie(st, r.ei)} style={{ height: 36, padding: "0 8px", display: "inline-flex", alignItems: "center", gap: 3, fontSize: 13, fontWeight: 700, color: SES.faint, flexShrink: 0 }}>
-                  <ArrowUpDown size={15} />{unitDeSerie(st, r.ei)}
-                </button>
-                {puedeEditar && !block.group && exs[r.ei].sets.length > 1 && (
-                  <button onClick={() => { setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(r.ei, r.si); }} aria-label={`Eliminar la ${dónde}`} title="Eliminar esta serie"
-                    style={{ height: 36, padding: "0 8px", display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 650, color: SES.faint, flexShrink: 0 }}>
-                    <Minus size={16} /> Serie
-                  </button>
-                )}
-                {puedeEditar && !block.group && (
-                  <DragHandle active={!!(setDragging && setDragging.ei === r.ei && setDragging.si === r.si)}
-                    label={`Mantén pulsado y arrastra para mover la ${dónde}`}
-                    onActivate={() => startSetDrag(r.ei, r.si)}
-                    onDragMove={setDragMove}
-                    onDragEnd={endSetDrag}
-                    style={{ margin: "0 0 0 auto", minWidth: 34, minHeight: 34, padding: 4 }} />
-                )}
+            {abierta2 && puedeEditar && !block.group && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, padding: "4px 0 2px 44px", fontSize: 13, color: SES.faint }}>
+                <DragHandle active={!!(setDragging && setDragging.ei === r.ei && setDragging.si === r.si)}
+                  label={`Mantén pulsado y arrastra para mover la ${dónde}`}
+                  onActivate={() => startSetDrag(r.ei, r.si)}
+                  onDragMove={setDragMove}
+                  onDragEnd={endSetDrag}
+                  style={{ minWidth: 34, minHeight: 34, padding: 4 }} />
+                <span>Mantén y arrastra para mover</span>
               </div>
             )}
 
@@ -13396,6 +13419,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       ["Reemplazar ejercicio", RefreshCw, () => setReemplazoEi(block.ei), false, false, editable && !!onReplaceEx],
       ["Convertir kg ↔ lb", ArrowUpDown, () => setConvOpen(true), false, false, !cardio],
       ["Calcular RM", Calculator, () => setCalcOpen(true), false, false, !cardio],
+      [esUnilateral(exs[block.ei]) ? "Unilateral: activado" : "Unilateral (por lado)", Layers, () => { const e0 = exs[block.ei]; const v = !esUnilateral(e0); guardarPrefUni(e0.name, v); patch((a) => { a.exs[block.ei].unilateral = v; return a; }); }, false, false, editable && !cardio],
       ["Renombrar ejercicio", PencilLine, () => setRenameId(exs[block.ei].id), false, false, editable],
       ["Quitar la última serie", Minus, () => onRemoveSet(block.ei), false, false, editable && !cardio && block.rows.length > 1],
       ["Eliminar ejercicio de la sesión", Trash2, () => onRemoveEx(block.ei), false, false, editable],
@@ -14189,6 +14213,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 {editable && grupo("Configuración", [
                   fila(Dumbbell, "Incremento de peso", () => setOpcPane("paso"), { valor: stepTxt }),
                   fila(Scale, "Cómo anotas el peso", () => setWeightUnit(weightUnit === "kg" ? "lb" : "kg"), { valor: weightUnit === "kg" ? "Kilos" : "Libras", chevron: false }),
+                  !esCardio(ex) && fila(Layers, "Unilateral (por lado)", () => { const v = !esUnilateral(ex); guardarPrefUni(ex.name, v); patch((a) => { a.exs[ei].unilateral = v; return a; }); }, { valor: esUnilateral(ex) ? "Sí" : "No", chevron: false }),
                 ])}
                 {editable && (
                   <div style={{ margin: "0 0 10px" }}>
@@ -14253,6 +14278,94 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           drop set, rest-pause, AMRAP… El alumno lo elige libremente en la
           sesión, tocando el tipo de la fila. Marcar "Calentamiento" la saca
           del volumen efectivo (no cuenta). */}
+      {/* Opciones de UNA serie: tipo, técnicas (drop set / rest-pause), nota,
+          discos, I/D y, al final y aparte, eliminar. */}
+      <Sheet open={!!opcSerie} onClose={() => { setOpcSerie(null); setSerPane(null); }} title={serPane === "discos" ? "Discos" : "Serie"}>
+        {opcSerie && (() => {
+          const { ei, si } = opcSerie;
+          const ex = exs[ei]; const st = ex && ex.sets[si];
+          if (!st) return null;
+          const key = restKey(ei, si);
+          const cerrar = () => { setOpcSerie(null); setSerPane(null); };
+          const grupoEj = !!ex.group;
+          const puedeEd = puedeEditar && !grupoEj;
+          const uni = esUnilateral(ex);
+          const fila2 = (Icon, label, onClick, { valor, rojo } = {}) => (
+            <button key={label} onClick={onClick} style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", textAlign: "left", color: rojo ? P.red : P.text }}>
+              <Icon size={20} strokeWidth={1.8} style={{ flexShrink: 0, color: rojo ? P.red : P.dim }} />
+              <span style={{ flex: 1, fontSize: 16 }}>{label}</span>
+              {valor != null && <span style={{ fontSize: 15, color: P.faint }}>{valor}</span>}
+            </button>
+          );
+          const caja = (children) => <div style={{ background: P.s2, borderRadius: 16, overflow: "hidden", marginBottom: 14 }}>{children}</div>;
+          if (serPane === "discos") {
+            const bar = barraActiva(); const cfg = configDeDiscos(ex.id);
+            const total = num(st.weight);
+            const r = cfg && bar && total > +bar.kg ? discosParaPeso(total, +bar.kg, cfg.plates) : null;
+            return (
+              <div>
+                <button onClick={() => setSerPane(null)} aria-label="Volver" style={{ display: "flex", alignItems: "center", gap: 6, color: P.dim, fontSize: 15, marginBottom: 10 }}><ChevronLeft size={18} /> Volver</button>
+                <div className="num" style={{ fontSize: 34, fontWeight: 700, color: P.text }}>{total ? `${kg(total)} kg` : "—"}</div>
+                <div style={{ fontSize: 15, color: P.faint, margin: "4px 0 14px" }}>{!cfg ? "Este ejercicio no usa discos." : !bar ? "Falta configurar la barra." : `Barra ${kg(+bar.kg)} kg`}</div>
+                {cfg && bar && !total && <div style={{ fontSize: 15, color: P.faint }}>Anota primero el peso de la serie.</div>}
+                {cfg && bar && total > 0 && total <= +bar.kg && <div style={{ fontSize: 15, color: P.faint }}>Solo la barra.</div>}
+                {r && (
+                  <>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {r.porLado.map((d) => (
+                        <span key={d.kg} className="num" style={{ padding: "10px 14px", borderRadius: 12, background: P.s2, fontSize: 17, fontWeight: 650, color: P.text }}>{d.n} × {kg(d.kg)}</span>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: 14, color: P.faint, marginTop: 10 }}>por cada lado{r.resto > 0.01 ? ` · faltan ${kg(r.resto)} kg por lado: no se arma exacto con tus discos` : ""}</div>
+                  </>
+                )}
+              </div>
+            );
+          }
+          const TIPOS3 = [["warmup", "Calentamiento"], ["normal", "Normal"], ["fallo", "Al fallo"]];
+          const tipoAct = st.type || "normal";
+          const en3 = TIPOS3.some(([k]) => k === tipoAct);
+          return (
+            <div>
+              {puedeEd && (
+                <>
+                  <div role="radiogroup" aria-label="Tipo de serie" style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2, marginBottom: en3 ? 14 : 6 }}>
+                    {TIPOS3.map(([k, lbl]) => {
+                      const sel = tipoAct === k;
+                      return (
+                        <button key={k} role="radio" aria-checked={sel} onClick={() => patchSet(ei, si, { type: k })}
+                          style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 650, background: sel ? "#C8F000" : "transparent", color: sel ? "#000" : P.dim, transition: "background-color .2s ease" }}>{lbl}</button>
+                      );
+                    })}
+                  </div>
+                  {!en3 && <div style={{ fontSize: 13, color: P.faint, margin: "0 4px 14px" }}>Tipo actual: {(SET_TYPES[tipoAct] || SET_TYPES.normal).label}</div>}
+                  {caja(<>
+                    {fila2(ArrowDown, "Drop set", () => { agregarTecnica(ei, si, "drop"); cerrar(); }, { valor: "+" })}
+                    {fila2(Zap, "Rest-pause", () => { agregarTecnica(ei, si, "rp"); cerrar(); }, { valor: "+" })}
+                  </>)}
+                </>
+              )}
+              {caja(<>
+                {fila2(MessageSquare, st.comment ? "Editar nota" : "Nota", () => { cerrar(); setTimeout(() => openCmt(key), 160); })}
+                {fila2(Paperclip, "Adjuntar", () => { cerrar(); setAttachKey(key); })}
+                {fila2(Calculator, "Calculadora de discos", () => setSerPane("discos"))}
+                {uni && puedeEd && fila2(Layers, st.lado ? "Unir lados" : "Dividir Izq. / Der.", () => {
+                  patchSet(ei, si, { lado: st.lado ? null : { i: { weight: st.weight || "", reps: st.reps || "" }, d: { weight: st.weight || "", reps: st.reps || "" } } });
+                  cerrar();
+                })}
+                {fila2(ArrowUpDown, "Unidad", () => setVal(ei, si, "unit", unitDeSerie(st, ei) === "lb" ? "kg" : "lb"), { valor: unitDeSerie(st, ei) })}
+                {puedeEd && ex.sets.length > 1 && fila2(GripVertical, "Mover serie", () => { cerrar(); setFilaAbierta(key); })}
+                {puedeEd && fila2(ChevronRight, "Otros tipos de serie", () => { cerrar(); setTipoEn({ ei, si }); })}
+              </>)}
+              {puedeEd && ex.sets.length > 1 && (
+                <div style={{ marginTop: 22, borderTop: `1px solid ${P.separatorStrong}`, paddingTop: 8 }}>
+                  {fila2(Trash2, "Eliminar serie", () => { cerrar(); setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(ei, si); }, { rojo: true })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Sheet>
       <Sheet open={!!tipoEn} onClose={() => setTipoEn(null)} title="Tipo de serie" tall>
         {tipoEn && (() => {
           const st = ((exs[tipoEn.ei] || {}).sets || [])[tipoEn.si] || {};
@@ -25401,8 +25514,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar, verReg
       if (draftByExId[e.exId]) arr[i] = { ...arr[i], sets: draftByExId[e.exId] };
       (arr[i].sets || []).filter((s) => s.done).forEach((s) => {
         setsDone += 1;
-        volume += num(s.weight) * num(s.reps);
-        (s.drops || []).forEach((d) => { volume += num(d.weight) * num(d.reps); });
+        volume += volSerie(s, !!arr[i].uni);
       });
     });
     ses.volume = volume; ses.setsDone = setsDone;
@@ -26992,9 +27104,8 @@ const sessionStats = (active, bodyweight) => {
     setsTotal += 1;
     if (!st.done) return;
     setsDone += 1;
-    volumen += num(st.weight) * num(st.reps);
+    volumen += volSerie(st, esUnilateral(ex));
     reps += num(st.reps);
-    (st.drops || []).forEach((d) => { volumen += num(d.weight) * num(d.reps); });
   }));
 
   const trabajoSec = segmentos.reduce((a, x) => a + x.sec, 0);
@@ -41102,8 +41213,7 @@ const App = () => {
       const doneSets = ex.sets.filter((s) => s.done);
       doneSets.forEach((s) => {
         setsDone += 1;
-        volume += num(s.weight) * num(s.reps);
-        (s.drops || []).forEach((d) => { volume += num(d.weight) * num(d.reps); });
+        volume += volSerie(s, esUnilateral(ex));
         if (s.comment) hasComments = true;
       });
       if (ex.comment || (ex.attachIds || []).length > 0) hasComments = true;
@@ -41114,7 +41224,7 @@ const App = () => {
       if (nowMax > 0 && nowMax > prevMax) prs.push(`${ex.name}: ${kg(nowMax)} kg`);
       if (!h.byEx[ex.id]) h.byEx[ex.id] = [];
       h.byEx[ex.id].push({ sessionId: a.id, date, dayId: a.dayId, dayName: a.dayName, exName: ex.name,
-        sets: ex.sets, comment: ex.comment || "", attachIds: ex.attachIds || [] });
+        sets: ex.sets, uni: esUnilateral(ex), comment: ex.comment || "", attachIds: ex.attachIds || [] });
       recordedExs.push({ exId: ex.id, name: ex.name });
     });
     if ((a.attachIds || []).length > 0) hasComments = true;
