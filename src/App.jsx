@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v580";
+const BUILD = "v581";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33711,19 +33711,19 @@ const AjFila = ({ Icon, label, valor, onClick, switchOn, onSwitch, danger, last,
 );
 
 // Suscripción con tarjeta (Flow). La tarjeta se registra en la página segura de Flow; los cobros siguientes salen solos.
-const SuscripcionSheet = ({ open, onClose, name, toast, esDueno }) => {
+const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
   const [st, setSt] = useState(null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { if (!open) return; setErr(""); setSt(null); flowCall({ op: "status" }).then(setSt).catch((e) => setErr(e.message)); }, [open]);
+  useEffect(() => { if (!open) return; setErr(""); setSt(null); flowCall({ op: "status", studentId: sid }).then(setSt).catch((e) => setErr(e.message)); }, [open]);
   const monto = st && st.config ? `${Number(st.config.amount).toLocaleString("es-CL")} CLP / ${({ 1: "día", 2: "semana", 3: "mes", 4: "año" })[st.config.interval] || "mes"}` : null;
   const ir = async () => {
     setBusy(true); setErr("");
-    try { const j = await flowCall({ op: "subscribe", email, name }); window.location.href = j.url; }
+    try { const j = await flowCall({ op: "subscribe", email, name, studentId: sid }); window.location.href = j.url; }
     catch (e) { setErr(e.message); setBusy(false); }
   };
-  const cancelar = async () => { setBusy(true); try { await flowCall({ op: "cancel" }); setSt((s) => ({ ...s, estado: "cancelada" })); toast && toast("Suscripción cancelada"); } catch (e) { setErr(e.message); } setBusy(false); };
+  const cancelar = async () => { setBusy(true); try { await flowCall({ op: "cancel", studentId: sid }); setSt((s) => ({ ...s, estado: "cancelada" })); toast && toast("Suscripción cancelada"); } catch (e) { setErr(e.message); } setBusy(false); };
   return (
     <Sheet open={open} onClose={onClose} title="Suscripción">
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -33844,7 +33844,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           <AjFila Icon={DollarSign} label="Suscripción" last onClick={() => setSubOpen(true)} />
         </AjGrupo>
       )}
-      <SuscripcionSheet open={subOpen} onClose={() => setSubOpen(false)} name={studentName} toast={null} />
+      <SuscripcionSheet open={subOpen} onClose={() => setSubOpen(false)} name={studentName} toast={null} sid={sid} />
 
       <AjGrupo label="Ayuda y datos">
         <AjFila Icon={BookOpen} label="Guía de términos" onClick={() => onOpenUtility("guia")} />

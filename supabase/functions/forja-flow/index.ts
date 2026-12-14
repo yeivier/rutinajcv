@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
 
     // Atleta (o dueño por él): inicia la suscripción → URL segura de Flow para registrar la tarjeta.
     if (op === "subscribe") {
-      const sid = p.role === "athlete" ? p.sub : String(b.studentId || "");
+      const sid = p.role === "athlete" ? p.sub : String(b.studentId || p.sub || "");
       if (!sid) return json({ error: "alumno" }, 400);
       const cfg = await plan();
       if (!cfg) return json({ error: "Tu coach aún no activó los cobros." }, 400);
@@ -150,13 +150,13 @@ Deno.serve(async (req) => {
     }
 
     if (op === "status") {
-      const sid = p.role === "athlete" ? p.sub : String(b.studentId || "");
+      const sid = p.role === "athlete" ? p.sub : String(b.studentId || p.sub || "");
       const rec = await getKv(`forja-flow:${sid}`);
       return json({ ok: true, estado: rec?.estado || "ninguna", desde: rec?.desde || null, config: await plan() });
     }
 
     if (op === "cancel") {
-      const sid = p.role === "athlete" ? p.sub : String(b.studentId || "");
+      const sid = p.role === "athlete" ? p.sub : String(b.studentId || p.sub || "");
       const rec = await getKv(`forja-flow:${sid}`);
       if (!rec?.subscriptionId) return json({ error: "No hay suscripción." }, 404);
       await flow("/subscription/cancel", { subscriptionId: rec.subscriptionId, at_period_end: 1 });
