@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v581";
+const BUILD = "v582";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33716,11 +33716,18 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { if (!open) return; setErr(""); setSt(null); flowCall({ op: "status", studentId: sid }).then(setSt).catch((e) => setErr(e.message)); }, [open]);
+  const [urlFlow, setUrlFlow] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    const volver = () => { if (document.visibilityState === "visible") flowCall({ op: "status", studentId: sid }).then(setSt).catch(() => {}); };
+    document.addEventListener("visibilitychange", volver);
+    return () => document.removeEventListener("visibilitychange", volver);
+  }, [open, sid]);
+  useEffect(() => { if (!open) return; setErr(""); setUrlFlow(""); setSt(null); flowCall({ op: "status", studentId: sid }).then(setSt).catch((e) => setErr(e.message)); }, [open]);
   const monto = st && st.config ? `${Number(st.config.amount).toLocaleString("es-CL")} CLP / ${({ 1: "día", 2: "semana", 3: "mes", 4: "año" })[st.config.interval] || "mes"}` : null;
   const ir = async () => {
     setBusy(true); setErr("");
-    try { const j = await flowCall({ op: "subscribe", email, name, studentId: sid }); window.location.href = j.url; }
+    try { const j = await flowCall({ op: "subscribe", email, name, studentId: sid }); setUrlFlow(j.url); setBusy(false); }
     catch (e) { setErr(e.message); setBusy(false); }
   };
   const cancelar = async () => { setBusy(true); try { await flowCall({ op: "cancel", studentId: sid }); setSt((s) => ({ ...s, estado: "cancelada" })); toast && toast("Suscripción cancelada"); } catch (e) { setErr(e.message); } setBusy(false); };
@@ -33742,7 +33749,11 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
               <>
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Tu correo" inputMode="email" autoComplete="email"
                   style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 17, outline: "none" }} />
-                <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 18, fontWeight: 700, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
+                {urlFlow ? (
+                  <a href={urlFlow} target="_blank" rel="noopener noreferrer" style={{ height: 56, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 18, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Continuar en Flow</a>
+                ) : (
+                  <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 18, fontWeight: 700, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
+                )}
                 <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>Registras tu tarjeta una sola vez en la página segura de Flow (tus datos no pasan por FORJA). Después el cobro se hace solo cada periodo.</div>
               </>
             )}
