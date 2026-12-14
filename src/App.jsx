@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v575";
+const BUILD = "v576";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6511,13 +6511,13 @@ const GlobalStyle = () => {
     .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
-    @keyframes fjTabIn2 { from { opacity: .4; } to { opacity: 1; } }
-    .fj .tabIn { animation: fjTabIn2 140ms ease-out; }
+    @keyframes fjTabIn2 { from { opacity: .5; transform: translate3d(0,6px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+    .fj .tabIn { animation: fjTabIn2 240ms cubic-bezier(.32,.72,0,1); }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .fj .sheetIn { animation: fjSheetUp2 300ms cubic-bezier(.22,1,.36,1); }
-    .fj .sheetOut { animation-duration: 220ms; }
-    .fj .scrimIn { animation-duration: 220ms; }
-    .fj .scrimOut { animation-duration: 200ms; }
+    .fj .sheetIn { animation: fjSheetUp2 360ms cubic-bezier(.32,.72,0,1); }
+    .fj .sheetOut { animation-duration: 260ms; }
+    .fj .scrimIn { animation-duration: 300ms; }
+    .fj .scrimOut { animation-duration: 240ms; }
     .fj .modalIn { animation-duration: 200ms; }
     .fj .paneIn { animation-duration: 240ms; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
@@ -6593,7 +6593,7 @@ const EASE_OUT = "cubic-bezier(.4,0,1,1)";     // algo que se va
 const DUR_MICRO = 140; // check, interruptor
 const DUR_ROW = 200;   // fila, tarjeta, chip — también el cross-fade de pestaña
 const DUR_PUSH = 360;  // push de pantalla (fila → detalle)
-const DUR_SHEET = 300; // hoja modal
+const DUR_SHEET = 360; // hoja modal
 // Paso de serie/ejercicio dentro de la sesión. Va aparte —y bastante más
 // corto— que DUR_PUSH: entrenando se toca "Siguiente" o "Atrás" varias
 // veces seguidas y 320 ms se sienten lentos, además de encadenarse unos
@@ -7474,23 +7474,43 @@ const TempoExplainer = ({ result, tempo }) => (
 // con nada que se deslice horizontal adentro del contenido (chips,
 // carruseles). Puramente horizontal y de un solo golpe, no un arrastre
 // lento — para no disparar por accidente al leer con el dedo apoyado.
+const CURVA_IOS = "cubic-bezier(.32,.72,0,1)";   // curva de empuje de iOS: arranca suave y frena largo
 function useSwipeBack(onBack) {
-  const startRef = useRef(null);
+  const g = useRef(null);
   const onTouchStart = (e) => {
-    const t = e.touches[0];
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (t.clientX - rect.left > 44) { startRef.current = null; return; }
-    startRef.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+    const t = e.touches[0], el = e.currentTarget, rect = el.getBoundingClientRect();
+    g.current = (t.clientX - rect.left > 32 || e.touches.length > 1) ? null : { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, el, w: rect.width || 390 };
+  };
+  const onTouchMove = (e) => {
+    const s = g.current; if (!s) return;
+    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { g.current = null; return; }
+      if (dx < 8) return;
+      s.on = true; s.el.style.transition = "none"; s.el.style.animation = "none"; s.el.style.willChange = "transform";
+    }
+    s.dx = Math.max(0, dx);
+    s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
   };
   const onTouchEnd = (e) => {
-    const s = startRef.current; startRef.current = null;
-    if (!s) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - s.x, dy = t.clientY - s.y, dt = Date.now() - s.t;
-    if (dx > 60 && Math.abs(dy) < 50 && dt < 800) onBack();
+    const s = g.current; g.current = null;
+    if (!s || !s.on) return;
+    const el = s.el, v = s.dx / Math.max(1, Date.now() - s.t);
+    if (s.dx > s.w * 0.33 || (v > 0.55 && s.dx > 40)) {
+      el.style.transition = `transform 280ms ${CURVA_IOS}`;
+      el.style.transform = `translate3d(${s.w}px,0,0)`;
+      setTimeout(() => { onBack(); setTimeout(() => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; }, 60); }, 270);
+    } else {
+      el.style.transition = `transform 320ms ${CURVA_IOS}`;
+      el.style.transform = "translate3d(0,0,0)";
+      setTimeout(() => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; }, 330);
+    }
   };
-  const onTouchCancel = () => { startRef.current = null; };
-  return { onTouchStart, onTouchEnd, onTouchCancel };
+  const onTouchCancel = () => {
+    const s = g.current; g.current = null;
+    if (s && s.on) { s.el.style.transform = ""; s.el.style.transition = ""; s.el.style.animation = ""; }
+  };
+  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
 }
 
 // Sostiene el montaje de una hoja/modal un instante MÁS ALLÁ de que
@@ -41357,46 +41377,74 @@ const App = () => {
   // Gesto de iOS: la pantalla sigue al dedo desde el borde izquierdo; al soltar
   // pasado el umbral (o con un flick) se desliza hacia afuera y entra la
   // anterior con un leve paralaje; si no, vuelve con un resorte.
+  const navEstado = useRef({ tab, sub });
+  navEstado.current = { tab, sub };
   useEffect(() => {
+    // Pop interactivo: una copia de la pantalla actual sigue al dedo por encima, y debajo ya está
+    // la pantalla anterior entrando con paralaje (como UINavigationController). Si se suelta antes del umbral, se restaura.
     let g = null;
     const pagina = () => document.querySelector(".tabIn");
+    const CURVA = "cubic-bezier(.32,.72,0,1)";
+    const limpia = (s) => { s = s || g; if (s && s.quita) s.quita(); if (s && s.capa) s.capa.remove(); const n = pagina(); if (n) { n.style.transform = ""; n.style.transition = ""; n.style.animation = ""; n.style.willChange = ""; } if (g === s) g = null; };
     const ts = (e) => {
       const t = e.touches[0];
       g = e.touches.length === 1 && t.clientX <= 28 && !document.querySelector(".sheetIn, .modalIn, .paneIn") && navPuede.current && navPuede.current()
-        ? { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0 } : null;
+        ? { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, alvo: e.target } : null;
     };
     const tm = (e) => {
-      if (!g) return;
+      if (!g || g.fin) return;
       const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
       if (!g.on) {
         if (Math.abs(dy) > 14 && Math.abs(dy) > dx) { g = null; return; }
         if (dx < 8) return;
-        g.on = true; const el = pagina(); if (el) { el.style.animation = "none"; el.style.transition = "none"; el.style.willChange = "transform"; }
+        const el = pagina(); if (!el) { g = null; return; }
+        const r = el.getBoundingClientRect(), ancho = window.innerWidth || 390;
+        const capa = document.createElement("div");
+        capa.className = "fj";
+        capa.style.cssText = `position:fixed;top:0;bottom:0;left:${r.left}px;width:${r.width}px;overflow:hidden;z-index:44;pointer-events:none;background:#000;box-shadow:-10px 0 30px rgba(0,0,0,.55);will-change:transform;min-height:0;padding:0`;
+        const copia = el.cloneNode(true);
+        copia.style.cssText += `;position:absolute;top:${r.top}px;left:0;width:${r.width}px;animation:none;transform:none`;
+        capa.appendChild(copia); document.body.appendChild(capa);
+        // Al cambiar de pantalla el nodo tocado se desmonta y el navegador sigue mandando el resto del gesto
+        // a ESE nodo (ya fuera del documento): hay que escucharlo directamente para no perder el arrastre.
+        const alvo = g.alvo;
+        if (alvo && alvo.addEventListener) {
+          alvo.addEventListener("touchmove", tm, { passive: false }); alvo.addEventListener("touchend", te, { passive: true }); alvo.addEventListener("touchcancel", tc, { passive: true });
+          g.quita = () => { alvo.removeEventListener("touchmove", tm); alvo.removeEventListener("touchend", te); alvo.removeEventListener("touchcancel", tc); };
+        }
+        g.on = true; g.capa = capa; g.ancho = ancho; g.guardado = { ...navEstado.current, pila: [...navPila.current], scroll: window.scrollY };
+        navAtras.current && navAtras.current();   // la pantalla anterior se dibuja debajo
+        requestAnimationFrame(() => { const n = pagina(); if (n) { n.style.animation = "none"; n.style.willChange = "transform"; n.style.transform = `translate3d(${-ancho * 0.28}px,0,0)`; } });
       }
       if (e.cancelable) e.preventDefault();
       g.dx = Math.max(0, dx);
-      const el = pagina(); if (el) el.style.transform = `translate3d(${g.dx}px,0,0)`;
+      const p = Math.min(1, g.dx / g.ancho);
+      g.capa.style.transform = `translate3d(${g.dx}px,0,0)`;
+      const n = pagina(); if (n) { n.style.transition = "none"; n.style.transform = `translate3d(${-g.ancho * 0.28 * (1 - p)}px,0,0)`; }
     };
-    const te = (e) => {
-      const s = g; g = null; if (!s || !s.on) return;
-      const el = pagina(); if (!el) return;
-      const ancho = window.innerWidth || 390, v = s.dx / Math.max(1, Date.now() - s.t);
-      if (s.dx > ancho * 0.33 || (v > 0.5 && s.dx > 40)) {
-        el.style.transition = "transform .24s cubic-bezier(.32,.72,0,1)";
-        el.style.transform = `translate3d(${ancho}px,0,0)`;
-        setTimeout(() => {
-          if (navAtras.current && navAtras.current()) {
-            try { navigator.vibrate && navigator.vibrate(8); } catch {}
-            requestAnimationFrame(() => { const n = pagina(); if (n) { n.style.animation = "fjBackIn .3s cubic-bezier(.32,.72,0,1)"; } });
-          } else { el.style.transform = ""; el.style.transition = ""; el.style.animation = ""; }
-        }, 230);
+    const te = () => {
+      const s = g; if (!s || s.fin || !s.on) { if (s && !s.on) g = null; return; }
+      s.fin = true;
+      const v = s.dx / Math.max(1, Date.now() - s.t);
+      const confirma = s.dx > s.ancho * 0.33 || (v > 0.5 && s.dx > 40);
+      const n = pagina();
+      if (confirma) {
+        s.capa.style.transition = `transform 300ms ${CURVA}`; s.capa.style.transform = `translate3d(${s.ancho}px,0,0)`;
+        if (n) { n.style.transition = `transform 300ms ${CURVA}`; n.style.transform = "translate3d(0,0,0)"; }
+        try { navigator.vibrate && navigator.vibrate(8); } catch {}
+        setTimeout(() => { limpia(s); }, 310);
       } else {
-        el.style.transition = "transform .3s cubic-bezier(.34,1.3,.5,1)";
-        el.style.transform = "translate3d(0,0,0)";
-        setTimeout(() => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; }, 320);
+        s.capa.style.transition = `transform 320ms ${CURVA}`; s.capa.style.transform = "translate3d(0,0,0)";
+        if (n) { n.style.transition = `transform 320ms ${CURVA}`; n.style.transform = `translate3d(${-s.ancho * 0.28}px,0,0)`; }
+        setTimeout(() => {
+          const gu = s.guardado;
+          navPila.current = gu.pila; navVolviendo.current = true;
+          setTab(gu.tab); if (gu.sub) setSection((o) => ({ ...o, [gu.tab]: gu.sub }));
+          requestAnimationFrame(() => { try { window.scrollTo({ top: gu.scroll }); } catch {} limpia(s); });
+        }, 330);
       }
     };
-    const tc = () => { const el = pagina(); if (g && g.on && el) { el.style.transform = ""; el.style.transition = ""; el.style.animation = ""; } g = null; };
+    const tc = () => { if (g && !g.fin) limpia(g); };
     window.addEventListener("touchstart", ts, { passive: true });
     window.addEventListener("touchmove", tm, { passive: false });
     window.addEventListener("touchend", te, { passive: true });
