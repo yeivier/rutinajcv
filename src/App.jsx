@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v602";
+const BUILD = "v603";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -12942,10 +12942,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </div>
             )}
           </div>
-          <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`} title="Opciones del ejercicio"
-            style={{ width: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
-            <MoreHorizontal size={28} strokeWidth={2} />
-          </button>
+          {abiertoB && (
+            <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`} title="Opciones del ejercicio"
+              style={{ width: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
+              <MoreHorizontal size={28} strokeWidth={2} />
+            </button>
+          )}
           <button onClick={alternar} aria-expanded={abiertoB} aria-label={abiertoB ? "Cerrar ejercicio" : "Abrir ejercicio"}
             style={{ width: 40, height: 44, marginLeft: -6, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}>
             <ChevronDown size={24} strokeWidth={2} style={{ transform: abiertoB ? "rotate(180deg)" : "none", transition: "transform .34s cubic-bezier(.32,.72,0,1)" }} />
