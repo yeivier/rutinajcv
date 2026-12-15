@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v591";
+const BUILD = "v592";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -1078,6 +1078,46 @@ const SET_TYPES = {
   pfi:      setType("Pre-fatiga iso", "PFI", "pfi"),
   density:  setType("Serie de densidad (Density set)", "DNS", "density"),
   fst:      setType("FST-7 (Fascia Stretch)", "FST", "fst"),
+};
+
+// Letra que se ve en el número de la serie según su tipo (la serie normal conserva su número).
+const TIPO_LETRA = { warmup: "C", top: "T", fallo: "F", backoff: "B", drop: "D", restpause: "R", amrap: "A", cluster: "K", vma: "V", midiso: "I", pfi: "P", density: "N", fst: "S" };
+
+/* Rueda vertical para elegir el tipo de serie: se desliza hasta que el tipo queda en la franja central y ahí
+   se aplica (sin botón de confirmar), igual que un selector de iPhone. */
+const RuedaTipo = ({ items, valor, onChange }) => {
+  const H = 48;
+  const ref = useRef(null);
+  const ini = Math.max(0, items.findIndex((i) => i.key === valor));
+  const [idx, setIdx] = useState(ini);
+  const tm = useRef(null), raf = useRef(0);
+  useEffect(() => { if (ref.current) ref.current.scrollTop = ini * H; return () => { clearTimeout(tm.current); cancelAnimationFrame(raf.current); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const onScroll = () => {
+    const el = ref.current; if (!el) return;
+    const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / H)));
+    cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => setIdx(i));
+    clearTimeout(tm.current);
+    tm.current = setTimeout(() => { if (items[i] && items[i].key !== valor) { try { navigator.vibrate && navigator.vibrate(8); } catch {} onChange(items[i].key); } }, 140);
+  };
+  return (
+    <div style={{ position: "relative", height: H * 5 }}>
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: H * 2, height: H, borderRadius: 14, background: "#2C2C2E" }} />
+      <div ref={ref} onScroll={onScroll} role="listbox" aria-label="Tipo de serie"
+        style={{ position: "relative", height: "100%", overflowY: "auto", scrollSnapType: "y mandatory", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", paddingTop: H * 2, paddingBottom: H * 2, boxSizing: "border-box", scrollbarWidth: "none" }}>
+        {items.map((it, i) => {
+          const d = Math.abs(i - idx);
+          return (
+            <button key={it.key} role="option" aria-selected={i === idx} onClick={() => ref.current && ref.current.scrollTo({ top: i * H, behavior: "smooth" })}
+              style={{ height: H, width: "100%", scrollSnapAlign: "center", display: "flex", alignItems: "center", gap: 20, padding: "0 28px", textAlign: "left",
+                color: i === idx ? "#fff" : "#8E8E93", opacity: Math.max(0.18, 1 - d * 0.3), transform: `scale(${Math.max(0.86, 1 - d * 0.05)})`, transformOrigin: "left center", transition: "opacity .12s ease, transform .12s ease" }}>
+              <span style={{ width: 28, textAlign: "center", fontSize: 19, fontWeight: 700 }}>{it.letra}</span>
+              <span style={{ fontSize: 18, fontWeight: i === idx ? 650 : 500 }}>{it.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 // Técnicas que NO son una sola carga: se ejecutan en varias partes seguidas
@@ -13270,7 +13310,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <button onClick={() => setOpcSerie({ ei: r.ei, si: r.si })} aria-expanded={!!opcSerie}
                 aria-label={`Opciones de la ${dónde}: tipo, técnicas, nota, discos`}
                 style={{ width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
-                {block.group ? (r.round || 0) + 1 : isWarm ? "C" : meta.no}
+                {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
               </span>
               {antesDe(r, st)}
@@ -14322,23 +14362,14 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </div>
             );
           }
-          const TIPOS3 = [["warmup", "Calentamiento"], ["normal", "Normal"], ["fallo", "Al fallo"]];
           const tipoAct = st.type || "normal";
-          const en3 = TIPOS3.some(([k]) => k === tipoAct);
           return (
             <div>
               {puedeEd && (
                 <>
-                  <div role="radiogroup" aria-label="Tipo de serie" style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2, marginBottom: en3 ? 14 : 6 }}>
-                    {TIPOS3.map(([k, lbl]) => {
-                      const sel = tipoAct === k;
-                      return (
-                        <button key={k} role="radio" aria-checked={sel} onClick={() => patchSet(ei, si, { type: k })}
-                          style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 650, background: sel ? "#C8F000" : "transparent", color: sel ? "#000" : P.dim, transition: "background-color .2s ease" }}>{lbl}</button>
-                      );
-                    })}
-                  </div>
-                  {!en3 && <div style={{ fontSize: 13, color: P.faint, margin: "0 4px 14px" }}>Tipo actual: {(SET_TYPES[tipoAct] || SET_TYPES.normal).label}</div>}
+                  {caja(<>
+                    {fila2(Layers, "Tipo de serie", () => { cerrar(); setTipoEn({ ei, si }); }, { valor: (SET_TYPES[tipoAct] || SET_TYPES.normal).label.replace(/ \(.*\)$/, "") })}
+                  </>)}
                   {caja(<>
                     {fila2(ArrowDown, "Drop set", () => { agregarTecnica(ei, si, "drop"); cerrar(); }, { valor: "+" })}
                     {fila2(Zap, "Rest-pause", () => { agregarTecnica(ei, si, "rp"); cerrar(); }, { valor: "+" })}
@@ -14355,7 +14386,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 })}
                 {fila2(ArrowUpDown, "Unidad", () => setVal(ei, si, "unit", unitDeSerie(st, ei) === "lb" ? "kg" : "lb"), { valor: unitDeSerie(st, ei) })}
                 {puedeEd && ex.sets.length > 1 && fila2(GripVertical, "Mover serie", () => { cerrar(); setFilaAbierta(key); })}
-                {puedeEd && fila2(ChevronRight, "Otros tipos de serie", () => { cerrar(); setTipoEn({ ei, si }); })}
               </>)}
               {puedeEd && ex.sets.length > 1 && (
                 <div style={{ marginTop: 22, borderTop: `1px solid ${P.separatorStrong}`, paddingTop: 8 }}>
@@ -14366,35 +14396,18 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           );
         })()}
       </Sheet>
-      <Sheet open={!!tipoEn} onClose={() => setTipoEn(null)} title="Tipo de serie" tall>
+      <Sheet open={!!tipoEn} onClose={() => setTipoEn(null)} title="Tipo de serie">
         {tipoEn && (() => {
           const st = ((exs[tipoEn.ei] || {}).sets || [])[tipoEn.si] || {};
+          const items = Object.entries(SET_TYPES).map(([key, m]) => ({ key, letra: TIPO_LETRA[key] || "#", label: m.label.replace(/ \(.*\)$/, "") }));
+          // En lugar de número, la serie normal muestra su posición; la rueda marca su tipo con letra.
+          items.forEach((it) => { if (it.key === "normal") it.letra = "#"; });
           return (
             <>
-              <div style={{ ...TYPE.footnote, color: SES.faint, marginTop: -6, marginBottom: SP.md }}>
-                {exs[tipoEn.ei] ? exs[tipoEn.ei].name : ""}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                {Object.entries(SET_TYPES).map(([key, meta]) => {
-                  const sel = (st.type || "normal") === key;
-                  return (
-                    <button key={key} data-keep onClick={() => { patchSet(tipoEn.ei, tipoEn.si, { type: key }); setTipoEn(null); }}
-                      style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left", width: "100%", padding: "12px 13px",
-                        borderRadius: R_TILE, background: sel ? SES.campo : "transparent", border: `1px solid ${sel ? SES.acc : SES.line}` }}>
-                      <span className="mono" style={{ width: 44, flexShrink: 0, fontSize: 10.5, fontWeight: 700, color: sel ? SES.acc : SES.faint, textAlign: "center" }}>{meta.short}</span>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 15, fontWeight: 600, color: SES.ink }}>{meta.label}</span>
-                        {/* Drop set / rest-pause / cluster: se ejecutan en
-                            varias partes seguidas — lo mismo que después
-                            aparece como casilleros extra en la serie. */}
-                        {MULTI_LEG_TYPES[key] && <span style={{ display: "block", fontSize: 12, color: SES.faint, marginTop: 1, lineHeight: 1.3 }}>{MULTI_LEG_TYPES[key].hint}</span>}
-                      </span>
-                      {key === "warmup" && <span style={{ ...TYPE.caption, color: SES.faint }}>no cuenta</span>}
-                      {sel && <Check size={16} color={SES.acc} strokeWidth={3} />}
-                    </button>
-                  );
-                })}
-              </div>
+              <div style={{ ...TYPE.footnote, color: SES.faint, marginTop: -6, marginBottom: SP.sm }}>{exs[tipoEn.ei] ? exs[tipoEn.ei].name : ""}</div>
+              <RuedaTipo key={`${tipoEn.ei}-${tipoEn.si}`} items={items} valor={st.type || "normal"} onChange={(k) => patchSet(tipoEn.ei, tipoEn.si, { type: k })} />
+              {MULTI_LEG_TYPES[st.type] && <div style={{ fontSize: 13, color: SES.faint, lineHeight: 1.4, marginTop: 10 }}>{MULTI_LEG_TYPES[st.type].hint}</div>}
+              {(st.type || "normal") === "warmup" && <div style={{ fontSize: 13, color: SES.faint, marginTop: 10 }}>El calentamiento no cuenta en el volumen.</div>}
             </>
           );
         })()}
