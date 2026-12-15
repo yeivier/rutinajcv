@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v587";
+const BUILD = "v588";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -21519,11 +21519,13 @@ const imagenAJpegB64 = (file, max = 1100) => new Promise((resolve, reject) => {
 });
 const NUTRI_LEER_SYS = `Eres un lector de información nutricional. Recibes una foto de comida, una etiqueta nutricional, una captura de otra app de calorías, o un documento (pauta de alimentación, dieta, boleta, informe). Devuelve SOLO un JSON, sin texto alrededor, con esta forma exacta:
 {"comidas":[{"nombre":"Desayuno","items":[{"food":"Avena","qty":"50 g","kcal":190,"p":6.5,"c":33,"f":3.5}]}],"estimado":false,"nota":"texto corto opcional"}
-Reglas: kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
+Reglas OBLIGATORIAS: cada ítem debe traer SIEMPRE los cinco campos qty, kcal, p, c y f con números (nunca vacíos ni omitidos; usa 0 solo si de verdad es 0), con exactamente esos nombres; "qty" lleva la cantidad con unidad tal como aparece (ej. "82,5 g", "450 ml", "3 rebanadas"). kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
 const limpiarComidasIA = (parsed) => {
   const num2 = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 0; };
+  const norm = (k) => String(k).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // La IA a veces cambia los nombres de los campos ("proteina_g", "grasa_total", "calorias"…): se buscan por parecido.
+  const buscar = (o, re) => { if (!o || typeof o !== "object") return undefined; for (const k of Object.keys(o)) if (re.test(norm(k)) && o[k] != null && o[k] !== "") return o[k]; return undefined; };
   const pick = (o, ...ks) => { for (const k of ks) if (o && o[k] != null && o[k] !== "") return o[k]; return ""; };
-  // La IA a veces cambia los nombres de los campos o devuelve una lista suelta: se aceptan las variantes comunes.
   let lista = Array.isArray(parsed) ? parsed : pick(parsed, "comidas", "meals", "comida", "alimentos", "items", "foods");
   if (!Array.isArray(lista)) lista = [];
   if (lista.length && lista.every((x) => x && (x.food != null || x.alimento != null || x.nombre != null) && x.items == null && x.alimentos == null)) lista = [{ nombre: "Comida", items: lista }];
@@ -21532,13 +21534,16 @@ const limpiarComidasIA = (parsed) => {
     return {
       nombre: String(pick(c, "nombre", "name", "comida") || "Comida").trim().slice(0, 40) || "Comida",
       items: (Array.isArray(its) ? its : []).map((it) => {
-        const food = String(pick(it, "food", "alimento", "nombre", "name")).trim();
-        const p = Math.round(num2(pick(it, "p", "proteina", "proteína", "protein")) * 10) / 10;
-        const cc = Math.round(num2(pick(it, "c", "carbohidratos", "carbs", "carbohydrates")) * 10) / 10;
-        const f = Math.round(num2(pick(it, "f", "grasa", "grasas", "fat")) * 10) / 10;
-        let kcal = Math.round(num2(pick(it, "kcal", "calorias", "calorías", "calories")));
+        const food = String(buscar(it, /^(food|alimento|nombre|name|item)$/) || "").trim();
+        const p = Math.round(num2(buscar(it, /^p$|prot/)) * 10) / 10;
+        const cc = Math.round(num2(buscar(it, /^c$|carb|hidrat/)) * 10) / 10;
+        const f = Math.round(num2(buscar(it, /^f$|gras|fat|lipid/)) * 10) / 10;
+        let kcal = Math.round(num2(buscar(it, /kcal|calor/)));
         if (!kcal && (p || cc || f)) kcal = Math.round(p * 4 + cc * 4 + f * 9);
-        return { id: uid(), food: food.slice(0, 80), qty: String(pick(it, "qty", "cantidad", "porcion", "porción")).trim().slice(0, 30), kcal, p, c: cc, f };
+        let qty = buscar(it, /^qty$|cantidad|porcion|peso|gram|serving/);
+        qty = qty == null ? "" : String(qty).trim();
+        if (/^\d+([.,]\d+)?$/.test(qty)) qty += " g";
+        return { id: uid(), food: food.slice(0, 80), qty: qty.slice(0, 30), kcal, p, c: cc, f };
       }).filter((it) => it.food && !/^total/i.test(it.food)),
     };
   }).filter((c) => c.items.length);
