@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v589";
+const BUILD = "v590";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -21321,7 +21321,7 @@ function gramosDe(qty) {
 const _macrosItemCache = new Map();
 function macrosItem(it) {
   if (!it || !(it.food || "").trim()) return null;
-  if (it.kcal !== "" && it.kcal != null && isFinite(+it.kcal)) return { kcal: Math.round(+it.kcal), p: +it.p || 0, c: +it.c || 0, f: +it.f || 0, est: false };
+  if (it.kcal !== "" && it.kcal != null && isFinite(+it.kcal)) return { kcal: Math.round(+it.kcal), kx: +it.kcal, p: +it.p || 0, c: +it.c || 0, f: +it.f || 0, est: false };
   const g = gramosDe(it.qty);
   if (g == null || g <= 0) return null;
   const ck = `${it.food}|${g}`;
@@ -21347,7 +21347,7 @@ function kcalComida(m) {
   if (m && m.kcalManual) return { kcal: man, p: 0, c: 0, f: 0, est: false, de: "manual" };
   const sum = (k) => filas.reduce((a, r) => a + (r ? r[k] : 0), 0);
   if (ok || (!man && filas.some(Boolean))) {
-    const r = { kcal: Math.round(sum("kcal")), p: Math.round(sum("p") * 10) / 10, c: Math.round(sum("c") * 10) / 10, f: Math.round(sum("f") * 10) / 10 };
+    const r = { kcal: Math.round(filas.reduce((a, x) => a + (x ? (x.kx != null ? x.kx : x.kcal) : 0), 0)), p: Math.round(sum("p") * 10) / 10, c: Math.round(sum("c") * 10) / 10, f: Math.round(sum("f") * 10) / 10 };
     return { ...r, est: filas.some((x) => x && x.est), de: "items" };
   }
   return { kcal: man, p: 0, c: 0, f: 0, est: false, de: "manual" };
@@ -21518,8 +21518,8 @@ const imagenAJpegB64 = (file, max = 1100) => new Promise((resolve, reject) => {
   im.src = url;
 });
 const NUTRI_LEER_SYS = `Eres un lector de información nutricional. Recibes una foto de comida, una etiqueta nutricional, una captura de otra app de calorías, o un documento (pauta de alimentación, dieta, boleta, informe). Devuelve SOLO un JSON, sin texto alrededor, con esta forma exacta:
-{"comidas":[{"nombre":"Desayuno","items":[{"food":"Avena","qty":"50 g","kcal":190,"p":6.5,"c":33,"f":3.5}]}],"estimado":false,"nota":"texto corto opcional"}
-Reglas OBLIGATORIAS: cada ítem debe traer SIEMPRE los cinco campos qty, kcal, p, c y f con números (nunca vacíos ni omitidos; usa 0 solo si de verdad es 0), con exactamente esos nombres; "qty" lleva la cantidad con unidad tal como aparece (ej. "82,5 g", "450 ml", "3 rebanadas"). kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
+{"comidas":[{"nombre":"Desayuno","items":[{"food":"Avena","qty":"50 g","kcal":190,"p":6.5,"c":33,"f":3.5}]}],"total":{"kcal":0,"p":0,"c":0,"f":0},"estimado":false,"nota":"texto corto opcional"}
+Reglas OBLIGATORIAS: cada ítem debe traer SIEMPRE los cinco campos qty, kcal, p, c y f con números (nunca vacíos ni omitidos; usa 0 solo si de verdad es 0), con exactamente esos nombres; "qty" lleva la cantidad con unidad tal como aparece (ej. "82,5 g", "450 ml", "3 rebanadas"). kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. "total" solo si el documento muestra un total (cópialo tal cual; si no lo muestra, omite "total"). Mantén los decimales exactos que aparezcan, sin redondear. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
 const limpiarComidasIA = (parsed) => {
   const num2 = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 0; };
   const norm = (k) => String(k).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -21529,17 +21529,18 @@ const limpiarComidasIA = (parsed) => {
   let lista = Array.isArray(parsed) ? parsed : pick(parsed, "comidas", "meals", "comida", "alimentos", "items", "foods");
   if (!Array.isArray(lista)) lista = [];
   if (lista.length && lista.every((x) => x && (x.food != null || x.alimento != null || x.nombre != null) && x.items == null && x.alimentos == null)) lista = [{ nombre: "Comida", items: lista }];
-  return lista.map((c) => {
+  const out = lista.map((c) => {
     const its = pick(c, "items", "alimentos", "foods", "ingredientes");
     return {
       nombre: String(pick(c, "nombre", "name", "comida") || "Comida").trim().slice(0, 40) || "Comida",
       items: (Array.isArray(its) ? its : []).map((it) => {
         const food = String(buscar(it, /^(food|alimento|nombre|name|item)$/) || "").trim();
-        const p = Math.round(num2(buscar(it, /^p$|prot/)) * 10) / 10;
-        const cc = Math.round(num2(buscar(it, /^c$|carb|hidrat/)) * 10) / 10;
-        const f = Math.round(num2(buscar(it, /^f$|gras|fat|lipid/)) * 10) / 10;
-        let kcal = Math.round(num2(buscar(it, /kcal|calor/)));
-        if (!kcal && (p || cc || f)) kcal = Math.round(p * 4 + cc * 4 + f * 9);
+        const r2 = (v) => Math.round(v * 100) / 100;
+        const p = r2(num2(buscar(it, /^p$|prot/)));
+        const cc = r2(num2(buscar(it, /^c$|carb|hidrat/)));
+        const f = r2(num2(buscar(it, /^f$|gras|fat|lipid/)));
+        let kcal = Math.round(num2(buscar(it, /kcal|calor/)) * 10) / 10;
+        if (!kcal && (p || cc || f)) kcal = Math.round((p * 4 + cc * 4 + f * 9) * 10) / 10;
         let qty = buscar(it, /^qty$|cantidad|porcion|peso|gram|serving/);
         qty = qty == null ? "" : String(qty).trim();
         if (/^\d+([.,]\d+)?$/.test(qty)) qty += " g";
@@ -21547,6 +21548,22 @@ const limpiarComidasIA = (parsed) => {
       }).filter((it) => it.food && !/^total/i.test(it.food)),
     };
   }).filter((c) => c.items.length);
+  // Si el documento trae su propio total, los decimales sueltos de cada fila pueden desviarse un poco: la
+  // diferencia (solo si es mínima) se suma al ítem más grande para que el registro coincida con el documento.
+  const tot = parsed && !Array.isArray(parsed) ? (parsed.total || parsed.totales || null) : null;
+  if (tot && out.length) {
+    const todos = out.flatMap((c) => c.items);
+    [["kcal", buscar(tot, /kcal|calor/), 1], ["p", buscar(tot, /^p$|prot/), 2], ["c", buscar(tot, /^c$|carb|hidrat/), 2], ["f", buscar(tot, /^f$|gras|fat|lipid/), 2]].forEach(([k, v, dec]) => {
+      const objetivo = num2(v); if (!objetivo) return;
+      const suma = todos.reduce((a, it) => a + it[k], 0);
+      const dif = objetivo - suma;
+      if (Math.abs(dif) < 1e-9 || Math.abs(dif) > Math.max(k === "kcal" ? 3 : 0.6, objetivo * 0.01)) return;
+      const mayor = todos.reduce((m, it) => (it[k] > m[k] ? it : m), todos[0]);
+      const m10 = Math.pow(10, dec);
+      mayor[k] = Math.max(0, Math.round((mayor[k] + dif) * m10) / m10);
+    });
+  }
+  return out;
 };
 
 const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
@@ -21626,7 +21643,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
                   <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "11px 8px 11px 14px", borderTop: ii ? `1px solid ${P.line}` : "none" }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 15.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.food}{it.qty ? ` · ${it.qty}` : ""}</div>
-                      <div className="num" style={{ fontSize: 12.5, color: P.faint, marginTop: 2 }}>{it.kcal} kcal · P {it.p} · C {it.c} · G {it.f}</div>
+                      <div className="num" style={{ fontSize: 12.5, color: P.faint, marginTop: 2 }}>{Math.round(it.kcal * 10) / 10} kcal · P {it.p} · C {it.c} · G {it.f}</div>
                     </div>
                     <button onClick={() => quitar(ci, ii)} aria-label={`Quitar ${it.food}`} style={{ width: 36, height: 36, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={16} /></button>
                   </div>
