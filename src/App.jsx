@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v595";
+const BUILD = "v596";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33730,7 +33730,7 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
 /* Mi IA: cada persona conecta SU clave (Gemini, Claude o ChatGPT). La clave viaja una vez al servidor,
    se prueba y se guarda allá; el navegador nunca la vuelve a recibir (solo "conectada · …1234"). */
 const MI_IA_PROV = {
-  gemini: { nombre: "Gemini", sub: "Google · tiene plan gratuito", url: "https://aistudio.google.com/apikey", empieza: "AIza…",
+  gemini: { nombre: "Gemini", sub: "Google · tiene plan gratuito", url: "https://aistudio.google.com/apikey", empieza: "AQ… o AIza…",
     pasos: ["Toca el enlace de abajo e inicia sesión con tu cuenta de Google.", "Toca «Crear clave de API». Si te pide un proyecto, elige «Crear proyecto nuevo».", "Toca «Copiar» en la clave que aparece.", "Vuelve aquí, pégala y toca Conectar."] },
   anthropic: { nombre: "Claude", sub: "Anthropic · se cobra por uso", url: "https://console.anthropic.com/settings/keys", empieza: "sk-ant-…",
     pasos: ["Toca el enlace de abajo e inicia sesión (o crea tu cuenta).", "En «Billing» agrega saldo: con unos pocos dólares alcanza. Sin saldo no funciona.", "En «API Keys» toca «Create Key», ponle un nombre y créala.", "Copia la clave ahora: no se vuelve a mostrar. Pégala aquí y toca Conectar."] },
