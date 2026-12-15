@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v598";
+const BUILD = "v599";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -12128,6 +12128,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const [setDragging, setSetDragging] = useState(null); // {ei, si}
   const [setDragOver, setSetDragOver] = useState(null); // {ei, si}
   const setDragRef = useRef({ blockUntil: 0 });
+  const holdBadge = useRef({ t: null, fired: false });   // mantener pulsado el número de serie → opciones de la serie
   const setFromRef = useRef(null);
   const setOverRef = useRef(null);
   const startSetDrag = (ei, si) => {
@@ -12969,9 +12970,13 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               )}
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
-              <button onClick={() => setOpcSerie({ ei: r.ei, si: r.si })} aria-expanded={!!opcSerie}
-                aria-label={`Opciones de la ${dónde}: tipo, técnicas, nota, discos`}
-                style={{ width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+              <button
+                onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } if (block.group || !puedeEditar) setOpcSerie({ ei: r.ei, si: r.si }); else setTipoEn({ ei: r.ei, si: r.si }); }}
+                onPointerDown={() => { const h = holdBadge.current; h.fired = false; clearTimeout(h.t); h.t = setTimeout(() => { h.fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch {} setOpcSerie({ ei: r.ei, si: r.si }); }, 520); }}
+                onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label={block.group || !puedeEditar ? `Opciones de la ${dónde}` : `Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
               </span>
