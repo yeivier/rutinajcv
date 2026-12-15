@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v596";
+const BUILD = "v597";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33743,23 +33743,25 @@ const MiIASheet = ({ open, onClose, toast }) => {
   const [clave, setClave] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [okMsg, setOkMsg] = useState("");
   const llamar = async (body) => {
     const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 45000);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "No se pudo completar. Inténtalo de nuevo.");
     return j;
   };
+  const avisar = (t) => { setOkMsg(t); setTimeout(() => setOkMsg(""), 4000); };
   const recargar = () => llamar({ op: "keystatus" }).then((j) => setSt({ keys: j.keys || [] }));
   useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); recargar().catch((e) => { setSt({ keys: [] }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const conectar = async () => {
     setBusy(true); setErr("");
-    try { await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setClave(""); await recargar(); toast && toast(`✓ ${MI_IA_PROV[prov].nombre} conectado`); }
+    try { await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setClave(""); await recargar(); avisar(`✓ ${MI_IA_PROV[prov].nombre} conectada y funcionando`); }
     catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const accion = async (body, ok) => {
     setBusy(true); setErr("");
-    try { await llamar(body); await recargar(); ok && toast && toast(ok); } catch (e) { setErr(e.message); }
+    try { await llamar(body); await recargar(); ok && avisar(ok); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const keys = (st && st.keys) || [];
@@ -33769,6 +33771,8 @@ const MiIASheet = ({ open, onClose, toast }) => {
     <Sheet open={open} onClose={onClose} title="Mi IA" tall>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {!st && !err && <LoadingBlock label="Cargando…" />}
+        {okMsg && <div role="status" style={{ background: "rgba(52,199,89,.16)", color: "#34C759", borderRadius: 14, padding: "12px 14px", fontSize: 15, fontWeight: 600 }}>{okMsg}</div>}
+        {st && keys.length === 0 && <div style={{ background: "#1C1C1E", borderRadius: 14, padding: "12px 14px", fontSize: 15, color: P.faint }}>Sin conectar: usas la IA gratuita de la plataforma.</div>}
         {st && keys.length > 0 && (
           <>
             <div style={{ background: "#1C1C1E", borderRadius: 18, overflow: "hidden" }}>
@@ -33875,6 +33879,15 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   const [cuentaOpen, setCuentaOpen] = useState(false);
   const [subOpen, setSubOpen] = useState(false);
   const [miIaOpen, setMiIaOpen] = useState(false);
+  const [miIaTxt, setMiIaTxt] = useState("");   // "Gemini" | "Gemini · Claude" | "Sin conectar"
+  useEffect(() => {
+    if (!open || miIaOpen) return;
+    let vivo = true;
+    fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ op: "keystatus" }) }, 15000)
+      .then((r) => r.json()).then((j) => { if (!vivo) return; const ks = (j && j.keys) || []; setMiIaTxt(ks.length ? ks.map((k) => (MI_IA_PROV[k.provider] || {}).nombre || k.provider).join(" · ") : "Sin conectar"); })
+      .catch(() => { if (vivo) setMiIaTxt(""); });
+    return () => { vivo = false; };
+  }, [open, miIaOpen]);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [rmFormula] = useRmFormula();
   const [confirmBorrar, setConfirmBorrar] = useState(false);
@@ -33902,7 +33915,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           valor={bg ? "A medida" : theme === "auto" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
         <AjFila Icon={Ruler} label="Unidades" valor={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
         <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
-        <AjFila Icon={Sparkles} label="Mi IA (tu propia clave)" onClick={() => setMiIaOpen(true)} />
+        <AjFila Icon={Sparkles} label="Mi IA (tu propia clave)" valor={miIaTxt || undefined} onClick={() => setMiIaOpen(true)} />
         <AjFila Icon={Sparkles} label="Botón flotante de IA" last switchOn={aiFab} onSwitch={setAiFab} />
       </AjGrupo>
 
