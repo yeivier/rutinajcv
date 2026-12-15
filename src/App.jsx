@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v594";
+const BUILD = "v595";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33738,7 +33738,7 @@ const MI_IA_PROV = {
     pasos: ["Toca el enlace de abajo e inicia sesión en la plataforma de OpenAI.", "En «Billing» agrega saldo: con unos pocos dólares alcanza. Sin saldo no funciona.", "En «API keys» toca «Create new secret key», ponle un nombre y créala.", "Copia la clave ahora: no se vuelve a mostrar. Pégala aquí y toca Conectar."] },
 };
 const MiIASheet = ({ open, onClose, toast }) => {
-  const [st, setSt] = useState(null);
+  const [st, setSt] = useState(null);          // { keys: [{ provider, last4, principal }] }
   const [prov, setProv] = useState("gemini");
   const [clave, setClave] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33749,42 +33749,56 @@ const MiIASheet = ({ open, onClose, toast }) => {
     if (!r.ok) throw new Error(j.error || "No se pudo completar. Inténtalo de nuevo.");
     return j;
   };
-  useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); llamar({ op: "keystatus" }).then(setSt).catch((e) => { setSt({ connected: false }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recargar = () => llamar({ op: "keystatus" }).then((j) => setSt({ keys: j.keys || [] }));
+  useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); recargar().catch((e) => { setSt({ keys: [] }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const conectar = async () => {
     setBusy(true); setErr("");
-    try { const j = await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setSt(j); setClave(""); toast && toast(`✓ ${MI_IA_PROV[prov].nombre} conectado`); }
+    try { await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setClave(""); await recargar(); toast && toast(`✓ ${MI_IA_PROV[prov].nombre} conectado`); }
     catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  const desconectar = async () => {
+  const accion = async (body, ok) => {
     setBusy(true); setErr("");
-    try { await llamar({ op: "delkey" }); setSt({ connected: false }); toast && toast("IA desconectada"); } catch (e) { setErr(e.message); }
+    try { await llamar(body); await recargar(); ok && toast && toast(ok); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
+  const keys = (st && st.keys) || [];
+  const conectada = (k) => keys.some((x) => x.provider === k);
   const info = MI_IA_PROV[prov];
   return (
-    <Sheet open={open} onClose={onClose} title="Mi IA">
+    <Sheet open={open} onClose={onClose} title="Mi IA" tall>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {!st && !err && <LoadingBlock label="Cargando…" />}
-        {st && st.connected && (
+        {st && keys.length > 0 && (
           <>
-            <div style={{ background: "#1C1C1E", borderRadius: 18, padding: "16px 18px" }}>
-              <div style={{ fontSize: 13.5, color: "#34C759", fontWeight: 600 }}>Conectada</div>
-              <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{(MI_IA_PROV[st.provider] || {}).nombre || st.provider}</div>
-              <div className="num" style={{ fontSize: 14, color: P.faint, marginTop: 4 }}>Clave terminada en …{st.last4}</div>
-            </div>
-            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>El Coach IA, la lectura de comidas y el resto de la IA usan tu cuenta. Si tu clave falla o se queda sin saldo, la app vuelve sola a la IA gratuita.</div>
-            <button disabled={busy} onClick={desconectar} style={{ height: 50, borderRadius: 16, background: "#1C1C1E", color: P.red, fontSize: 16, fontWeight: 600 }}>Desconectar</button>
-          </>
-        )}
-        {st && !st.connected && (
-          <>
-            <div style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2 }}>
-              {Object.entries(MI_IA_PROV).map(([k, v]) => (
-                <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 650, background: prov === k ? "#C8F000" : "transparent", color: prov === k ? "#000" : P.dim }}>{v.nombre}</button>
+            <div style={{ background: "#1C1C1E", borderRadius: 18, overflow: "hidden" }}>
+              {keys.map((k, i) => (
+                <div key={k.provider} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 8px 12px 16px", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 17, fontWeight: 650 }}>{(MI_IA_PROV[k.provider] || {}).nombre || k.provider}</div>
+                    <div className="num" style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>…{k.last4}</div>
+                  </div>
+                  {k.principal
+                    ? <span style={{ fontSize: 12.5, fontWeight: 700, color: "#000", background: "#C8F000", borderRadius: 999, padding: "4px 10px" }}>Principal</span>
+                    : <button disabled={busy} onClick={() => accion({ op: "setprincipal", provider: k.provider }, "Principal actualizada")} style={{ fontSize: 13.5, fontWeight: 600, color: P.dim, padding: "6px 8px" }}>Usar primero</button>}
+                  <button disabled={busy} onClick={() => accion({ op: "delkey", provider: k.provider }, "Desconectada")} aria-label={`Desconectar ${(MI_IA_PROV[k.provider] || {}).nombre || k.provider}`} style={{ width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", color: P.red }}><Trash2 size={17} /></button>
+                </div>
               ))}
             </div>
-            <div style={{ fontSize: 14, color: P.faint }}>{info.sub}</div>
+            <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>{keys.length > 1 ? "Se usa la principal; si falla o se queda sin saldo, la app prueba las otras y, al final, la IA gratuita." : "Si tu clave falla o se queda sin saldo, la app vuelve sola a la IA gratuita."}</div>
+          </>
+        )}
+        {st && (
+          <>
+            <div style={{ fontSize: 13, fontWeight: 700, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "6px 4px -4px" }}>{keys.length ? "Conectar otra" : "Conectar"}</div>
+            <div style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2 }}>
+              {Object.entries(MI_IA_PROV).map(([k, v]) => (
+                <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 650, background: prov === k ? "#C8F000" : "transparent", color: prov === k ? "#000" : P.dim, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                  {v.nombre}{conectada(k) && <span aria-label="conectada" style={{ width: 7, height: 7, borderRadius: "50%", background: prov === k ? "#000" : "#34C759" }} />}
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: 14, color: P.faint }}>{info.sub}{conectada(prov) ? " · ya conectada: pegar una clave nueva la reemplaza" : ""}</div>
             <div style={{ background: "#1C1C1E", borderRadius: 16, padding: "6px 14px" }}>
               {info.pasos.map((t, i) => (
                 <div key={i} style={{ display: "flex", gap: 12, padding: "9px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
