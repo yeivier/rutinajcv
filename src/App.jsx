@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v585";
+const BUILD = "v586";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -21521,15 +21521,27 @@ const NUTRI_LEER_SYS = `Eres un lector de información nutricional. Recibes una 
 {"comidas":[{"nombre":"Desayuno","items":[{"food":"Avena","qty":"50 g","kcal":190,"p":6.5,"c":33,"f":3.5}]}],"estimado":false,"nota":"texto corto opcional"}
 Reglas: kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
 const limpiarComidasIA = (parsed) => {
-  const num2 = (v) => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 0; };
-  return (Array.isArray(parsed && parsed.comidas) ? parsed.comidas : []).map((c) => ({
-    nombre: String((c && c.nombre) || "Comida").trim().slice(0, 40) || "Comida",
-    items: (Array.isArray(c && c.items) ? c.items : []).filter((it) => it && String(it.food || "").trim()).map((it) => {
-      const p = Math.round(num2(it.p) * 10) / 10, cc = Math.round(num2(it.c) * 10) / 10, f = Math.round(num2(it.f) * 10) / 10;
-      let kcal = Math.round(num2(it.kcal)); if (!kcal && (p || cc || f)) kcal = Math.round(p * 4 + cc * 4 + f * 9);
-      return { id: uid(), food: String(it.food).trim().slice(0, 80), qty: String(it.qty || "").trim().slice(0, 30), kcal, p, c: cc, f };
-    }),
-  })).filter((c) => c.items.length);
+  const num2 = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 0; };
+  const pick = (o, ...ks) => { for (const k of ks) if (o && o[k] != null && o[k] !== "") return o[k]; return ""; };
+  // La IA a veces cambia los nombres de los campos o devuelve una lista suelta: se aceptan las variantes comunes.
+  let lista = Array.isArray(parsed) ? parsed : pick(parsed, "comidas", "meals", "comida", "alimentos", "items", "foods");
+  if (!Array.isArray(lista)) lista = [];
+  if (lista.length && lista.every((x) => x && (x.food != null || x.alimento != null || x.nombre != null) && x.items == null && x.alimentos == null)) lista = [{ nombre: "Comida", items: lista }];
+  return lista.map((c) => {
+    const its = pick(c, "items", "alimentos", "foods", "ingredientes");
+    return {
+      nombre: String(pick(c, "nombre", "name", "comida") || "Comida").trim().slice(0, 40) || "Comida",
+      items: (Array.isArray(its) ? its : []).map((it) => {
+        const food = String(pick(it, "food", "alimento", "nombre", "name")).trim();
+        const p = Math.round(num2(pick(it, "p", "proteina", "proteína", "protein")) * 10) / 10;
+        const cc = Math.round(num2(pick(it, "c", "carbohidratos", "carbs", "carbohydrates")) * 10) / 10;
+        const f = Math.round(num2(pick(it, "f", "grasa", "grasas", "fat")) * 10) / 10;
+        let kcal = Math.round(num2(pick(it, "kcal", "calorias", "calorías", "calories")));
+        if (!kcal && (p || cc || f)) kcal = Math.round(p * 4 + cc * 4 + f * 9);
+        return { id: uid(), food: food.slice(0, 80), qty: String(pick(it, "qty", "cantidad", "porcion", "porción")).trim().slice(0, 30), kcal, p, c: cc, f };
+      }).filter((it) => it.food && !/^total/i.test(it.food)),
+    };
+  }).filter((c) => c.items.length);
 };
 
 const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
@@ -21566,7 +21578,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
       const txt = (data.content || []).map((b) => b.text || "").join("");
       let parsed; try { parsed = parseExamJson(txt); } catch { throw new Error("La IA no devolvió datos legibles. Prueba con una foto más nítida."); }
       const comidas = limpiarComidasIA(parsed);
-      if (!comidas.length) throw new Error("No encontré información nutricional en ese archivo.");
+      if (!comidas.length) throw new Error(`No encontré información nutricional en ese archivo. La IA respondió: ${txt.replace(/\s+/g, " ").slice(0, 160)}`);
       setRes({ comidas, estimado: !!parsed.estimado, nota: String(parsed.nota || "").slice(0, 200) });
     } catch (e) { setErr(e.message || "No pude leer el archivo."); }
     setBusy(false);
