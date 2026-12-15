@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v599";
+const BUILD = "v600";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -1078,6 +1078,24 @@ const SET_TYPES = {
   pfi:      setType("Pre-fatiga iso", "PFI", "pfi"),
   density:  setType("Serie de densidad (Density set)", "DNS", "density"),
   fst:      setType("FST-7 (Fascia Stretch)", "FST", "fst"),
+};
+
+/* Cuerpo plegable con animación suave de altura (como un acordeón de iPhone). Si nunca se abrió, ni siquiera se dibuja:
+   la sesión arranca con todos los ejercicios cerrados y más liviana. */
+const Plegable = ({ abierto, montar, children }) => {
+  const [anim, setAnim] = useState(false);
+  const primera = useRef(true);
+  useEffect(() => {
+    if (primera.current) { primera.current = false; return; }
+    setAnim(true); const t = setTimeout(() => setAnim(false), 380); return () => clearTimeout(t);
+  }, [abierto]);
+  return (
+    <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .34s cubic-bezier(.32,.72,0,1)" }}>
+      <div style={{ minHeight: 0, overflow: abierto && !anim ? "visible" : "hidden", opacity: abierto ? 1 : 0, visibility: abierto ? "visible" : "hidden", transition: `opacity .22s ease, visibility 0s linear ${abierto ? 0 : 340}ms` }}>
+        {montar ? children : null}
+      </div>
+    </div>
+  );
 };
 
 // Letra que se ve en el número de la serie según su tipo (la serie normal conserva su número).
@@ -12798,24 +12816,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     // (nombre y avance) que se abre al tocarla.
     const plegable = soloRow == null;
     const sinNombre = !block.group && exs[block.ei].name === "";
-    const abiertoB = true;   // todos los ejercicios desplegados, cada uno con sus tres puntos (como en la referencia)
-    if (!abiertoB) {
-      const hechas = block.rows.filter((r) => exs[r.ei].sets[r.si].done).length;
-      const completo = hechas === block.rows.length && hechas > 0;
-      return (
-        <button onClick={() => setOvr((o) => ({ ...o, [bi]: true }))} aria-expanded={false}
-          aria-label={`Abrir ${titulo}: ${hechas} de ${block.rows.length} series hechas`}
-          style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", minHeight: 58, padding: "0 16px", borderRadius: 20, background: sesCardFill(), color: SES.ink }}>
-          <span style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-            background: completo ? SES.ink : "transparent", border: completo ? "none" : `1.5px solid ${SES.line}`, color: SES.card }}>
-            {completo && <Check size={14} strokeWidth={3} />}
-          </span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: "-.01em", color: completo ? SES.dim : SES.ink, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
-          <span style={{ fontSize: 14, fontWeight: 500, color: SES.faint, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{hechas}/{block.rows.length}</span>
-          <ChevronDown size={18} color={SES.faint} style={{ flexShrink: 0 }} />
-        </button>
-      );
-    }
+    // Todos arrancan cerrados; cada uno se abre o se cierra al tocar su cabecera. En Focus Mode (una serie) siempre abierto.
+    const abiertoB = soloRow != null || !!ovr[bi];
+    const montado = soloRow != null || ovr[bi] !== undefined;
+    const hechasB = block.rows.filter((r) => exs[r.ei].sets[r.si].done).length;
+    const alternar = () => setOvr((o) => ({ ...o, [bi]: !o[bi] }));
     return (
       <div style={{ background: "transparent", border: "none", padding: "14px 0 6px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -12837,7 +12842,10 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 style={{ width: "100%", boxSizing: "border-box", fontSize: 12, fontWeight: 700, color: SES.ink,
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
-              <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+              <button onClick={alternar} aria-expanded={abiertoB} aria-label={`${abiertoB ? "Cerrar" : "Abrir"} ${titulo}`} style={{ display: "block", width: "100%", textAlign: "left", padding: 0 }}>
+                <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+                {!abiertoB && <span className="num" style={{ display: "block", fontSize: 14, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
+              </button>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
                 que ya está en cada fila (reps/RIR objetivo) y en el propio
@@ -12857,7 +12865,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             style={{ width: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink }}>
             <MoreHorizontal size={28} strokeWidth={2} />
           </button>
+          <button onClick={alternar} aria-expanded={abiertoB} aria-label={abiertoB ? "Cerrar ejercicio" : "Abrir ejercicio"}
+            style={{ width: 40, height: 44, marginLeft: -6, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}>
+            <ChevronDown size={24} strokeWidth={2} style={{ transform: abiertoB ? "rotate(180deg)" : "none", transition: "transform .34s cubic-bezier(.32,.72,0,1)" }} />
+          </button>
         </div>
+        <Plegable abierto={abiertoB} montar={montado}>
         {(indicaciones || tempo || primeraVez) && (
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "18px 20px", borderRadius: 26, background: SES.card, border: `1px solid ${SES.line}` }}>
             {indicaciones || tempo ? <Sparkles size={24} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: SES.ink }} /> : <Lightbulb size={24} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 3, color: SES.faint }} />}
@@ -13050,6 +13063,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           </div>
         )}
         {soloRow == null && franjaHistorial(block, bi)}
+        </Plegable>
       </div>
     );
   };
