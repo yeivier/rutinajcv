@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v593";
+const BUILD = "v594";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33730,9 +33730,12 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
 /* Mi IA: cada persona conecta SU clave (Gemini, Claude o ChatGPT). La clave viaja una vez al servidor,
    se prueba y se guarda allá; el navegador nunca la vuelve a recibir (solo "conectada · …1234"). */
 const MI_IA_PROV = {
-  gemini: { nombre: "Gemini", sub: "Google · tiene plan gratuito", url: "https://aistudio.google.com/apikey" },
-  anthropic: { nombre: "Claude", sub: "Anthropic · se cobra por uso", url: "https://console.anthropic.com/settings/keys" },
-  openai: { nombre: "ChatGPT", sub: "OpenAI · se cobra por uso", url: "https://platform.openai.com/api-keys" },
+  gemini: { nombre: "Gemini", sub: "Google · tiene plan gratuito", url: "https://aistudio.google.com/apikey", empieza: "AIza…",
+    pasos: ["Toca el enlace de abajo e inicia sesión con tu cuenta de Google.", "Toca «Crear clave de API». Si te pide un proyecto, elige «Crear proyecto nuevo».", "Toca «Copiar» en la clave que aparece.", "Vuelve aquí, pégala y toca Conectar."] },
+  anthropic: { nombre: "Claude", sub: "Anthropic · se cobra por uso", url: "https://console.anthropic.com/settings/keys", empieza: "sk-ant-…",
+    pasos: ["Toca el enlace de abajo e inicia sesión (o crea tu cuenta).", "En «Billing» agrega saldo: con unos pocos dólares alcanza. Sin saldo no funciona.", "En «API Keys» toca «Create Key», ponle un nombre y créala.", "Copia la clave ahora: no se vuelve a mostrar. Pégala aquí y toca Conectar."] },
+  openai: { nombre: "ChatGPT", sub: "OpenAI · se cobra por uso", url: "https://platform.openai.com/api-keys", empieza: "sk-…",
+    pasos: ["Toca el enlace de abajo e inicia sesión en la plataforma de OpenAI.", "En «Billing» agrega saldo: con unos pocos dólares alcanza. Sin saldo no funciona.", "En «API keys» toca «Create new secret key», ponle un nombre y créala.", "Copia la clave ahora: no se vuelve a mostrar. Pégala aquí y toca Conectar."] },
 };
 const MiIASheet = ({ open, onClose, toast }) => {
   const [st, setSt] = useState(null);
@@ -33782,8 +33785,16 @@ const MiIASheet = ({ open, onClose, toast }) => {
               ))}
             </div>
             <div style={{ fontSize: 14, color: P.faint }}>{info.sub}</div>
-            <a href={info.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, color: P.text, textDecoration: "underline" }}>Crear mi clave de {info.nombre}</a>
-            <input value={clave} onChange={(e) => setClave(e.target.value)} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Pega aquí tu clave"
+            <div style={{ background: "#1C1C1E", borderRadius: 16, padding: "6px 14px" }}>
+              {info.pasos.map((t, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, padding: "9px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+                  <span className="num" style={{ width: 22, height: 22, borderRadius: 11, background: "#2C2C2E", color: P.dim, fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
+                  <span style={{ fontSize: 14.5, lineHeight: 1.4, color: P.text }}>{t}</span>
+                </div>
+              ))}
+            </div>
+            <a href={info.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15.5, fontWeight: 600, color: P.text, textDecoration: "underline" }}>Crear mi clave de {info.nombre}</a>
+            <input value={clave} onChange={(e) => setClave(e.target.value)} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder={`Pega aquí tu clave (${info.empieza})`}
               style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 16, outline: "none" }} />
             <button disabled={busy || clave.trim().length < 20} onClick={conectar}
               style={{ height: 54, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 17, fontWeight: 700, opacity: busy || clave.trim().length < 20 ? 0.5 : 1 }}>{busy ? "Verificando…" : "Conectar"}</button>
