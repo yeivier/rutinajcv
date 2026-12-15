@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v604";
+const BUILD = "v605";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -12390,15 +12390,6 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   }, [blocks]);
   // Ejercicio en curso: el primero con alguna serie sin marcar.
   const activoBi = blocks.findIndex((b) => b.rows.some((r) => { const st = exs[r.ei] && exs[r.ei].sets[r.si]; return st && !st.done; }));
-  // Al terminar un ejercicio, la pantalla baja sola al siguiente.
-  const activoAntes = useRef(activoBi);
-  useEffect(() => {
-    if (activoAntes.current !== activoBi && activoBi > 0) {
-      const el = document.getElementById(`fm-b-${activoBi}`);
-      if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-    }
-    activoAntes.current = activoBi;
-  }, [activoBi]);
   // Al entrar a Focus Mode, empezar en la primera serie pendiente.
   useEffect(() => {
     if (!focusUno || !flatSets.length) return;
