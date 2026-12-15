@@ -5,6 +5,67 @@
 [build.environment]
   NETLIFY_NEXT_PLUGIN_SKIP = "true"
 
+# Conector MCP (Claude / ChatGPT): el servidor vive en una función de Supabase; acá solo se le da una dirección limpia.
+[[redirects]]
+  from = "/mcp"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/mcp"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/token"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/token"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/register"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/register"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/login"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/oauth/login"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/info"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/oauth/info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/.well-known/oauth-protected-resource"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/mcp"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/.well-known/oauth-protected-resource/mcp"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/.well-known/oauth-authorization-server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/openid-configuration"
+  to = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp/.well-known/openid-configuration"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/authorize"
+  to = "/oauth-authorize.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -69,3 +130,12 @@
   for = "/chunk-*.js"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Página de autorización del conector: nunca en caché, sin iframes, sin enviar la dirección de origen.
+[[headers]]
+  for = "/oauth-authorize.html"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"

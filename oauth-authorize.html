@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="noindex" />
+<title>Conectar con FORJA</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+  body { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 20px; }
+  main { width: 100%; max-width: 400px; }
+  h1 { font-size: 28px; letter-spacing: -.03em; margin: 0 0 6px; }
+  p.sub { margin: 0 0 22px; color: #8E8E93; font-size: 16px; line-height: 1.45; }
+  .card { background: #1C1C1E; border-radius: 22px; padding: 18px; }
+  .app { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 17px; }
+  .app b { font-weight: 700; }
+  .host { color: #8E8E93; font-size: 13px; }
+  ul { margin: 0 0 16px; padding: 0 0 0 18px; color: #D1D1D6; font-size: 15px; line-height: 1.55; }
+  label { display: block; font-size: 13px; color: #8E8E93; margin: 12px 0 6px; }
+  input { width: 100%; height: 50px; border-radius: 14px; border: 0; background: #2C2C2E; color: #fff; font-size: 17px; padding: 0 14px; outline: none; }
+  input:focus { box-shadow: 0 0 0 2px #C8F000; }
+  button { width: 100%; height: 52px; margin-top: 18px; border: 0; border-radius: 16px; background: #C8F000; color: #000; font-size: 17px; font-weight: 700; }
+  button[disabled] { opacity: .5; }
+  .err { color: #FF453A; font-size: 15px; min-height: 20px; margin-top: 12px; }
+  .fine { color: #636366; font-size: 12.5px; margin-top: 16px; line-height: 1.45; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FORJA</h1>
+  <p class="sub" id="sub">Verificando la solicitud…</p>
+  <form class="card" id="f" autocomplete="on" hidden>
+    <div class="app"><span>🔗</span><span><b id="app">Aplicación</b><br><span class="host" id="host"></span></span></div>
+    <ul>
+      <li>Leer tus entrenamientos, progreso, peso y plan.</li>
+      <li>Guardar rutinas nuevas en tu cuenta (nunca borra ni cambia lo que ya tienes).</li>
+      <li id="coachli">Si eres coach, también verá los datos de tus alumnos.</li>
+    </ul>
+    <label for="u">Usuario de FORJA</label>
+    <input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required />
+    <label for="p">Clave</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required />
+    <div class="err" id="err" role="alert"></div>
+    <button id="go" type="submit">Autorizar</button>
+    <div class="fine">Tu clave solo se usa para verificar tu cuenta y no se la damos a la aplicación. Puedes cortar el acceso cambiando tu clave en FORJA.</div>
+  </form>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var KEYS = ["client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "response_type", "resource", "scope"];
+  var params = {}; KEYS.forEach(function (k) { if (q.has(k)) params[k] = q.get(k); });
+  var $ = function (id) { return document.getElementById(id); };
+  var sub = $("sub"), f = $("f"), err = $("err"), go = $("go");
+  function fallo(t) { sub.textContent = t; f.hidden = true; }
+  var info = new URLSearchParams(params).toString();
+  fetch("/oauth/info?" + info, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) return fallo(j.error || "Solicitud no válida. Vuelve a intentarlo desde la aplicación.");
+    $("app").textContent = j.app; $("host").textContent = "Volverá a " + j.host;
+    sub.textContent = "Una aplicación pide acceso a tu cuenta.";
+    f.hidden = false; $("u").focus();
+  }).catch(function () { fallo("No se pudo verificar la solicitud. Revisa tu conexión."); });
+  f.addEventListener("submit", function (e) {
+    e.preventDefault(); err.textContent = ""; go.disabled = true; go.textContent = "Verificando…";
+    var body = Object.assign({}, params, { user: $("u").value, pass: $("p").value });
+    fetch("/oauth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Error inesperado." }; }); })
+      .then(function (j) {
+        if (j.ok && j.redirect) { go.textContent = "Conectado ✓"; location.replace(j.redirect); return; }
+        err.textContent = j.error || "No se pudo autorizar."; go.disabled = false; go.textContent = "Autorizar"; $("p").value = ""; $("p").focus();
+      }).catch(function () { err.textContent = "Sin conexión. Inténtalo de nuevo."; go.disabled = false; go.textContent = "Autorizar"; });
+  });
+})();
+</script>
+</body>
+</html>
