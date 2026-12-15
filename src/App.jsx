@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v608";
+const BUILD = "v609";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -291,6 +291,16 @@ const ACCENTS = [
   { id: "rosa", name: "Rosa", light: { c: "#DB2777", ink: "#FFFFFF" }, dark: { c: "#FF6FA5", ink: "#33001A" } },
 ];
 const ACCENT_BY_ID = Object.fromEntries(ACCENTS.map((a) => [a.id, a]));
+// Acentos de la vista Apariencia: pocos y de alto contraste sobre negro. "tema" = lima de fábrica.
+const ACENTOS_CURADOS = [
+  { id: "tema", name: "Lima", color: "#C8F000", ink: "#000000" },
+  { id: "verde", name: "Verde", color: "#2FCB78", ink: "#062114" },
+  { id: "turquesa", name: "Turquesa", color: "#41C7D6", ink: "#03222A" },
+  { id: "azul", name: "Azul", color: "#4C9DFF", ink: "#04152E" },
+  { id: "ambar", name: "Ámbar", color: "#FFCB45", ink: "#2A1E00" },
+  { id: "rosa", name: "Rosa", color: "#FF6FA5", ink: "#33001A" },
+  { id: "onix", name: "Blanco", color: "#EDEDF2", ink: "#0A0A0C" },
+];
 // Color representativo para la muestra del selector (la variante clara se ve
 // bien como círculo sobre cualquier apariencia).
 const accentSwatch = (a) => (a.light ? a.light.c : null);
@@ -644,6 +654,15 @@ function setAppearance(kind) {
   marcarTemaElegido();
   if (kind === "custom") { if (!BG) BG = DEFAULT_BG; _persistBg(); applyTheme("light"); }
   else { BG = ""; _persistBg(); applyTheme(kind); }
+}
+// Vuelve a los valores de fábrica: modo automático, acento lima, sin fondo ni colores de fichas/secciones.
+function restablecerApariencia() {
+  BG = ""; _persistBg();
+  CARDBG = ""; SECBG = "";
+  try { window.localStorage.removeItem("forja-cardbg"); window.localStorage.removeItem("forja-secbg"); window.localStorage.removeItem("forja-theme-set"); } catch {}
+  applyAccentPref("tema");
+  applyTheme("auto");
+  try { window.localStorage.removeItem("forja-theme-set"); } catch {}
 }
 function useBg() {
   const [, force] = useState(0);
@@ -2942,6 +2961,24 @@ async function mapaEnParalelo(items, fn, limite = 8) {
   await Promise.all(Array.from({ length: Math.min(limite, lista.length) }, obrero));
   return out;
 }
+
+// Conteo de comidas de un día, el MISMO que ve Nutrición: comidas del plan (sin duplicados vacíos) + una fila "Registro rápido"
+// que agrupa todo lo registrado fuera del plan. Hoy y Nutrición usan esta función para no mostrar totales distintos.
+function resumenComidasDia(meals, history, key) {
+  const extras = (history && history.comidasDia && history.comidasDia[key]) || [];
+  const checks = (history && history.mealChecks && history.mealChecks[key]) || {};
+  const extraIds = new Set(extras.map((x) => x.id));
+  const vacia = (m) => !(m.items || []).some((it) => (it.food || "").trim()) && !(+m.kcal > 0) && !(m.notes || "").trim();
+  const plan = (meals || []).filter((m) => !extraIds.has(m.id))
+    .filter((m, _, arr) => !(vacia(m) && arr.some((o) => o !== m && !vacia(o) && String(o.name || "").trim().toLowerCase() === String(m.name || "").trim().toLowerCase())))
+    .filter((m, i, arr) => arr.findIndex((o) => o.id === m.id) === i);
+  const total = plan.length + (extras.length ? 1 : 0);
+  const hechas = plan.filter((m) => !!checks[m.id]).length + (extras.length && extras.every((x) => !!checks[x.id]) ? 1 : 0);
+  return { total, hechas };
+}
+
+// Espera como máximo `ms` por una lectura: si el servidor tarda o falla, devuelve `vacio` en vez de dejar una pantalla cargando para siempre.
+const conTope = (promesa, ms, vacio = null) => Promise.race([Promise.resolve(promesa).catch(() => vacio), new Promise((r) => setTimeout(() => r(vacio), ms))]);
 
 async function sGetKnown(key) {
   try {
@@ -15173,7 +15210,9 @@ function useTodayData(plan, history, allowedRoutines) {
     } else suggested = days[0];
   }
   const todayScheduled = scheduledDayFor(plan, new Date());
-  if (todayScheduled && days.some((d) => d.id === todayScheduled.id)) suggested = days.find((d) => d.id === todayScheduled.id);
+  // Si el día programado para hoy ya se entrenó hoy o ayer, "Hoy" pasa al siguiente en vez de mostrarlo otra vez pendiente.
+  const hechoReciente = todayScheduled && (history.sessions || []).some((s) => s.dayId === todayScheduled.id && [isoDate(new Date()), isoDate(new Date(Date.now() - 864e5))].includes(isoDate(new Date(s.date))));
+  if (todayScheduled && !hechoReciente && days.some((d) => d.id === todayScheduled.id)) suggested = days.find((d) => d.id === todayScheduled.id);
   const todayScheduled2 = scheduledDayFor2(plan, new Date());
   const suggested2 = todayScheduled2 && days.some((d) => d.id === todayScheduled2.id) ? todayScheduled2 : null;
   const suggested2Done = !!suggested2 && history.sessions.some((s) => isoDate(new Date(s.date)) === isoDate(new Date()) && s.dayId === suggested2.id);
@@ -17051,8 +17090,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   // desde el mismo history.mealChecks (nada nuevo, solo se muestra en dos
   // lugares).
   const mealsHoy = [...(n.meals || []), ...((history.comidasDia && history.comidasDia[todayKey]) || [])];
-  const mealsTotal = mealsHoy.length;
-  const mealsDoneCount = mealsHoy.filter((m) => (history.mealChecks && history.mealChecks[todayKey] && history.mealChecks[todayKey][m.id])).length;
+  const resComidas = resumenComidasDia(n.meals, history, todayKey);
+  const mealsTotal = resComidas.total;
+  const mealsDoneCount = resComidas.hechas;
   const unread = useUnreadChatCount(sid, "alumno");
 
   const pushChat = async (msg) => {
@@ -17541,7 +17581,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         const delDia = (arr) => (arr || []).find((x) => (x.date || "").slice(0, 10) === fechaVista);
         const bwD = delDia(history.bodyweight), slD = delDia(history.sleep), stD = delDia(history.steps);
         const mc = (history.mealChecks && history.mealChecks[fechaVista]) || {};
-        const comidasD = (n.meals || []).filter((m) => mc[m.id]).length;
+        const comidasD = resumenComidasDia(n.meals, history, fechaVista).hechas;
+        const comidasT = resumenComidasDia(n.meals, history, fechaVista).total;
         const pasado = fechaVista < todayKey;
         const estado = info.done ? "Entrenado" : !info.day ? "Descanso" : pasado ? "No se registró sesión" : "Programado";
         const filas = [
@@ -17552,7 +17593,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           { label: "Peso", value: bwD ? `${kg(bwD.kg)} kg` : "—", onClick: () => setStatDetail("peso") },
           { label: "Sueño", value: slD ? `${kg(slD.hours)} h` : "—", onClick: () => setStatDetail("sueno") },
           { label: "Pasos", value: stD ? Math.round(stD.count).toLocaleString("es-CL") : "—", onClick: () => setStatDetail("pasos") },
-          mealsTotal > 0 && { label: "Comidas", value: `${comidasD}/${mealsTotal}`, onClick: onOpenNutrition },
+          comidasT > 0 && { label: "Comidas", value: `${comidasD}/${comidasT}`, onClick: onOpenNutrition },
         ].filter(Boolean);
         const flecha = { width: 40, height: 40, borderRadius: "50%", background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
         return (
@@ -21887,7 +21928,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           </Anillo>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="num" style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.02em" }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
-            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{filasLista.filter((m) => (m.id === "__rapido" ? extrasHoy.every((x) => !!mealChecks[x.id]) : !!mealChecks[m.id])).length} de {filasLista.length} comidas</span>
+            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{resumenComidasDia(n.meals, history, hoyKeyN).hechas} de {resumenComidasDia(n.meals, history, hoyKeyN).total} comidas</span>
             <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 15, fontWeight: 600 }}>
               <ShoppingCart size={17} /> Lista de compras{shopping.length ? ` · ${shopPending}` : ""}
             </button>
@@ -26188,8 +26229,8 @@ const DashboardTab = ({ roster, toast }) => {
     let cancelled = false;
     (async () => {
       if (!_equipoCache.dash) setLoading(true);
-      const out = await mapaEnParalelo(roster.students, async (s) => {
-        const [plan, history] = await Promise.all([sGet(`forja-plan:${s.id}`), sGet(`forja-history:${s.id}`)]);
+      const out = await mapaEnParalelo((roster && roster.students) || [], async (s) => {
+        const [plan, history] = await Promise.all([conTope(sGet(`forja-plan:${s.id}`), 9000), conTope(sGet(`forja-history:${s.id}`), 9000)]);
         return ({
           id: s.id,
           name: s.name,
@@ -26198,7 +26239,7 @@ const DashboardTab = ({ roster, toast }) => {
         });
       });
       if (!cancelled) { _equipoCache.dash = out; setRows(out); setLoading(false); }
-    })();
+    })().catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [roster]);
 
@@ -26320,8 +26361,8 @@ const DashboardTab = ({ roster, toast }) => {
    ============================================================ */
 
 const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent, onOpenCobros, onOpenAtletas, onOpenProgresion, onOpenMensajes, onOpenTeam, teamSize }) => {
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState([]); // { id, name, sessions, chat, pay }
+  const [loading, setLoading] = useState(!_equipoCache.mono);
+  const [rows, setRows] = useState(_equipoCache.mono || []); // { id, name, sessions, chat, pay }
   const [staleOpen, setStaleOpen] = useState(false);
   const [detalle, setDetalle] = useState(null);   // "equipo" | "semana": hoja con gráfico y atletas
   // Reordenar los paneles del Panel del coach con mantener-pulsado (misma
@@ -26355,12 +26396,12 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
-      const out = await mapaEnParalelo(roster.students, async (s) => {
+      if (!_equipoCache.mono) setLoading(true);
+      const out = await mapaEnParalelo((roster && roster.students) || [], async (s) => {
         const [history, chat, pay] = await Promise.all([
-          sGet(`forja-history:${s.id}`),
-          sGet(`forja-chat:${s.id}`),
-          sGet(`forja-payments:${s.id}`),
+          conTope(sGet(`forja-history:${s.id}`), 9000),
+          conTope(sGet(`forja-chat:${s.id}`), 9000),
+          conTope(sGet(`forja-payments:${s.id}`), 9000),
         ]);
         return {
           id: s.id,
@@ -26373,8 +26414,8 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
           pay: pay || emptyPayments(),
         };
       });
-      if (!cancelled) { setRows(out); setLoading(false); }
-    })();
+      if (!cancelled) { _equipoCache.mono = out; setRows(out); setLoading(false); }
+    })().catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [roster]);
 
@@ -33852,8 +33893,10 @@ const MI_IA_PROV = {
   openai: { nombre: "ChatGPT", sub: "OpenAI · se cobra por uso", url: "https://platform.openai.com/api-keys", empieza: "sk-…",
     pasos: ["Toca el enlace de abajo e inicia sesión en la plataforma de OpenAI.", "En «Billing» agrega saldo: con unos pocos dólares alcanza. Sin saldo no funciona.", "En «API keys» toca «Create new secret key», ponle un nombre y créala.", "Copia la clave ahora: no se vuelve a mostrar. Pégala aquí y toca Conectar."] },
 };
+// Último estado conocido de Mi IA: al abrir la hoja ya se dibuja con esto (sin parpadeo ni "Cargando…") y se refresca por detrás.
+const _miIaCache = { st: null };
 const MiIASheet = ({ open, onClose, toast }) => {
-  const [st, setSt] = useState(null);          // { keys: [{ provider, last4, principal }] }
+  const [st, setSt] = useState(_miIaCache.st);          // { keys: [{ provider, last4, principal }] }
   const [prov, setProv] = useState("gemini");
   const [clave, setClave] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33866,8 +33909,8 @@ const MiIASheet = ({ open, onClose, toast }) => {
     return j;
   };
   const avisar = (t) => { setOkMsg(t); setTimeout(() => setOkMsg(""), 4000); };
-  const recargar = () => llamar({ op: "keystatus" }).then((j) => setSt({ keys: j.keys || [], modo: j.modo || "auto" }));
-  useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); recargar().catch((e) => { setSt({ keys: [] }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recargar = () => llamar({ op: "keystatus" }).then((j) => { const nuevo = { keys: j.keys || [], modo: j.modo || "auto" }; _miIaCache.st = nuevo; setSt(nuevo); });
+  useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(_miIaCache.st); recargar().catch((e) => { if (!_miIaCache.st) setSt({ keys: [] }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const conectar = async () => {
     setBusy(true); setErr("");
     try { await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setClave(""); await recargar(); avisar(`✓ ${MI_IA_PROV[prov].nombre} conectada y funcionando`); }
@@ -33956,15 +33999,9 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   const [accent, setAccent] = useAccent();
   const [bg, setBg] = useBg();
   const { cardBg, secBg, setCardBg, setSecBg } = useSurfaces();
-  const [pickerFichas, setPickerFichas] = useState(false);
-  const [pickerSecciones, setPickerSecciones] = useState(false);
-  const [avisoSup, setAvisoSup] = useState("");
-  const [pickerAcento, setPickerAcento] = useState(false);
-  const [pickerFondo, setPickerFondo] = useState(false);
   // Aviso cuando el fondo elegido hubo que aclararlo para que el texto
   // se siguiera leyendo. Va acá abajo y no en un toast: se entiende
   // mejor al lado del control que lo provocó.
-  const [avisoFondo, setAvisoFondo] = useState("");
   const [easy, setEasy] = useEasyMode();
   const [aiFab, setAiFab] = useAiFabVisible();
   const [weightUnit, setWeightUnitPref] = useWeightUnit();
@@ -34010,7 +34047,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
     if (!open || miIaOpen) return;
     let vivo = true;
     fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ op: "keystatus" }) }, 15000)
-      .then((r) => r.json()).then((j) => { if (!vivo) return; const ks = (j && j.keys) || []; setMiIaTxt(!ks.length ? "Sin conectar" : j.modo === "gratis" ? "Gratuita" : (!j.modo || j.modo === "auto") ? "Auto" : ((MI_IA_PROV[j.modo] || {}).nombre || j.modo)); })
+      .then((r) => r.json()).then((j) => { if (!vivo) return; const ks = (j && j.keys) || []; if (j && Array.isArray(j.keys)) _miIaCache.st = { keys: j.keys, modo: j.modo || "auto" }; setMiIaTxt(!ks.length ? "Sin conectar" : j.modo === "gratis" ? "Gratuita" : (!j.modo || j.modo === "auto") ? "Auto" : ((MI_IA_PROV[j.modo] || {}).nombre || j.modo)); })
       .catch(() => { if (vivo) setMiIaTxt(""); });
     return () => { vivo = false; };
   }, [open, miIaOpen]);
@@ -34037,8 +34074,8 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       </AjGrupo>
 
       <AjGrupo label="General">
-        <AjFila Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Apariencia"
-          valor={bg ? "A medida" : theme === "auto" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
+        <AjFila Icon={theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Apariencia"
+          valor={theme === "auto" ? "Automático" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
         <AjFila Icon={Ruler} label="Unidades" valor={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
         <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
         <AjFila Icon={Sparkles} label="Mi IA (tu propia clave)" valor={miIaTxt || undefined} onClick={() => setMiIaOpen(true)} />
@@ -34113,134 +34150,45 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       {/* Detalle "Tema": apariencia (claro/oscuro/personalizado + fondo a
           gusto) y color de acento — antes vivían siempre desplegados acá
           mismo, ahora quedan atrás de esta hoja. */}
-      <Sheet open={temaOpen} onClose={() => setTemaOpen(false)} title="Tema">
-        <SettingGroup>
-          <SettingRow Icon={bg ? Palette : theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Apariencia"
-            hint={bg ? "Personalizado — fondo a tu gusto" : theme === "auto" ? "Automático — claro de día y oscuro de noche, como tu teléfono" : theme === "dark" ? "Oscuro" : "Claro"}
-            control={<SectionSwitch items={[{ id: "auto", label: "Auto" }, { id: "light", label: "Claro" }, { id: "dark", label: "Oscuro" }, { id: "custom", label: "A medida" }]}
-              value={bg ? "custom" : (theme === "auto" || theme === "dark" || theme === "light" ? theme : "light")} onChange={setAppearance} />} />
-          {theme !== "dark" && bg && (
-            <div style={{ padding: "12px 16px", borderTop: `1px solid ${P.line}` }}>
-              <div style={{ fontSize: 12.5, color: P.faint, marginBottom: 12 }}>Color de fondo — elige un tono; se aplica a toda la app y a la sesión.</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {BG_PALETTE.map((fam) => (
-                  <div key={fam.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ width: 62, flexShrink: 0, fontSize: 12.5, color: P.faint2 }}>{fam.name}</span>
-                    <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                      {fam.tones.map((tone, ti) => {
-                        const on = (bg || "").toLowerCase() === tone.toLowerCase();
-                        return (
-                          <button key={tone} onClick={() => setBg(tone)} title={`${fam.name} ${ti + 1}`} aria-label={`Fondo ${fam.name} tono ${ti + 1}`}
-                            style={{ width: 34, height: 34, borderRadius: 999, flexShrink: 0, background: tone,
-                              border: on ? `2px solid ${P.text}` : `1px solid ${P.line}`,
-                              boxShadow: on ? `0 0 0 2px ${P.s1}` : "none",
-                              display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-                            {on && <Check size={15} color={P.text} strokeWidth={3} />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ width: 62, flexShrink: 0, fontSize: 12.5, color: P.faint2 }}>A tu gusto</span>
-                  <button onClick={() => setPickerFondo(true)} aria-label="Elegir un color de fondo cualquiera"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "7px 12px", borderRadius: 999,
-                      border: `1px dashed ${P.line}`, color: P.dim, fontSize: 12.5, fontWeight: 600 }}>
-                    <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 999, flexShrink: 0,
-                      background: "conic-gradient(#FF3B30, #FFCC00, #34C759, #00C7BE, #007AFF, #AF52DE, #FF3B30)" }} />
-                    Cualquier color
-                  </button>
-                </div>
+      <Sheet open={temaOpen} onClose={() => setTemaOpen(false)} title="Apariencia">
+        {/* Lista agrupada al estilo iOS: Modo (3 filas con ✓), Acento (una fila de colores) y Restablecer. */}
+        <AjGrupo label="Modo">
+          {[["auto", "Automático", Smartphone], ["light", "Claro", Sun], ["dark", "Oscuro", Moon]].map(([id, l, Ic], i, arr) => {
+            const on = (theme === "auto" || theme === "dark" || theme === "light" ? theme : "dark") === id;
+            return (
+              <div key={id} role="button" aria-pressed={on} onClick={() => setAppearance(id)}
+                style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, padding: "0 16px", minHeight: 52, cursor: "pointer" }}>
+                <Ic size={22} strokeWidth={1.7} color={P.text} style={{ flexShrink: 0 }} />
+                <span style={{ flex: 1, fontSize: 17, color: P.text }}>{l}</span>
+                {on && <Check size={22} strokeWidth={2.6} color={_oscuro() ? "#C8F000" : P.text} />}
+                {i < arr.length - 1 && <span aria-hidden style={{ position: "absolute", left: 52, right: 0, bottom: 0, height: 1, background: P.line }} />}
               </div>
-              {avisoFondo && (
-                <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: R_ROW, background: P.s3,
-                  fontSize: 12.5, color: P.dim, lineHeight: 1.45 }}>{avisoFondo}</div>
-              )}
-            </div>
-          )}
-          {/* Superficies a elección: fichas y secciones. */}
-          <div style={{ padding: "12px 16px", borderTop: `1px solid ${P.line}` }}>
-            <div style={{ fontSize: 15.5, fontWeight: 600, color: P.text, marginBottom: 2 }}>Fichas y secciones</div>
-            <div style={{ fontSize: 12.5, color: P.faint, marginBottom: 12 }}>Elige el color de fondo de las fichas (tarjetas) y de las secciones internas (paneles, burbujas, campos). Se ajusta solo si el texto dejara de leerse.</div>
-            {[
-              { id: "fichas", label: "Fichas", cur: cardBg, abrir: () => setPickerFichas(true), reset: () => { setCardBg(""); setAvisoSup(""); } },
-              { id: "secciones", label: "Secciones", cur: secBg, abrir: () => setPickerSecciones(true), reset: () => { setSecBg(""); setAvisoSup(""); } },
-            ].map((r) => (
-              <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, flexShrink: 0, background: r.cur || (r.id === "fichas" ? P.s1 : P.s2), border: `1px solid ${P.separatorStrong}` }} />
-                <span style={{ flex: 1, fontSize: 14.5, color: P.text }}>{r.label}{r.cur ? ` ${r.cur}` : " (del tema)"}</span>
-                <button onClick={r.abrir} aria-label={`Elegir color de ${r.label.toLowerCase()}`}
-                  style={{ padding: "8px 14px", borderRadius: 999, background: P.s3, color: P.text, fontSize: 13, fontWeight: 700 }}>Cambiar</button>
-                {r.cur && <button onClick={r.reset} aria-label={`Restablecer ${r.label.toLowerCase()}`}
-                  style={{ padding: "8px 12px", borderRadius: 999, color: P.faint, fontSize: 13, fontWeight: 600 }}>Restablecer</button>}
-              </div>
-            ))}
-            {avisoSup && <div style={{ marginTop: 4, padding: "8px 10px", borderRadius: R_ROW, background: P.s3, fontSize: 12.5, color: P.dim, lineHeight: 1.45 }}>{avisoSup}</div>}
-          </div>
-          {/* Color de acento — paleta amplia y personalizable. Tiñe los botones
-              primarios, los estados activos y la sesión de Entrenar. */}
-          <div style={{ padding: "12px 16px", borderTop: `1px solid ${P.line}` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-              <span style={{ width: 30, height: 30, borderRadius: 8, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Sparkles size={16} color={P.dim} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15.5, fontWeight: 600, color: P.text }}>Color de acento</div>
-                <div style={{ fontSize: 12.5, color: P.faint }}>{(acentoResuelto(accent) || ACCENTS[0]).name}{esAcentoCustom(accent) ? ` ${hexDeAcento(accent)}` : ""} — tiñe botones, activos y la sesión</div>
-              </div>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-              {ACCENTS.map((a) => {
-                const on = a.id === accent;
-                const sw = accentSwatch(a);
+            );
+          })}
+        </AjGrupo>
+        <AjGrupo label="Acento">
+          <div style={{ padding: "14px 16px 16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+              {ACENTOS_CURADOS.map((c) => {
+                const on = accent === c.id;
                 return (
-                  <button key={a.id} onClick={() => setAccent(a.id)} title={a.name} aria-label={`Acento ${a.name}`}
-                    style={{ width: 38, height: 38, borderRadius: 999, flexShrink: 0, position: "relative",
-                      background: sw || `conic-gradient(from 210deg, #0F8A4B, #0E8C9E, #0A6CFF, #4A5568, #6B4A2B, #0F8A4B)`,
-                      border: on ? `2px solid ${P.text}` : `1px solid ${P.line}`,
-                      boxShadow: on ? `0 0 0 2px ${P.bg}` : "none",
-                      display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-                    {on && <Check size={17} color="#FFFFFF" strokeWidth={3} />}
+                  <button key={c.id} onClick={() => setAccent(c.id)} aria-label={`Acento ${c.name}`} aria-pressed={on}
+                    style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, padding: 0, background: c.color,
+                      boxShadow: on ? `0 0 0 3px ${P.s1}, 0 0 0 5px ${c.color}` : "none", transition: "box-shadow .18s ease",
+                      display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    {on && <Check size={18} strokeWidth={3} color={c.ink} />}
                   </button>
                 );
               })}
-              <button onClick={() => setPickerAcento(true)}
-                aria-label="Elegir un color de acento cualquiera"
-                title="Color personalizado"
-                style={{ width: 38, height: 38, borderRadius: 999, flexShrink: 0, padding: 0,
-                  background: esAcentoCustom(accent) ? hexDeAcento(accent)
-                    : "conic-gradient(#FF3B30, #FFCC00, #34C759, #00C7BE, #007AFF, #AF52DE, #FF3B30)",
-                  border: esAcentoCustom(accent) ? `2px solid ${P.text}` : `1px dashed ${P.line}`,
-                  boxShadow: esAcentoCustom(accent) ? `0 0 0 2px ${P.bg}` : "none",
-                  display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {esAcentoCustom(accent)
-                  ? <Check size={17} color={tintaSobre(hexDeAcento(accent))} strokeWidth={3} />
-                  : <Plus size={17} color={P.text} strokeWidth={3} />}
-              </button>
             </div>
+            <div style={{ marginTop: 14, fontSize: 15, color: P.faint }}>{(ACENTOS_CURADOS.find((c) => c.id === accent) || {}).name || "Personalizado"}</div>
           </div>
-        </SettingGroup>
-        <ColorPickerSheet open={pickerAcento} onClose={() => setPickerAcento(false)}
-          title="Color de acento"
-          value={esAcentoCustom(accent) ? hexDeAcento(accent) : (accentSwatch(ACCENT_BY_ID[accent] || {}) || "#0A6CFF")}
-          onChange={(hex) => setAccent(ACCENT_CUSTOM_PREFIX + hex)} />
-        <ColorPickerSheet open={pickerFichas} onClose={() => setPickerFichas(false)}
-          title="Color de fichas" value={cardBg || P.s1}
-          onChange={(hex) => { const r = legibleCon(hex, P.text); setCardBg(r.hex); setAvisoSup(r.ajustado ? `${hex} dejaba el texto ilegible: se usó ${r.hex}, el tono más cercano que sí se lee.` : ""); }} />
-        <ColorPickerSheet open={pickerSecciones} onClose={() => setPickerSecciones(false)}
-          title="Color de secciones" value={secBg || P.s2}
-          onChange={(hex) => { const r = legibleCon(hex, P.text); setSecBg(r.hex); setAvisoSup(r.ajustado ? `${hex} dejaba el texto ilegible: se usó ${r.hex}, el tono más cercano que sí se lee.` : ""); }} />
-        <ColorPickerSheet open={pickerFondo} onClose={() => setPickerFondo(false)}
-          title="Color de fondo"
-          value={bg || DEFAULT_BG}
-          onChange={(hex) => {
-            const r = fondoLegible(hex);
-            setBg(r.hex);
-            setAvisoFondo(r.ajustado
-              ? `${hex} dejaba el texto ilegible: se usó ${r.hex}, el tono más cercano de ese mismo color que sí se lee.`
-              : "");
-          }} />
+        </AjGrupo>
+        <AjGrupo pie="Vuelve al modo automático, acento lima y colores de fábrica.">
+          <div role="button" onClick={restablecerApariencia} style={{ minHeight: 52, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, color: P.text, cursor: "pointer" }}>
+            Restablecer valores por defecto
+          </div>
+        </AjGrupo>
       </Sheet>
 
       {/* Detalle "Unidades" */}
@@ -36962,6 +36910,8 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
   }, [groups, statsByKey]);
   const groupsFiltrados = useMemo(() => groups.filter((g) => {
     if (proExterno === false && esRutinaPro(plan, g)) return false;   // "Mis rutinas" no mezcla las de atletas pro
+    // Una tarjeta llamada igual que la propia lista ("Mis rutinas") y sin ejercicios es solo un duplicado vacío: no se muestra.
+    if (String(g.label || "").trim().toLowerCase() === ROUTINE_MIA_LABEL.toLowerCase() && !(g.days || []).some((d) => (d.exs || []).length)) return false;
     if (soloPro && !esRutinaPro(plan, g)) return false;
     if (filtroTexto && !String(g.label || "").toLowerCase().includes(String(filtroTexto).toLowerCase())) return false;
     if (filtroMusc) {
@@ -41414,10 +41364,18 @@ const App = () => {
     }, 400);
   }, []);
 
+  const toastAt = useRef(0);
   const toast = useCallback((msg) => {
     setToastMsg(msg);
+    toastAt.current = Date.now();
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(null), 4200);
+    toastTimer.current = setTimeout(() => setToastMsg(null), 2600);
+  }, []);
+  // Un toque nuevo (otro menú, otra acción) cierra el aviso para que no quede pegado encima.
+  useEffect(() => {
+    const h = () => { if (Date.now() - toastAt.current > 700) { clearTimeout(toastTimer.current); setToastMsg((m) => (m == null ? m : null)); } };
+    document.addEventListener("pointerdown", h, true);
+    return () => document.removeEventListener("pointerdown", h, true);
   }, []);
 
   const onInfo = useCallback((gId) => setGloss({ open: true, focus: gId || null }), []);
