@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v584";
+const BUILD = "v585";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -21454,6 +21454,179 @@ const BarcodeScanner = ({ onCode, onClose }) => {
   );
 };
 
+/* ============================================================
+   Leer foto / archivo / documento de comida con IA
+   Foto de un plato, etiqueta nutricional, captura de otra app, PDF, Word
+   o texto → la IA devuelve comidas con calorías y macros → se revisa en
+   una vista previa y se registra en Nutrición (hoy o plan).
+   ============================================================ */
+let _pdfjsP = null;
+const cargarPdfJs = () => {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (_pdfjsP) return _pdfjsP;
+  _pdfjsP = new Promise((res, rej) => {
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    const sc = document.createElement("script");
+    sc.src = base + "pdf.min.js";
+    sc.onload = async () => {
+      try {
+        const w = await (await fetch(base + "pdf.worker.min.js")).text();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], { type: "text/javascript" }));
+        res(window.pdfjsLib);
+      } catch (e) { _pdfjsP = null; rej(e); }
+    };
+    sc.onerror = () => { _pdfjsP = null; rej(new Error("No pude cargar el lector de PDF. Prueba con una foto o captura.")); };
+    document.head.appendChild(sc);
+  });
+  return _pdfjsP;
+};
+async function leerPdfNutri(file) {
+  const lib = await cargarPdfJs();
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let texto = "";
+  const maxP = Math.min(pdf.numPages, 6);
+  for (let i = 1; i <= maxP; i++) {
+    const pg = await pdf.getPage(i);
+    const tc = await pg.getTextContent();
+    texto += tc.items.map((x) => x.str).join(" ") + "\n";
+  }
+  texto = texto.replace(/[ \t]+/g, " ").trim();
+  if (texto.length >= 60) return { texto, imagenes: [] };
+  // PDF escaneado (sin texto): se pasan las primeras páginas como imagen.
+  const imagenes = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
+    const pg = await pdf.getPage(i);
+    const vp = pg.getViewport({ scale: 1.4 });
+    const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+    await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    imagenes.push(cv.toDataURL("image/jpeg", 0.8).split(",")[1]);
+  }
+  return { texto: "", imagenes };
+}
+const imagenAJpegB64 = (file, max = 1280) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    resolve(cv.toDataURL("image/jpeg", 0.82).split(",")[1]);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No pude abrir esa imagen.")); };
+  im.src = url;
+});
+const NUTRI_LEER_SYS = `Eres un lector de información nutricional. Recibes una foto de comida, una etiqueta nutricional, una captura de otra app de calorías, o un documento (pauta de alimentación, dieta, boleta, informe). Devuelve SOLO un JSON, sin texto alrededor, con esta forma exacta:
+{"comidas":[{"nombre":"Desayuno","items":[{"food":"Avena","qty":"50 g","kcal":190,"p":6.5,"c":33,"f":3.5}]}],"estimado":false,"nota":"texto corto opcional"}
+Reglas: kcal en kilocalorías y p/c/f en gramos de proteína, carbohidratos y grasas TOTALES de ese alimento en esa cantidad (no por 100 g, salvo que la cantidad sea 100 g). Si el documento o la etiqueta trae los valores, úsalos tal cual; si solo hay una foto de un plato, estima con porciones razonables y pon "estimado":true. En una etiqueta nutricional usa la porción de la etiqueta. Si hay un solo alimento, una sola comida con un ítem. Si el documento separa comidas (desayuno, almuerzo, once, cena...), una entrada por comida. Nombres en español, sin inventar alimentos que no aparecen. Si no hay información nutricional devuelve {"comidas":[]}.`;
+const limpiarComidasIA = (parsed) => {
+  const num2 = (v) => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x >= 0 ? x : 0; };
+  return (Array.isArray(parsed && parsed.comidas) ? parsed.comidas : []).map((c) => ({
+    nombre: String((c && c.nombre) || "Comida").trim().slice(0, 40) || "Comida",
+    items: (Array.isArray(c && c.items) ? c.items : []).filter((it) => it && String(it.food || "").trim()).map((it) => {
+      const p = Math.round(num2(it.p) * 10) / 10, cc = Math.round(num2(it.c) * 10) / 10, f = Math.round(num2(it.f) * 10) / 10;
+      let kcal = Math.round(num2(it.kcal)); if (!kcal && (p || cc || f)) kcal = Math.round(p * 4 + cc * 4 + f * 9);
+      return { id: uid(), food: String(it.food).trim().slice(0, 80), qty: String(it.qty || "").trim().slice(0, 30), kcal, p, c: cc, f };
+    }),
+  })).filter((c) => c.items.length);
+};
+
+const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [res, setRes] = useState(null);   // { comidas, estimado, nota }
+  const fileRef = useRef(null);
+  useEffect(() => { if (!open) { setBusy(false); setErr(""); setRes(null); } }, [open]);
+
+  const analizar = async (file) => {
+    if (!file) return;
+    setErr(""); setBusy(true); setRes(null);
+    try {
+      const name = file.name || "archivo", type = file.type || "";
+      const content = [];
+      let nota = `Archivo: ${name}. Extrae la información nutricional como JSON.`;
+      if (/^image\//.test(type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(name)) {
+        content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: await imagenAJpegB64(file) } });
+      } else if (/pdf$/i.test(type) || /\.pdf$/i.test(name)) {
+        const r = await leerPdfNutri(file);
+        if (r.texto) nota = `Contenido del PDF ${name}:\n\n${r.texto.slice(0, 12000)}\n\nExtrae la información nutricional como JSON.`;
+        r.imagenes.forEach((d) => content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } }));
+      } else if (/\.docx$/i.test(name) || /officedocument/i.test(type)) {
+        const t = await docxToText(await file.arrayBuffer());
+        if (!t) throw new Error("No pude leer texto de ese Word.");
+        nota = `Contenido de ${name}:\n\n${t.slice(0, 12000)}\n\nExtrae la información nutricional como JSON.`;
+      } else {
+        const t = await file.text();
+        if (!t.trim()) throw new Error("El archivo está vacío.");
+        nota = `Contenido de ${name}:\n\n${t.slice(0, 12000)}\n\nExtrae la información nutricional como JSON.`;
+      }
+      content.push({ type: "text", text: nota });
+      const data = await callClaudeAPI("gratis", { model: AI_MODEL, max_tokens: 3000, system: NUTRI_LEER_SYS, messages: [{ role: "user", content }] });
+      const txt = (data.content || []).map((b) => b.text || "").join("");
+      let parsed; try { parsed = parseExamJson(txt); } catch { throw new Error("La IA no devolvió datos legibles. Prueba con una foto más nítida."); }
+      const comidas = limpiarComidasIA(parsed);
+      if (!comidas.length) throw new Error("No encontré información nutricional en ese archivo.");
+      setRes({ comidas, estimado: !!parsed.estimado, nota: String(parsed.nota || "").slice(0, 200) });
+    } catch (e) { setErr(e.message || "No pude leer el archivo."); }
+    setBusy(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const quitar = (ci, ii) => setRes((r) => ({ ...r, comidas: r.comidas.map((c, k) => (k === ci ? { ...c, items: c.items.filter((_, j) => j !== ii) } : c)).filter((c) => c.items.length) }));
+  const tot = res ? res.comidas.reduce((a, c) => { c.items.forEach((it) => { a.kcal += it.kcal; a.p += it.p; a.c += it.c; a.f += it.f; }); return a; }, { kcal: 0, p: 0, c: 0, f: 0 }) : null;
+  const hecho = (fn) => { if (!res || !res.comidas.length) return; fn(res.comidas); onClose(); };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Leer con IA" tall>
+      <input ref={fileRef} type="file" accept="image/*,.pdf,.docx,.txt,.csv,application/pdf" onChange={(e) => analizar(e.target.files && e.target.files[0])} style={{ display: "none" }} />
+      {!res && !busy && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <button onClick={() => fileRef.current && fileRef.current.click()}
+            style={{ height: 120, borderRadius: 20, background: "#1C1C1E", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: P.text }}>
+            <Camera size={30} strokeWidth={1.6} />
+            <span style={{ fontSize: 17, fontWeight: 600 }}>Elegir foto o archivo</span>
+          </button>
+          <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>
+            Foto del plato, etiqueta nutricional, captura de otra app, PDF, Word o texto. La IA lee las calorías y macros y tú revisas antes de guardar.
+          </div>
+        </div>
+      )}
+      {busy && <LoadingBlock label="Leyendo…" />}
+      {err && <div style={{ fontSize: 14.5, color: P.red, lineHeight: 1.4, marginTop: 12 }}>{err}</div>}
+      {res && tot && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ background: "#1C1C1E", borderRadius: 18, padding: "14px 16px" }}>
+            <div className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em" }}>{Math.round(tot.kcal).toLocaleString("es-CL")} <span style={{ fontSize: 15, fontWeight: 600, color: P.faint }}>kcal</span></div>
+            <div className="num" style={{ fontSize: 14.5, color: P.dim, marginTop: 4 }}>P {Math.round(tot.p * 10) / 10} · C {Math.round(tot.c * 10) / 10} · G {Math.round(tot.f * 10) / 10}</div>
+            {res.estimado && <div style={{ fontSize: 12.5, color: P.faint, marginTop: 6 }}>Valores estimados por la IA: revísalos.</div>}
+          </div>
+          {res.comidas.map((c, ci) => (
+            <div key={ci}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "0 4px 6px" }}>{c.nombre}</div>
+              <div style={{ background: "#1C1C1E", borderRadius: 16, overflow: "hidden" }}>
+                {c.items.map((it, ii) => (
+                  <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "11px 8px 11px 14px", borderTop: ii ? `1px solid ${P.line}` : "none" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.food}{it.qty ? ` · ${it.qty}` : ""}</div>
+                      <div className="num" style={{ fontSize: 12.5, color: P.faint, marginTop: 2 }}>{it.kcal} kcal · P {it.p} · C {it.c} · G {it.f}</div>
+                    </div>
+                    <button onClick={() => quitar(ci, ii)} aria-label={`Quitar ${it.food}`} style={{ width: 36, height: 36, color: P.faint, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={16} /></button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+          {res.nota && <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.4 }}>{res.nota}</div>}
+          {onRegistrar && <button onClick={() => hecho(onRegistrar)} style={{ height: 54, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 17, fontWeight: 700 }}>Registrar hoy</button>}
+          {onAlPlan && <button onClick={() => hecho(onAlPlan)} style={onRegistrar ? { height: 50, borderRadius: 16, background: "#2C2C2E", color: P.text, fontSize: 16, fontWeight: 600 } : { height: 54, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 17, fontWeight: 700 }}>Agregar al plan</button>}
+          <button onClick={() => { setRes(null); setErr(""); }} style={{ height: 44, color: P.faint, fontSize: 15 }}>Leer otro</button>
+        </div>
+      )}
+    </Sheet>
+  );
+};
+
 const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState("cl");
@@ -21716,6 +21889,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
 
 const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid, onEditar }) => {
   const [foodOpen, setFoodOpen] = useState(false);
+  const [leerOpen, setLeerOpen] = useState(false);
   const [seg, setSeg] = useState("comidas");
   const [menuOpen, setMenuOpen] = useState(false);
   // Comidas registradas solo para un día (history.comidasDia[fecha]): se suman a las del plan únicamente ese día, sin tocar el plan.
@@ -21861,10 +22035,10 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
       <ScreenTitle title="Nutrición" right={
         <>
-          {[[ScanLine, "Escanear o buscar alimento", () => setFoodOpen(true)], [Plus, "Agregar alimento", () => setFoodOpen(true)], [MoreHorizontal, "Más opciones", () => setMenuOpen(true)]].map(([Ic, lb, fn]) => (
+          {[[Sparkles, "Leer foto o documento con IA", () => setLeerOpen(true)], [ScanLine, "Escanear o buscar alimento", () => setFoodOpen(true)], [Plus, "Agregar alimento", () => setFoodOpen(true)], [MoreHorizontal, "Más opciones", () => setMenuOpen(true)]].map(([Ic, lb, fn]) => (
             <button key={lb} onClick={fn} aria-label={lb} title={lb}
-              style={{ width: 44, height: 44, borderRadius: 22, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Ic size={20} />
+              style={{ width: 38, height: 38, borderRadius: 19, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <Ic size={19} />
             </button>
           ))}
         </>
@@ -22083,6 +22257,23 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           </>
         );
       })()}
+
+      <LeerNutricionSheet open={leerOpen} onClose={() => setLeerOpen(false)}
+        onRegistrar={saveHistory ? (comidas) => {
+          const h = structuredClone(history);
+          h.comidasDia = h.comidasDia || {};
+          const nuevos = comidas.map((c) => { const m = { id: uid(), name: c.nombre, time: "", kcal: "", items: c.items.map((it) => ({ ...it })), notes: "" }; m.kcal = kcalComida(m).kcal; return m; });
+          h.comidasDia[hoyKeyN] = [...(h.comidasDia[hoyKeyN] || []), ...nuevos];
+          h.mealChecks = h.mealChecks || {};
+          const dia = { ...(h.mealChecks[todayKey] || {}) }; nuevos.forEach((m) => { dia[m.id] = true; }); h.mealChecks[todayKey] = dia;
+          pushActivity(h, `Registró ${nuevos.length} comida${nuevos.length === 1 ? "" : "s"} leída${nuevos.length === 1 ? "" : "s"} con IA`);
+          saveHistory(h); toast && toast(`✓ ${nuevos.length} comida${nuevos.length === 1 ? "" : "s"} registrada${nuevos.length === 1 ? "" : "s"}`);
+        } : null}
+        onAlPlan={savePlan ? (comidas) => {
+          const p = structuredClone(plan); p.nutrition = p.nutrition || {}; p.nutrition.meals = p.nutrition.meals || [];
+          comidas.forEach((c) => { const m = { id: uid(), name: c.nombre, time: "", kcal: "", items: c.items.map((it) => ({ ...it })), notes: "" }; m.kcal = kcalComida(m).kcal; p.nutrition.meals.push(m); });
+          p.updatedAt = todayISO(); savePlan(p); toast && toast("✓ Agregado al plan");
+        } : null} />
 
       <FoodLookupSheet open={foodOpen || !!foodMeal} onClose={() => { setFoodOpen(false); setFoodMeal(null); }} toast={toast}
         meals={savePlan ? (foodMeal ? n.meals.filter((x) => x.id === foodMeal) : n.meals) : null}
@@ -24731,6 +24922,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
   // Los cambios se acumulan en un borrador y solo llegan al plan (y a los alumnos) al tocar «Guardar».
   const [borrador, setBorrador] = useState(null);
   const [okGuardado, setOkGuardado] = useState(false);
+  const [leerEd, setLeerEd] = useState(false);
   const plan = borrador || planGuardado;
   const sucio = !!borrador;
   const savePlan = (p) => { setBorrador(p); setOkGuardado(false); };
@@ -25005,11 +25197,19 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
           </button>
         </div>
       )}
-      <button onClick={() => mut((x) => x.meals.push({ id: uid(), name: `Comida ${n.meals.length + 1}`, time: "", kcal: "", items: [{ id: uid(), food: "", qty: "" }], notes: "" }))}
-        aria-label="Añadir comida" title="Añadir comida"
-        style={{ width: "100%", height: 56, borderRadius: 28, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Plus size={24} />
-      </button>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button onClick={() => mut((x) => x.meals.push({ id: uid(), name: `Comida ${n.meals.length + 1}`, time: "", kcal: "", items: [{ id: uid(), food: "", qty: "" }], notes: "" }))}
+          aria-label="Añadir comida" title="Añadir comida"
+          style={{ flex: 1, height: 56, borderRadius: 28, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Plus size={24} />
+        </button>
+        <button onClick={() => setLeerEd(true)} aria-label="Leer foto o documento con IA" title="Leer foto o documento con IA"
+          style={{ width: 56, height: 56, borderRadius: 28, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Sparkles size={22} />
+        </button>
+      </div>
+      <LeerNutricionSheet open={leerEd} onClose={() => setLeerEd(false)} onRegistrar={null}
+        onAlPlan={(comidas) => mut((x) => { comidas.forEach((c) => { const m = { id: uid(), name: c.nombre, time: "", kcal: "", items: c.items.map((it) => ({ ...it })), notes: "" }; m.kcal = kcalComida(m).kcal; x.meals.push(m); }); })} />
 
       {/* Suplementos: una fila por suplemento; días y bloque en fichas chicas. */}
       <div style={{ marginTop: 30 }}>
