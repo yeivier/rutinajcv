@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v600";
+const BUILD = "v601";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -2468,13 +2468,81 @@ const FotoMini = ({ id, w = 54, h = 72 }) => {
 // tamaño; tocarla otra vez vuelve a las dos. El botón del centro alterna
 // lado a lado / una arriba y otra abajo.
 const CompararPantalla = ({ a, b, onClose }) => {
-  const [solo, setSolo] = useState(null);
   const [vertical, setVertical] = useState(false);
+  // Un solo zoom compartido: pellizcar, arrastrar o tocar dos veces mueve LAS DOS fotos a la vez, así se comparan
+  // el mismo punto del cuerpo en las dos fechas.
+  const [tf, setTf] = useState({ s: 1, x: 0, y: 0 });
+  const tfRef = useRef(tf); tfRef.current = tf;
+  const caja = useRef(null);
+  const g = useRef({ modo: null, d0: 0, s0: 1, x0: 0, y0: 0, cx0: 0, cy0: 0, t: 0, mov: 0 });
+  const limitar = (n) => {
+    const el = caja.current && caja.current.firstChild; if (!el) return n;
+    const r = el.getBoundingClientRect();
+    const mx = Math.max(0, (n.s - 1) * r.width / 2), my = Math.max(0, (n.s - 1) * r.height / 2);
+    return { s: n.s, x: Math.max(-mx, Math.min(mx, n.x)), y: Math.max(-my, Math.min(my, n.y)) };
+  };
+  // Punto (px,py) de pantalla → coordenadas relativas al centro del panel que lo contiene.
+  const relativo = (px, py) => {
+    const hijos = caja.current ? Array.from(caja.current.children).filter((c) => c.hasAttribute("data-panel")) : [];
+    const pan = hijos.find((c) => { const r = c.getBoundingClientRect(); return px >= r.left && px <= r.right && py >= r.top && py <= r.bottom; }) || hijos[0];
+    if (!pan) return { fx: 0, fy: 0 };
+    const r = pan.getBoundingClientRect();
+    return { fx: px - (r.left + r.width / 2), fy: py - (r.top + r.height / 2) };
+  };
+  const zoomEn = (px, py, sNuevo) => {
+    const t = tfRef.current;
+    const s2 = Math.max(1, Math.min(5, sNuevo));
+    const { fx, fy } = relativo(px, py);
+    const k = s2 / t.s;
+    return limitar({ s: s2, x: fx - (fx - t.x) * k, y: fy - (fy - t.y) * k });
+  };
+  useEffect(() => {
+    const el = caja.current; if (!el) return undefined;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const start = (e) => {
+      const t = e.touches, st = g.current;
+      if (t.length === 2) { st.modo = "pinch"; st.d0 = dist(t); st.s0 = tfRef.current.s; st.mov = 99; }
+      else if (t.length === 1) { st.modo = "pan"; st.cx0 = t[0].clientX; st.cy0 = t[0].clientY; st.x0 = tfRef.current.x; st.y0 = tfRef.current.y; st.mov = 0; }
+    };
+    const move = (e) => {
+      const t = e.touches, st = g.current;
+      if (st.modo === "pinch" && t.length === 2) {
+        e.preventDefault();
+        const f = dist(t) / (st.d0 || 1);
+        setTf(zoomEn((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2, st.s0 * f));
+      } else if (st.modo === "pan" && t.length === 1) {
+        const dx = t[0].clientX - st.cx0, dy = t[0].clientY - st.cy0;
+        st.mov = Math.max(st.mov, Math.abs(dx) + Math.abs(dy));
+        if (tfRef.current.s > 1) { e.preventDefault(); setTf(limitar({ s: tfRef.current.s, x: st.x0 + dx, y: st.y0 + dy })); }
+      }
+    };
+    const end = (e) => {
+      const st = g.current;
+      if (e.touches.length === 0) {
+        if (st.modo === "pan" && st.mov < 8 && e.changedTouches[0]) {
+          const now = Date.now(), c = e.changedTouches[0];
+          if (now - st.t < 300) { // doble toque: acercar / volver
+            setTf(tfRef.current.s > 1.05 ? { s: 1, x: 0, y: 0 } : zoomEn(c.clientX, c.clientY, 2.5));
+            st.t = 0;
+          } else st.t = now;
+        }
+        st.modo = null;
+      } else if (e.touches.length === 1) { st.modo = "pan"; st.cx0 = e.touches[0].clientX; st.cy0 = e.touches[0].clientY; st.x0 = tfRef.current.x; st.y0 = tfRef.current.y; st.mov = 99; }
+    };
+    const rueda = (e) => { e.preventDefault(); setTf(zoomEn(e.clientX, e.clientY, tfRef.current.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("wheel", rueda, { passive: false });
+    return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end); el.removeEventListener("wheel", rueda); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const panel = (x) => (
-    <button key={x.tag} onClick={() => setSolo(solo === x.tag ? null : x.tag)} aria-label={solo === x.tag ? "Volver a ver las dos fotos" : `Ver la foto ${x.tag} a pantalla completa`}
-      style={{ flex: 1, minWidth: 0, minHeight: 0, position: "relative", background: "#000", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      {x.src ? <img src={x.src} alt={`Foto ${x.tag}`} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <Camera size={32} color="#888" />}
-      <span style={{ position: "absolute", left: 8, bottom: `calc(8px + env(safe-area-inset-bottom))`, right: 8, display: "flex", alignItems: "center", gap: 8,
+    <div key={x.tag} data-panel style={{ flex: 1, minWidth: 0, minHeight: 0, position: "relative", background: "#000", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {x.src ? <img src={x.src} alt={`Foto ${x.tag}`} draggable={false}
+        style={{ width: "100%", height: "100%", objectFit: "contain", transform: `translate3d(${tf.x}px, ${tf.y}px, 0) scale(${tf.s})`, transformOrigin: "center center", willChange: "transform", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", pointerEvents: "none" }} />
+        : <Camera size={32} color="#888" />}
+      <span style={{ position: "absolute", left: 8, bottom: `calc(8px + env(safe-area-inset-bottom))`, right: 8, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none",
         padding: "7px 10px", borderRadius: 14, background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 13, textAlign: "left", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
         <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, background: "#fff", color: "#000", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{x.tag}</span>
         <span style={{ minWidth: 0, lineHeight: 1.25 }}>
@@ -2482,29 +2550,22 @@ const CompararPantalla = ({ a, b, onClose }) => {
           <span style={{ display: "block", opacity: .8, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[x.pose, x.kg != null ? `${kg(x.kg)} kg` : null].filter(Boolean).join(" · ")}</span>
         </span>
       </span>
-    </button>
+    </div>
   );
-  const visibles = solo ? [solo === "A" ? a : b] : [a, b];
-  const btn = { width: 44, height: 44, borderRadius: 22, background: "rgba(0,0,0,.55)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" };
+  const btn = { width: 44, height: 44, borderRadius: 22, background: "rgba(0,0,0,.55)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", zIndex: 2 };
   return createPortal(
     <div className="fj" style={{ minHeight: 0, padding: 0, background: "none" }}>
-      <div role="dialog" aria-label="Comparar fotos a pantalla completa" style={{ position: "fixed", inset: 0, zIndex: 100000, background: "#000", display: "flex", flexDirection: vertical && !solo ? "column" : "row", gap: 2 }}>
-        {visibles.map(panel)}
+      <div ref={caja} role="dialog" aria-label="Comparar fotos a pantalla completa: pellizca para acercar las dos a la vez" style={{ position: "fixed", inset: 0, zIndex: 100000, background: "#000", display: "flex", flexDirection: vertical ? "column" : "row", gap: 2, touchAction: "none" }}>
+        {panel(a)}{panel(b)}
         <button onClick={onClose} aria-label="Cerrar pantalla completa" style={{ ...btn, position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 10 }}><X size={22} /></button>
-        {solo && (
-          <div role="tablist" aria-label="Alternar entre foto A y B" style={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", display: "flex", gap: 4, padding: 4, borderRadius: 24, background: "rgba(0,0,0,.55)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
-            {["A", "B"].map((t) => (
-              <button key={t} role="tab" aria-selected={solo === t} onClick={() => setSolo(t)}
-                style={{ width: 52, height: 36, borderRadius: 18, fontSize: 15, fontWeight: 800, background: solo === t ? "#fff" : "transparent", color: solo === t ? "#000" : "#fff" }}>{t}</button>
-            ))}
-          </div>
-        )}
-        {!solo && (
-          <button onClick={() => setVertical((v) => !v)} aria-label={vertical ? "Ver una al lado de la otra" : "Ver una arriba y otra abajo"}
-            style={{ ...btn, position: "absolute", top: "calc(10px + env(safe-area-inset-top))", right: 10 }}>
+        <div style={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", right: 10, display: "flex", gap: 8, zIndex: 2 }}>
+          {tf.s > 1.01 && (
+            <button onClick={() => setTf({ s: 1, x: 0, y: 0 })} aria-label="Quitar el zoom" style={{ ...btn, width: "auto", padding: "0 14px", fontSize: 14, fontWeight: 700 }}>{tf.s.toFixed(1).replace(".", ",")}×</button>
+          )}
+          <button onClick={() => { setVertical((v) => !v); setTf({ s: 1, x: 0, y: 0 }); }} aria-label={vertical ? "Ver una al lado de la otra" : "Ver una arriba y otra abajo"} style={btn}>
             {vertical ? <Columns2 size={20} /> : <Layers size={20} />}
           </button>
-        )}
+        </div>
       </div>
     </div>,
     portalHost()
