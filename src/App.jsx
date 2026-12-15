@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v582";
+const BUILD = "v584";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -10202,11 +10202,11 @@ const CatalogPasos = ({ catId }) => {
    y pide el GIF recién cuando alguien lo toca. */
 const CatalogDemo = ({ catId, alto = 150 }) => {
   const { lista } = useCatalogo(!!catId);
-  const [animado, setAnimado] = useState(false);
-  const [host, setHost] = useState(catHostInicial);
-  useEffect(() => { setAnimado(false); setHost(catHostInicial()); }, [catId]);
+  const [hostImg, setHostImg] = useState(catHostInicial);
+  const [hostGif, setHostGif] = useState(catHostInicial);
+  const [gifOk, setGifOk] = useState(false);
+  useEffect(() => { setHostImg(catHostInicial()); setHostGif(catHostInicial()); setGifOk(false); }, [catId]);
   const c = (lista || []).find((e) => e.i === catId);
-  const roto = host >= CAT_HOSTS.length;
   if (!c) {
     return (
       <div style={{ height: alto, borderRadius: 16, background: "#1C1C1E", border: `1px solid ${MONO.line}`,
@@ -10215,23 +10215,23 @@ const CatalogDemo = ({ catId, alto = 150 }) => {
       </div>
     );
   }
+  const rotoImg = hostImg >= CAT_HOSTS.length, rotoGif = hostGif >= CAT_HOSTS.length;
+  const fill = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-      <button onClick={() => { setAnimado(true); setHost(catHostInicial()); }} disabled={animado || roto}
-        aria-label={animado ? c.n : `Ver ${c.n} en movimiento`}
-        style={{ height: alto, width: alto, borderRadius: 16, overflow: "hidden", background: "#1C1C1E",
-          border: `1px solid ${MONO.line}`, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-        {roto
-          ? <Dumbbell size={30} color={MONO.inkFaint} />
-          : <img src={animado ? catGif(c, host) : catImg(c, host)} alt={c.n} onError={() => setHost((h) => { catHostFalla(h); return h + 1; })}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-        {!animado && !roto && (
-          <span style={{ position: "absolute", bottom: 7, right: 7, background: "rgba(0,0,0,.62)", color: "#fff",
-            fontSize: 11, fontWeight: 700, borderRadius: 999, padding: "3px 9px", display: "flex", alignItems: "center", gap: 4 }}>
-            <Play size={10} /> Mover
-          </span>
+      {/* La foto fija se ve de inmediato y el GIF se carga encima apenas
+          llega (antes había que tocar y mientras bajaba quedaba un cuadro
+          vacío). Si un origen falla se prueba el siguiente. */}
+      <div role="img" aria-label={c.n} style={{ height: alto, width: alto, borderRadius: 16, overflow: "hidden", background: "#1C1C1E",
+        border: `1px solid ${MONO.line}`, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {rotoImg && rotoGif && <Dumbbell size={30} color={MONO.inkFaint} />}
+        {!rotoImg && <img src={catImg(c, hostImg)} alt="" onError={() => setHostImg((h) => { catHostFalla(h); return h + 1; })} style={fill} />}
+        {!rotoGif && <img src={catGif(c, hostGif)} alt={c.n} onLoad={() => setGifOk(true)} onError={() => setHostGif((h) => { catHostFalla(h); return h + 1; })}
+          style={{ ...fill, opacity: gifOk ? 1 : 0, transition: "opacity .25s ease" }} />}
+        {!gifOk && !(rotoImg && rotoGif) && (
+          <Loader2 size={16} color="#fff" style={{ position: "absolute", bottom: 8, right: 8, animation: "fjSpin 1s linear infinite", filter: "drop-shadow(0 0 3px rgba(0,0,0,.7))" }} />
         )}
-      </button>
+      </div>
       <span style={{ fontSize: 10, color: MONO.inkFaint }}>{CAT_CREDITO}</span>
     </div>
   );
@@ -36738,6 +36738,11 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
   const soloPro = proExterno != null ? proExterno : soloProL;
   const [menuG, setMenuG] = useState(null);       // rutina con el menú ••• abierto
   const [detalle, setDetalle] = useState(null); // clave de la rutina abierta a pantalla completa (o null)
+  // Días de la rutina: reordenar con mantener+arrastrar, y eliminar.
+  const [diaDrag, setDiaDrag] = useState(null);   // id del día que se arrastra
+  const [diaOver, setDiaOver] = useState(null);   // id del día sobre el que está
+  const [delDia, setDelDia] = useState(null);     // { id, name, n }
+  const diaFromRef = useRef(null), diaOverRef = useRef(null);
   const [muscOpen, setMuscOpen] = useState(null); // músculo expandido dentro de "Comparar"
   const [detMusc, setDetMusc] = useState(null); // músculo expandido dentro del detalle de una rutina
   const [copiar, setCopiar] = useState(null); // { ex, fromDayId, modo:'copiar'|'mover' } — ejercicio en juego
@@ -37128,8 +37133,38 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
               <div style={{ fontSize: 12, fontWeight: 700, color: P.faint2, textTransform: "uppercase", letterSpacing: ".05em", marginBottom: 8 }}>Días y ejercicios</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 {gDet.days.map((d) => (
-                  <div key={d.id}>
+                  <div key={d.id} data-dia-id={d.id}
+                    style={{ opacity: diaDrag === d.id ? 0.55 : 1, borderRadius: 14, boxShadow: diaOver === d.id && diaDrag && diaDrag !== d.id ? `0 -3px 0 0 #C8F000` : "none", transition: "opacity .15s ease, box-shadow .15s ease" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      {gDet.days.length > 1 && (
+                        <DragHandle active={diaDrag === d.id} label={`Mantén pulsado y arrastra para mover ${d.name}`}
+                          onActivate={() => { diaFromRef.current = d.id; diaOverRef.current = null; setDiaDrag(d.id); document.body.classList.add("fj-dragging"); }}
+                          onDragMove={(y) => {
+                            if (!diaFromRef.current) return;
+                            autoScrollNearEdge(y);
+                            const els = Array.from(document.querySelectorAll("[data-dia-id]"));
+                            const el = elementUnderY(els, y);
+                            const id = el ? el.getAttribute("data-dia-id") : null;
+                            diaOverRef.current = id; setDiaOver(id);
+                          }}
+                          onDragEnd={() => {
+                            const from = diaFromRef.current, to = diaOverRef.current;
+                            diaFromRef.current = null; diaOverRef.current = null;
+                            document.body.classList.remove("fj-dragging");
+                            setDiaDrag(null); setDiaOver(null);
+                            if (!from || !to || from === to) return;
+                            mut((p) => {
+                              const ids = gDet.days.map((x) => x.id);
+                              const fi = ids.indexOf(from), ti = ids.indexOf(to);
+                              if (fi < 0 || ti < 0) return;
+                              const orden = [...ids]; const [mv] = orden.splice(fi, 1); orden.splice(ti, 0, mv);
+                              const slots = p.days.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
+                              const porId = Object.fromEntries(p.days.map((x) => [x.id, x]));
+                              slots.forEach((slot, k) => { p.days[slot] = porId[orden[k]]; });
+                            });
+                          }}
+                          style={{ margin: "0 -2px 0 -6px" }} />
+                      )}
                       <input defaultValue={d.name} key={d.id + d.name} aria-label="Nombre del día"
                         onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== d.name) mut((p) => { const dd = p.days.find((x) => x.id === d.id); if (dd) dd.name = v; }); }}
                         style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: P.text, lineHeight: 1.3, background: "transparent", padding: 0 }} />
@@ -37137,6 +37172,10 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                       <button onClick={() => setEditEx({ dayId: d.id, ex: nuevoEjercicio() })} aria-label={`Añadir ejercicio a ${d.name}`} title="Añadir ejercicio"
                         style={{ flexShrink: 0, width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", color: PLATE_FG, background: PLATE_GRAD }}>
                         <Plus size={16} />
+                      </button>
+                      <button onClick={() => setDelDia({ id: d.id, name: d.name, n: (d.exs || []).length })} aria-label={`Eliminar ${d.name}`} title="Eliminar día"
+                        style={{ flexShrink: 0, width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", color: P.red, background: P.s3 }}>
+                        <Trash2 size={15} />
                       </button>
                     </div>
                     {(d.exs || []).length === 0 ? (
@@ -37186,6 +37225,9 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
           mut((p) => { const day = p.days.find((x) => x.id === dayId); if (!day) return;
             const i = day.exs.findIndex((x) => x.id === clean.id); if (i >= 0) day.exs[i] = clean; else day.exs.push(clean); });
           setEditEx(null); }} />
+      <Confirm open={!!delDia} danger title="Eliminar día" body={delDia ? (delDia.n ? `¿Eliminar «${delDia.name}» con sus ${delDia.n} ejercicio${delDia.n === 1 ? "" : "s"}? El historial no se borra.` : `¿Eliminar «${delDia.name}»?`) : ""} okLabel="Eliminar"
+        onCancel={() => setDelDia(null)}
+        onOk={() => { const x = delDia; mut((p) => { p.days = p.days.filter((y) => y.id !== x.id); if (p.schedule) Object.keys(p.schedule).forEach((k) => { if (p.schedule[k] === x.id) delete p.schedule[k]; }); }); setDelDia(null); }} />
       <Confirm open={!!delEx} danger title="Quitar ejercicio" body={delEx ? `¿Quitar «${delEx.name}» de la rutina? El historial no se borra.` : ""} okLabel="Quitar"
         onCancel={() => setDelEx(null)}
         onOk={() => { const x = delEx; mut((p) => { const day = p.days.find((y) => y.id === x.dayId); if (day) day.exs = day.exs.filter((e) => e.id !== x.exId); }); setDelEx(null); }} />
