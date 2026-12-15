@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v597";
+const BUILD = "v598";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -33751,7 +33751,7 @@ const MiIASheet = ({ open, onClose, toast }) => {
     return j;
   };
   const avisar = (t) => { setOkMsg(t); setTimeout(() => setOkMsg(""), 4000); };
-  const recargar = () => llamar({ op: "keystatus" }).then((j) => setSt({ keys: j.keys || [] }));
+  const recargar = () => llamar({ op: "keystatus" }).then((j) => setSt({ keys: j.keys || [], modo: j.modo || "auto" }));
   useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); recargar().catch((e) => { setSt({ keys: [] }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const conectar = async () => {
     setBusy(true); setErr("");
@@ -33775,21 +33775,32 @@ const MiIASheet = ({ open, onClose, toast }) => {
         {st && keys.length === 0 && <div style={{ background: "#1C1C1E", borderRadius: 14, padding: "12px 14px", fontSize: 15, color: P.faint }}>Sin conectar: usas la IA gratuita de la plataforma.</div>}
         {st && keys.length > 0 && (
           <>
+            <div style={{ fontSize: 13, fontWeight: 700, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "0 4px -4px" }}>Qué IA usar</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {[["auto", "Auto"], ...keys.map((k) => [k.provider, (MI_IA_PROV[k.provider] || {}).nombre || k.provider]), ["gratis", "Gratuita"]].map(([id, lbl]) => {
+                const sel = (st.modo || "auto") === id;
+                return (
+                  <button key={id} disabled={busy} onClick={() => !sel && accion({ op: "setmodo", modo: id }, `Ahora: ${lbl}`)} aria-pressed={sel}
+                    style={{ height: 40, padding: "0 16px", borderRadius: 20, fontSize: 15, fontWeight: 650, background: sel ? "#C8F000" : "#2C2C2E", color: sel ? "#000" : P.dim }}>{lbl}</button>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>
+              {(st.modo || "auto") === "auto" ? "La app elige la mejor para cada tarea entre las que tienes conectadas: fotos, documentos largos y tareas rápidas con Gemini; análisis y respuestas de fondo con Claude o ChatGPT. Si una falla, prueba otra."
+                : st.modo === "gratis" ? "Solo se usa la IA gratuita de la plataforma. Tus claves quedan guardadas, sin usarse."
+                : "Se usa siempre esta; si falla o no tiene saldo, la app prueba las otras y, al final, la gratuita."}
+            </div>
             <div style={{ background: "#1C1C1E", borderRadius: 18, overflow: "hidden" }}>
               {keys.map((k, i) => (
                 <div key={k.provider} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 8px 12px 16px", borderTop: i ? `1px solid ${P.line}` : "none" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 17, fontWeight: 650 }}>{(MI_IA_PROV[k.provider] || {}).nombre || k.provider}</div>
-                    <div className="num" style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>…{k.last4}</div>
+                    <div className="num" style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>Conectada · …{k.last4}</div>
                   </div>
-                  {k.principal
-                    ? <span style={{ fontSize: 12.5, fontWeight: 700, color: "#000", background: "#C8F000", borderRadius: 999, padding: "4px 10px" }}>Principal</span>
-                    : <button disabled={busy} onClick={() => accion({ op: "setprincipal", provider: k.provider }, "Principal actualizada")} style={{ fontSize: 13.5, fontWeight: 600, color: P.dim, padding: "6px 8px" }}>Usar primero</button>}
                   <button disabled={busy} onClick={() => accion({ op: "delkey", provider: k.provider }, "Desconectada")} aria-label={`Desconectar ${(MI_IA_PROV[k.provider] || {}).nombre || k.provider}`} style={{ width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", color: P.red }}><Trash2 size={17} /></button>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>{keys.length > 1 ? "Se usa la principal; si falla o se queda sin saldo, la app prueba las otras y, al final, la IA gratuita." : "Si tu clave falla o se queda sin saldo, la app vuelve sola a la IA gratuita."}</div>
           </>
         )}
         {st && (
@@ -33884,7 +33895,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
     if (!open || miIaOpen) return;
     let vivo = true;
     fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ op: "keystatus" }) }, 15000)
-      .then((r) => r.json()).then((j) => { if (!vivo) return; const ks = (j && j.keys) || []; setMiIaTxt(ks.length ? ks.map((k) => (MI_IA_PROV[k.provider] || {}).nombre || k.provider).join(" · ") : "Sin conectar"); })
+      .then((r) => r.json()).then((j) => { if (!vivo) return; const ks = (j && j.keys) || []; setMiIaTxt(!ks.length ? "Sin conectar" : j.modo === "gratis" ? "Gratuita" : (!j.modo || j.modo === "auto") ? "Auto" : ((MI_IA_PROV[j.modo] || {}).nombre || j.modo)); })
       .catch(() => { if (vivo) setMiIaTxt(""); });
     return () => { vivo = false; };
   }, [open, miIaOpen]);

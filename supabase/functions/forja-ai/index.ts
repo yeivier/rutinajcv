@@ -1,11 +1,12 @@
-// forja-ai v10: gateway de IA de FORJA (exige sesión: token firmado de forja-gw).
-//  0) Si la persona conectó SUS PROPIAS claves (Claude, ChatGPT y/o Gemini; puede tener varias) se prueban en orden:
-//     primero la principal y, si falla, las demás; si todas fallan, sigue la cadena de la plataforma.
+// forja-ai v11: gateway de IA de FORJA (exige sesión: token firmado de forja-gw).
+//  0) Si la persona conectó SUS PROPIAS claves (Claude, ChatGPT y/o Gemini; puede tener varias) se usa su modo:
+//     "auto" (elige la mejor según la tarea), un proveedor fijo o "gratis" (solo la plataforma). Si una falla se prueba
+//     la siguiente; si todas fallan, sigue la cadena de la plataforma.
 //  1) Si hay clave de Anthropic de la plataforma (secreto ANTHROPIC_API_KEY o fila 'anthropic' en forja_ai_secrets)
 //     usa Claude, con nivel de modelo según body.tier: fast | default | deep.
 //  2) Si no hay clave o Claude falla, cae a la cadena gratuita (Gemini → Groq → OpenRouter → Pollinations).
 //  3) RAG: busca en forja_kb (criterios curados por el coach + novedades de forja-research) y los inyecta en el system.
-// Operaciones de claves propias: body.op = "keystatus" | "setkey" | "delkey" | "setprincipal" (la clave NUNCA vuelve al navegador).
+// Operaciones de claves propias: body.op = "keystatus" | "setkey" | "delkey" | "setmodo" (la clave NUNCA vuelve al navegador).
 // La app habla formato OpenAI (messages con system/user/assistant, partes text/image_url).
 // No se guarda el contenido de las conversaciones.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -70,6 +71,17 @@ const USER_MODELS: Record<string, Record<string, string>> = {
 };
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+
+// Modo "auto": qué proveedor conviene según la tarea. Fotos y tareas rápidas: Gemini (veloz, barato, lee bien imágenes
+// y textos largos); análisis y respuestas de fondo: Claude, luego ChatGPT. Siempre se filtra por las claves conectadas.
+const AUTO_ORDEN: Record<string, string[]> = {
+  imgs: ["gemini", "anthropic", "openai"],
+  largo: ["gemini", "anthropic", "openai"],
+  fast: ["gemini", "openai", "anthropic"],
+  default: ["anthropic", "openai", "gemini"],
+  deep: ["anthropic", "openai", "gemini"],
+};
+const MODOS = ["auto", "gratis", "anthropic", "openai", "gemini"];
 
 type Prov = { id: string; url: string; model: string; key?: string; vision: boolean };
 const DEFAULTS: Record<string, { url: string; model: string; vision: boolean }> = {
@@ -208,22 +220,27 @@ Deno.serve(async (req) => {
 
   // ---- claves propias de la persona (puede tener varias) ----
   if (body.op === "keystatus") {
-    const { data } = await sb.from("forja_user_ai").select("provider, api_key, principal, updated_at").eq("sub", who.sub).order("principal", { ascending: false }).order("updated_at", { ascending: true });
-    return json({ ok: true, keys: (data || []).map((r: any) => ({ provider: r.provider, last4: String(r.api_key).slice(-4), principal: !!r.principal })) });
+    const { data } = await sb.from("forja_user_ai").select("provider, api_key, updated_at").eq("sub", who.sub).order("updated_at", { ascending: true });
+    const { data: pref } = await sb.from("forja_user_ai_pref").select("modo").eq("sub", who.sub).maybeSingle();
+    return json({ ok: true, modo: pref?.modo || "auto", keys: (data || []).map((r: any) => ({ provider: r.provider, last4: String(r.api_key).slice(-4) })) });
   }
   if (body.op === "delkey") {
     const prov = String(body.provider || "");
     let q = sb.from("forja_user_ai").delete().eq("sub", who.sub);
     if (prov) q = q.eq("provider", prov);
     await q;
-    const { data: resto } = await sb.from("forja_user_ai").select("provider, principal").eq("sub", who.sub);
-    if (resto && resto.length && !resto.some((r: any) => r.principal)) await sb.from("forja_user_ai").update({ principal: true }).eq("sub", who.sub).eq("provider", resto[0].provider);
+    const { data: pref } = await sb.from("forja_user_ai_pref").select("modo").eq("sub", who.sub).maybeSingle();
+    if (pref && (!prov || pref.modo === prov)) await sb.from("forja_user_ai_pref").update({ modo: "auto", updated_at: new Date().toISOString() }).eq("sub", who.sub);
     return json({ ok: true });
   }
-  if (body.op === "setprincipal") {
-    const prov = String(body.provider || "");
-    await sb.from("forja_user_ai").update({ principal: false }).eq("sub", who.sub);
-    await sb.from("forja_user_ai").update({ principal: true }).eq("sub", who.sub).eq("provider", prov);
+  if (body.op === "setmodo") {
+    const modo = String(body.modo || "");
+    if (!MODOS.includes(modo)) return json({ error: "Opción no válida." }, 400);
+    if (["anthropic", "openai", "gemini"].includes(modo)) {
+      const { data: k } = await sb.from("forja_user_ai").select("provider").eq("sub", who.sub).eq("provider", modo).maybeSingle();
+      if (!k) return json({ error: "Esa IA no está conectada." }, 400);
+    }
+    await sb.from("forja_user_ai_pref").upsert({ sub: who.sub, modo, updated_at: new Date().toISOString() });
     return json({ ok: true });
   }
   if (body.op === "setkey") {
@@ -238,10 +255,7 @@ Deno.serve(async (req) => {
         : `No pude verificar la clave (error ${t.status}). Inténtalo de nuevo.`;
       return json({ error: msg }, 400);
     }
-    const { data: previas } = await sb.from("forja_user_ai").select("provider, principal").eq("sub", who.sub);
-    const yaEra = (previas || []).find((r: any) => r.provider === provider);
-    const principal = yaEra ? !!yaEra.principal : !(previas || []).length;
-    const { error } = await sb.from("forja_user_ai").upsert({ sub: who.sub, provider, api_key: key, principal, updated_at: new Date().toISOString() });
+    const { error } = await sb.from("forja_user_ai").upsert({ sub: who.sub, provider, api_key: key, updated_at: new Date().toISOString() });
     if (error) return json({ error: "No pude guardar la clave." }, 500);
     return json({ ok: true });
   }
@@ -257,20 +271,30 @@ Deno.serve(async (req) => {
   const rag = body.rag !== false;
   const ragP = rag ? retrieveKnowledge(body.ragQuery || lastUserText(messages)) : Promise.resolve(kb);
 
-  // 0) claves propias: su cuenta, su costo, sin cupo diario de la plataforma. Principal primero; si falla, las demás.
-  const { data: propias } = await sb.from("forja_user_ai").select("provider, api_key, model").eq("sub", who.sub).order("principal", { ascending: false }).order("updated_at", { ascending: true });
-  for (const propia of propias || []) {
-    kb = await ragP;
-    const extra = kb.text ? KB_RULES + kb.text : "";
-    let r: any;
-    if (propia.provider === "anthropic") r = await callClaude(propia.api_key, MODELS[tier], messages, maxTokens, extra);
-    else {
-      const url = propia.provider === "openai" ? OPENAI_URL : GEMINI_URL;
-      const model = propia.model || USER_MODELS[propia.provider][tier];
-      r = await callProv({ id: `user-${propia.provider}`, url, model, key: propia.api_key, vision: true }, extra ? [...messages, { role: "system", content: extra }] : messages, maxTokens);
+  // 0) claves propias: su cuenta, su costo, sin cupo diario de la plataforma. Según su modo: auto (la mejor para la tarea),
+  //    un proveedor fijo o gratis (se salta). Si una falla se prueba la siguiente.
+  const { data: propias } = await sb.from("forja_user_ai").select("provider, api_key, model").eq("sub", who.sub);
+  const { data: pref } = await sb.from("forja_user_ai_pref").select("modo").eq("sub", who.sub).maybeSingle();
+  const modo = pref?.modo || "auto";
+  if ((propias || []).length && modo !== "gratis") {
+    const largo = JSON.stringify(messages).length > 120000;
+    const auto = AUTO_ORDEN[imgs ? "imgs" : largo ? "largo" : tier];
+    const orden = MODOS.slice(2).includes(modo) ? [modo, ...auto.filter((x) => x !== modo)] : auto;
+    for (const prov of orden) {
+      const propia = (propias || []).find((r: any) => r.provider === prov);
+      if (!propia) continue;
+      kb = await ragP;
+      const extra = kb.text ? KB_RULES + kb.text : "";
+      let r: any;
+      if (propia.provider === "anthropic") r = await callClaude(propia.api_key, MODELS[tier], messages, maxTokens, extra);
+      else {
+        const url = propia.provider === "openai" ? OPENAI_URL : GEMINI_URL;
+        const model = propia.model || USER_MODELS[propia.provider][tier];
+        r = await callProv({ id: `user-${propia.provider}`, url, model, key: propia.api_key, vision: true }, extra ? [...messages, { role: "system", content: extra }] : messages, maxTokens);
+      }
+      tried.push(`propia:${propia.provider}:${r.ok ? "ok" : r.status}`);
+      if (r.ok) return json({ choices: [{ finish_reason: r.finish, message: { role: "assistant", content: r.text } }], provider: `propia:${propia.provider}`, modo, sources: kb.ids, tried });
     }
-    tried.push(`propia:${propia.provider}:${r.ok ? "ok" : r.status}`);
-    if (r.ok) return json({ choices: [{ finish_reason: r.finish, message: { role: "assistant", content: r.text } }], provider: `propia:${propia.provider}`, sources: kb.ids, tried });
   }
 
   const { data: rows } = await sb.from("forja_ai_secrets").select("provider, api_key, model");
