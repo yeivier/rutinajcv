@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v588";
+const BUILD = "v589";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -21907,6 +21907,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
 const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, onOpenSupplements, sid, onEditar }) => {
   const [foodOpen, setFoodOpen] = useState(false);
   const [leerOpen, setLeerOpen] = useState(false);
+  const [delExtra, setDelExtra] = useState(null);   // { id, name } | { todo: true }
   const [seg, setSeg] = useState("comidas");
   const [menuOpen, setMenuOpen] = useState(false);
   // Comidas registradas solo para un día (history.comidasDia[fecha]): se suman a las del plan únicamente ese día, sin tocar el plan.
@@ -22030,6 +22031,18 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
     .filter((m, i, arr) => arr.findIndex((o) => o.id === m.id) === i);
   const filasLista = [...planVisible, ...(extrasHoy.length ? [{ id: "__rapido", name: "Registro rápido", items: [] }] : [])];
   const [rapidoOpen, setRapidoOpen] = useState(false);
+  // Borra registros rápidos de hoy (los que se leyeron con IA, se escaneó o se escribieron a mano). No toca el plan.
+  const borrarExtras = (ids) => {
+    if (!saveHistory) return;
+    const h = structuredClone(history);
+    h.comidasDia = h.comidasDia || {};
+    h.comidasDia[hoyKeyN] = (h.comidasDia[hoyKeyN] || []).filter((x) => !ids.includes(x.id));
+    if (!h.comidasDia[hoyKeyN].length) delete h.comidasDia[hoyKeyN];
+    if (h.mealChecks && h.mealChecks[todayKey]) { const dia = { ...h.mealChecks[todayKey] }; ids.forEach((id) => { delete dia[id]; }); h.mealChecks[todayKey] = dia; }
+    pushActivity(h, ids.length > 1 ? "Eliminó el registro rápido" : "Eliminó una comida del registro rápido");
+    saveHistory(h);
+    toast && toast("Registro eliminado");
+  };
   const toggleVarias = (ids, marcar) => {
     if (!saveHistory) return;
     const h = structuredClone(history);
@@ -22251,6 +22264,9 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                       style={{ height: 48, borderRadius: 24, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 15, fontWeight: 700 }}>
                       <Plus size={19} /> Agregar alimento
                     </button>
+                    {saveHistory && extrasHoy.some((x) => x.id === m.id) && (
+                      <button onClick={() => { setDetalle(null); setDelExtra({ id: m.id, name: m.name }); }} style={{ height: 44, color: P.red, fontSize: 15, fontWeight: 600 }}>Eliminar este registro</button>
+                    )}
                     {r.est && <div style={{ fontSize: 12, color: P.faint }}>~ estimado con la base de Chile según los gramos; escanea el producto para el valor exacto.</div>}
                     {(() => { const op = parseMealOptions(note); return op ? (
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -22313,10 +22329,19 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                 <span className="num" style={{ fontSize: 15, color: P.faint }}>{q.kcal.toLocaleString("es-CL")} kcal</span>
                 <ChevronRight size={17} color={P.chevron || P.faint} />
               </button>
+              {saveHistory && <button onClick={() => setDelExtra({ id: x.id, name: x.name })} aria-label={`Eliminar ${x.name}`} title="Eliminar"
+                style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: P.red }}><Trash2 size={17} /></button>}
               {i < extrasHoy.length - 1 && <span aria-hidden style={{ position: "absolute", left: 56, right: 0, bottom: 0, height: 1, background: P.line }} />}
             </div>); })}
         </AjGrupo>
+        {saveHistory && extrasHoy.length > 1 && (
+          <button onClick={() => setDelExtra({ todo: true })} style={{ width: "100%", height: 46, marginTop: 14, color: P.red, fontSize: 15, fontWeight: 600 }}>Eliminar todo el registro rápido</button>
+        )}
       </Sheet>
+      <Confirm open={!!delExtra} danger title={delExtra && delExtra.todo ? "Eliminar registro rápido" : "Eliminar registro"}
+        body={delExtra ? (delExtra.todo ? "¿Eliminar todas las comidas del registro rápido de hoy? El plan no se toca." : `¿Eliminar «${delExtra.name}» de hoy? El plan no se toca.`) : ""} okLabel="Eliminar"
+        onCancel={() => setDelExtra(null)}
+        onOk={() => { const d = delExtra; setDelExtra(null); borrarExtras(d.todo ? extrasHoy.map((x) => x.id) : [d.id]); if (d.todo || extrasHoy.length <= 1) setRapidoOpen(false); }} />
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Nutrición">
         <AjGrupo>
