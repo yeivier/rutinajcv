@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v590";
+const BUILD = "v591";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -22337,7 +22337,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
       <Sheet open={rapidoOpen} onClose={() => setRapidoOpen(false)} title="Registro rápido">
         <AjGrupo>
           {extrasHoy.map((x, i) => { const q = kcalComida(x); const hecha = !!mealChecks[x.id]; return (
-            <div key={x.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "0 14px 0 8px", minHeight: 64 }}>
+            <FilaDeslizable key={x.id} onBorrar={() => { borrarExtras([x.id]); if (extrasHoy.length <= 1) setRapidoOpen(false); }}><div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "0 14px 0 8px", minHeight: 64 }}>
               <button onClick={() => toggleVarias([x.id], !hecha)} aria-label={hecha ? "Desmarcar" : "Marcar"} style={{ width: 46, height: 46, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <span style={{ width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: hecha ? "#34C759" : "transparent", border: hecha ? "none" : `2px solid ${P.chevron}` }}>{hecha && <Check size={18} color="#fff" strokeWidth={3} />}</span>
               </button>
@@ -22346,10 +22346,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                 <span className="num" style={{ fontSize: 15, color: P.faint }}>{q.kcal.toLocaleString("es-CL")} kcal</span>
                 <ChevronRight size={17} color={P.chevron || P.faint} />
               </button>
-              {saveHistory && <button onClick={() => setDelExtra({ id: x.id, name: x.name })} aria-label={`Eliminar ${x.name}`} title="Eliminar"
-                style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: P.red }}><Trash2 size={17} /></button>}
-              {i < extrasHoy.length - 1 && <span aria-hidden style={{ position: "absolute", left: 56, right: 0, bottom: 0, height: 1, background: P.line }} />}
-            </div>); })}
+                            {i < extrasHoy.length - 1 && <span aria-hidden style={{ position: "absolute", left: 56, right: 0, bottom: 0, height: 1, background: P.line }} />}</div></FilaDeslizable>); })}
         </AjGrupo>
         {saveHistory && extrasHoy.length > 1 && (
           <button onClick={() => setDelExtra({ todo: true })} style={{ width: "100%", height: 46, marginTop: 14, color: P.red, fontSize: 15, fontWeight: 600 }}>Eliminar todo el registro rápido</button>
@@ -33950,6 +33947,43 @@ const SwitchIOS = ({ on, onChange, label }) => (
     <span style={{ width: 27, height: 27, borderRadius: "50%", background: "#fff", transform: on ? "translateX(20px)" : "none", transition: "transform .2s" }} />
   </button>
 );
+/* Fila con deslizar a la izquierda para eliminar (estilo iPhone): un deslizamiento corto deja a la vista el
+   botón rojo "Eliminar"; uno largo elimina directo. Toca en otro lado de la fila para cerrarlo. */
+const FilaDeslizable = ({ onBorrar, children, fondo = P.s1 }) => {
+  const ABIERTO = 92;
+  const [dx, setDx] = useState(0);
+  const [arrastrando, setArrastrando] = useState(false);
+  const st = useRef(null);
+  const onStart = (e) => { const t = e.touches[0]; st.current = { x: t.clientX, y: t.clientY, activo: false, base: dx }; };
+  const onMove = (e) => {
+    const s = st.current; if (!s) return;
+    const t = e.touches[0]; const ddx = t.clientX - s.x, ddy = t.clientY - s.y;
+    if (!s.activo) {
+      if (Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)) { st.current = null; return; }
+      if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy)) { s.activo = true; setArrastrando(true); } else return;
+    }
+    setDx(Math.max(-320, Math.min(0, s.base + ddx)));
+  };
+  const onEnd = () => {
+    const s = st.current; st.current = null; setArrastrando(false);
+    if (!s || !s.activo) return;
+    if (dx < -220) { setDx(0); onBorrar(); } else setDx(dx < -46 ? -ABIERTO : 0);
+  };
+  return (
+    <div style={{ position: "relative", overflow: "hidden" }}>
+      <button onClick={() => { setDx(0); onBorrar(); }} aria-label="Eliminar" tabIndex={dx < 0 ? 0 : -1}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: Math.max(ABIERTO, -dx), background: "#FF3B30", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 15, fontWeight: 600 }}>
+        <Trash2 size={18} /> Eliminar
+      </button>
+      <div onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd} onTouchCancel={onEnd}
+        onClickCapture={(e) => { if (dx < 0) { e.stopPropagation(); e.preventDefault(); setDx(0); } }}
+        style={{ position: "relative", background: fondo, transform: `translateX(${dx}px)`, transition: arrastrando ? "none" : "transform .28s cubic-bezier(.32,.72,0,1)", touchAction: "pan-y" }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
 const AjGrupo = ({ label, children, pie }) => (
   <div style={{ marginBottom: 26 }}>
     {label && <div style={{ fontSize: 13, fontWeight: 500, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint, margin: "0 16px 8px" }}>{String(label).toUpperCase()}</div>}
