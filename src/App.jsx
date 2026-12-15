@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v586";
+const BUILD = "v587";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -2971,7 +2971,7 @@ async function callClaudeAPI(apiKey, body, { idleMs = 120000, retries = 1 } = {}
       // con cupo repartido); si ni siquiera responde, directo a Pollinations.
       // tier (fast | default | deep) y ragQuery los usa solo el servidor propio (forja-ai):
       // elige el modelo y la consulta a la base de conocimiento. Pollinations los ignora.
-      const payload = JSON.stringify({ model: FREE_AI_MODEL, messages, max_tokens: Math.min(body.max_tokens || 2000, 8000), tier: body.tier, ragQuery: body.ragQuery });
+      const payload = JSON.stringify({ model: FREE_AI_MODEL, messages, max_tokens: Math.min(body.max_tokens || 2000, 8000), tier: body.tier, ragQuery: body.ragQuery, rag: body.rag });
       let r;
       try {
         r = await fetch(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", signal: ctrl.signal, headers: fnHeaders(), body: payload });
@@ -21503,7 +21503,7 @@ async function leerPdfNutri(file) {
   }
   return { texto: "", imagenes };
 }
-const imagenAJpegB64 = (file, max = 1280) => new Promise((resolve, reject) => {
+const imagenAJpegB64 = (file, max = 1100) => new Promise((resolve, reject) => {
   const url = URL.createObjectURL(file);
   const im = new Image();
   im.onload = () => {
@@ -21512,7 +21512,7 @@ const imagenAJpegB64 = (file, max = 1280) => new Promise((resolve, reject) => {
     cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
     cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    resolve(cv.toDataURL("image/jpeg", 0.82).split(",")[1]);
+    resolve(cv.toDataURL("image/jpeg", 0.74).split(",")[1]);
   };
   im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No pude abrir esa imagen.")); };
   im.src = url;
@@ -21574,7 +21574,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
         nota = `Contenido de ${name}:\n\n${t.slice(0, 12000)}\n\nExtrae la información nutricional como JSON.`;
       }
       content.push({ type: "text", text: nota });
-      const data = await callClaudeAPI("gratis", { model: AI_MODEL, max_tokens: 3000, system: NUTRI_LEER_SYS, messages: [{ role: "user", content }] });
+      const data = await callClaudeAPI("gratis", { model: AI_MODEL, max_tokens: 2500, tier: "fast", rag: false, system: NUTRI_LEER_SYS, messages: [{ role: "user", content }] });
       const txt = (data.content || []).map((b) => b.text || "").join("");
       let parsed; try { parsed = parseExamJson(txt); } catch { throw new Error("La IA no devolvió datos legibles. Prueba con una foto más nítida."); }
       const comidas = limpiarComidasIA(parsed);
@@ -33977,6 +33977,75 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
   );
 };
 
+/* Mi IA: cada persona conecta SU clave (Gemini, Claude o ChatGPT). La clave viaja una vez al servidor,
+   se prueba y se guarda allá; el navegador nunca la vuelve a recibir (solo "conectada · …1234"). */
+const MI_IA_PROV = {
+  gemini: { nombre: "Gemini", sub: "Google · tiene plan gratuito", url: "https://aistudio.google.com/apikey" },
+  anthropic: { nombre: "Claude", sub: "Anthropic · se cobra por uso", url: "https://console.anthropic.com/settings/keys" },
+  openai: { nombre: "ChatGPT", sub: "OpenAI · se cobra por uso", url: "https://platform.openai.com/api-keys" },
+};
+const MiIASheet = ({ open, onClose, toast }) => {
+  const [st, setSt] = useState(null);
+  const [prov, setProv] = useState("gemini");
+  const [clave, setClave] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const llamar = async (body) => {
+    const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-ai`, { method: "POST", headers: { ...fnHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 45000);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "No se pudo completar. Inténtalo de nuevo.");
+    return j;
+  };
+  useEffect(() => { if (!open) return; setErr(""); setClave(""); setSt(null); llamar({ op: "keystatus" }).then(setSt).catch((e) => { setSt({ connected: false }); setErr(e.message); }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conectar = async () => {
+    setBusy(true); setErr("");
+    try { const j = await llamar({ op: "setkey", provider: prov, key: clave.trim() }); setSt(j); setClave(""); toast && toast(`✓ ${MI_IA_PROV[prov].nombre} conectado`); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const desconectar = async () => {
+    setBusy(true); setErr("");
+    try { await llamar({ op: "delkey" }); setSt({ connected: false }); toast && toast("IA desconectada"); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const info = MI_IA_PROV[prov];
+  return (
+    <Sheet open={open} onClose={onClose} title="Mi IA">
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {!st && !err && <LoadingBlock label="Cargando…" />}
+        {st && st.connected && (
+          <>
+            <div style={{ background: "#1C1C1E", borderRadius: 18, padding: "16px 18px" }}>
+              <div style={{ fontSize: 13.5, color: "#34C759", fontWeight: 600 }}>Conectada</div>
+              <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{(MI_IA_PROV[st.provider] || {}).nombre || st.provider}</div>
+              <div className="num" style={{ fontSize: 14, color: P.faint, marginTop: 4 }}>Clave terminada en …{st.last4}</div>
+            </div>
+            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>El Coach IA, la lectura de comidas y el resto de la IA usan tu cuenta. Si tu clave falla o se queda sin saldo, la app vuelve sola a la IA gratuita.</div>
+            <button disabled={busy} onClick={desconectar} style={{ height: 50, borderRadius: 16, background: "#1C1C1E", color: P.red, fontSize: 16, fontWeight: 600 }}>Desconectar</button>
+          </>
+        )}
+        {st && !st.connected && (
+          <>
+            <div style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2 }}>
+              {Object.entries(MI_IA_PROV).map(([k, v]) => (
+                <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 650, background: prov === k ? "#C8F000" : "transparent", color: prov === k ? "#000" : P.dim }}>{v.nombre}</button>
+              ))}
+            </div>
+            <div style={{ fontSize: 14, color: P.faint }}>{info.sub}</div>
+            <a href={info.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, color: P.text, textDecoration: "underline" }}>Crear mi clave de {info.nombre}</a>
+            <input value={clave} onChange={(e) => setClave(e.target.value)} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Pega aquí tu clave"
+              style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 16, outline: "none" }} />
+            <button disabled={busy || clave.trim().length < 20} onClick={conectar}
+              style={{ height: 54, borderRadius: 18, background: "#C8F000", color: "#000", fontSize: 17, fontWeight: 700, opacity: busy || clave.trim().length < 20 ? 0.5 : 1 }}>{busy ? "Verificando…" : "Conectar"}</button>
+            <div style={{ fontSize: 12.5, color: P.faint, lineHeight: 1.45 }}>La clave se verifica y se guarda en el servidor; la app no vuelve a mostrarla. Es una clave de API, distinta de tu suscripción al chat, y el proveedor te cobra directamente por el uso.</div>
+          </>
+        )}
+        {err && <div style={{ fontSize: 14.5, color: P.red, lineHeight: 1.4 }}>{err}</div>}
+      </div>
+    </Sheet>
+  );
+};
+
 const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIdentity, onSwitchAccount, canManageTeam, isDelegate, onManageAccess, onOpenUtility, onOpenRoster, onOpenTeam, onOpenDevices, onRecoverStudents, faceIdWho, onOpenFicha, sid, plan, savePlan, onDeleteAccount }) => {
   const [theme, setTheme] = useTheme();
   const [accent, setAccent] = useAccent();
@@ -34030,6 +34099,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   const [segOpen, setSegOpen] = useState(false);
   const [cuentaOpen, setCuentaOpen] = useState(false);
   const [subOpen, setSubOpen] = useState(false);
+  const [miIaOpen, setMiIaOpen] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [planAuto, setPlanAuto] = useState(() => planAutoActivo());
   const [rmFormula] = useRmFormula();
@@ -34059,6 +34129,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           valor={bg ? "A medida" : theme === "auto" ? "Sistema" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
         <AjFila Icon={Ruler} label="Unidades" valor={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
         <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
+        <AjFila Icon={Sparkles} label="Mi IA (tu propia clave)" onClick={() => setMiIaOpen(true)} />
         <AjFila Icon={Sparkles} label="Botón flotante de IA" last switchOn={aiFab} onSwitch={setAiFab} />
       </AjGrupo>
 
@@ -34067,6 +34138,7 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           <AjFila Icon={DollarSign} label="Suscripción" last onClick={() => setSubOpen(true)} />
         </AjGrupo>
       )}
+      <MiIASheet open={miIaOpen} onClose={() => setMiIaOpen(false)} toast={null} />
       <SuscripcionSheet open={subOpen} onClose={() => setSubOpen(false)} name={studentName} toast={null} sid={sid} />
 
       <AjGrupo label="Ayuda y datos">
