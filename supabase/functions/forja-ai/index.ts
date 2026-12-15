@@ -1,10 +1,11 @@
-// forja-ai v9: gateway de IA de FORJA (exige sesión: token firmado de forja-gw).
-//  0) Si la persona conectó SU PROPIA clave (Claude, ChatGPT o Gemini) se usa primero esa (su cuenta, su costo).
+// forja-ai v10: gateway de IA de FORJA (exige sesión: token firmado de forja-gw).
+//  0) Si la persona conectó SUS PROPIAS claves (Claude, ChatGPT y/o Gemini; puede tener varias) se prueban en orden:
+//     primero la principal y, si falla, las demás; si todas fallan, sigue la cadena de la plataforma.
 //  1) Si hay clave de Anthropic de la plataforma (secreto ANTHROPIC_API_KEY o fila 'anthropic' en forja_ai_secrets)
 //     usa Claude, con nivel de modelo según body.tier: fast | default | deep.
 //  2) Si no hay clave o Claude falla, cae a la cadena gratuita (Gemini → Groq → OpenRouter → Pollinations).
 //  3) RAG: busca en forja_kb (criterios curados por el coach + novedades de forja-research) y los inyecta en el system.
-// Operaciones de clave propia: body.op = "keystatus" | "setkey" | "delkey" (la clave NUNCA vuelve al navegador).
+// Operaciones de claves propias: body.op = "keystatus" | "setkey" | "delkey" | "setprincipal" (la clave NUNCA vuelve al navegador).
 // La app habla formato OpenAI (messages con system/user/assistant, partes text/image_url).
 // No se guarda el contenido de las conversaciones.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -186,14 +187,15 @@ async function callProv(p: Prov, messages: any[], maxTokens: number) {
 async function probarClave(provider: string, key: string): Promise<{ ok: boolean; status?: number }> {
   const msgs = [{ role: "user", content: "Responde solo: ok" }];
   if (provider === "anthropic") {
-    const r = await callClaude(key, MODELS.fast, msgs, 8, "");
-    return r.ok ? { ok: true } : { ok: false, status: r.status };
+    const r = await callClaude(key, MODELS.fast, msgs, 16, "");
+    return r.ok || r.status === 204 ? { ok: true } : { ok: false, status: r.status };
   }
   const p: Prov = provider === "openai"
     ? { id: "openai", url: OPENAI_URL, model: USER_MODELS.openai.fast, key, vision: true }
     : { id: "gemini", url: GEMINI_URL, model: USER_MODELS.gemini.fast, key, vision: true };
-  const r = await callProv(p, msgs, 16);
-  return r.ok ? { ok: true } : { ok: false, status: r.status };
+  const r = await callProv(p, msgs, 64);
+  // 204 = el proveedor respondió bien pero sin texto (pasa con modelos que "piensan"): la clave funciona.
+  return r.ok || r.status === 204 ? { ok: true } : { ok: false, status: r.status };
 }
 
 Deno.serve(async (req) => {
@@ -204,13 +206,24 @@ Deno.serve(async (req) => {
   let body: any; try { body = await req.json(); } catch { return json({ error: "cuerpo inválido" }, 400); }
   if (JSON.stringify(body).length > 8_000_000) return json({ error: "Mensaje demasiado grande." }, 413);
 
-  // ---- clave propia de la persona ----
+  // ---- claves propias de la persona (puede tener varias) ----
   if (body.op === "keystatus") {
-    const { data } = await sb.from("forja_user_ai").select("provider, api_key").eq("sub", who.sub).maybeSingle();
-    return json({ ok: true, connected: !!data, provider: data?.provider || null, last4: data ? String(data.api_key).slice(-4) : null });
+    const { data } = await sb.from("forja_user_ai").select("provider, api_key, principal, updated_at").eq("sub", who.sub).order("principal", { ascending: false }).order("updated_at", { ascending: true });
+    return json({ ok: true, keys: (data || []).map((r: any) => ({ provider: r.provider, last4: String(r.api_key).slice(-4), principal: !!r.principal })) });
   }
   if (body.op === "delkey") {
-    await sb.from("forja_user_ai").delete().eq("sub", who.sub);
+    const prov = String(body.provider || "");
+    let q = sb.from("forja_user_ai").delete().eq("sub", who.sub);
+    if (prov) q = q.eq("provider", prov);
+    await q;
+    const { data: resto } = await sb.from("forja_user_ai").select("provider, principal").eq("sub", who.sub);
+    if (resto && resto.length && !resto.some((r: any) => r.principal)) await sb.from("forja_user_ai").update({ principal: true }).eq("sub", who.sub).eq("provider", resto[0].provider);
+    return json({ ok: true });
+  }
+  if (body.op === "setprincipal") {
+    const prov = String(body.provider || "");
+    await sb.from("forja_user_ai").update({ principal: false }).eq("sub", who.sub);
+    await sb.from("forja_user_ai").update({ principal: true }).eq("sub", who.sub).eq("provider", prov);
     return json({ ok: true });
   }
   if (body.op === "setkey") {
@@ -225,9 +238,12 @@ Deno.serve(async (req) => {
         : `No pude verificar la clave (error ${t.status}). Inténtalo de nuevo.`;
       return json({ error: msg }, 400);
     }
-    const { error } = await sb.from("forja_user_ai").upsert({ sub: who.sub, provider, api_key: key, updated_at: new Date().toISOString() });
+    const { data: previas } = await sb.from("forja_user_ai").select("provider, principal").eq("sub", who.sub);
+    const yaEra = (previas || []).find((r: any) => r.provider === provider);
+    const principal = yaEra ? !!yaEra.principal : !(previas || []).length;
+    const { error } = await sb.from("forja_user_ai").upsert({ sub: who.sub, provider, api_key: key, principal, updated_at: new Date().toISOString() });
     if (error) return json({ error: "No pude guardar la clave." }, 500);
-    return json({ ok: true, connected: true, provider, last4: key.slice(-4) });
+    return json({ ok: true });
   }
 
   const messages = Array.isArray(body.messages) ? body.messages : [];
@@ -241,9 +257,9 @@ Deno.serve(async (req) => {
   const rag = body.rag !== false;
   const ragP = rag ? retrieveKnowledge(body.ragQuery || lastUserText(messages)) : Promise.resolve(kb);
 
-  // 0) clave propia: su cuenta, su costo, sin cupo diario de la plataforma
-  const { data: propia } = await sb.from("forja_user_ai").select("provider, api_key, model").eq("sub", who.sub).maybeSingle();
-  if (propia?.api_key) {
+  // 0) claves propias: su cuenta, su costo, sin cupo diario de la plataforma. Principal primero; si falla, las demás.
+  const { data: propias } = await sb.from("forja_user_ai").select("provider, api_key, model").eq("sub", who.sub).order("principal", { ascending: false }).order("updated_at", { ascending: true });
+  for (const propia of propias || []) {
     kb = await ragP;
     const extra = kb.text ? KB_RULES + kb.text : "";
     let r: any;
