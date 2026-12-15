@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v605";
+const BUILD = "v606";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -543,6 +543,8 @@ function applyTheme(mode) {
   try { window.localStorage.setItem("forja-theme", mode); } catch {}
   try {
     document.documentElement.style.background = P.bg;
+    // Selectores del sistema (fotos, archivos, menús nativos) con apariencia oscura cuando la app lo es.
+    document.documentElement.style.colorScheme = _dk ? "dark" : "light";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", P.bg);
   } catch {}
@@ -7807,6 +7809,19 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
   const swipe = useSwipeBack(onClose);
   const hojaRef = useRef(null);
   const arr = useRef(null);
+  const yaCerro = useRef(false);
+  useEffect(() => { if (open) yaCerro.current = false; }, [open]);
+  // Una hoja sin campos de texto nunca deja abierto el teclado del sistema.
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = setTimeout(() => {
+      const h = hojaRef.current;
+      if (h && !h.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,[contenteditable=true]")) {
+        try { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); } catch {}
+      }
+    }, 30);
+    return () => clearTimeout(t);
+  }, [open]);
   // Arrastre vertical desde el asa y la cabecera: la hoja sigue al dedo y,
   // pasado el umbral (o con un flick), baja y se cierra; si no, vuelve con resorte.
   const dragHandlers = {
@@ -7822,7 +7837,7 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
       if (a.dy > 110 || (v > 0.6 && a.dy > 40)) {
         el.style.transition = "transform .26s cubic-bezier(.32,.72,0,1)"; el.style.transform = "translate3d(0,100%,0)";
         try { navigator.vibrate && navigator.vibrate(8); } catch {}
-        setTimeout(onClose, 200);
+        if (!yaCerro.current) { yaCerro.current = true; setTimeout(onClose, 230); }
       } else {
         el.style.transition = "transform .32s cubic-bezier(.34,1.3,.5,1)"; el.style.transform = "translate3d(0,0,0)";
         setTimeout(() => { if (el) { el.style.transform = ""; el.style.transition = ""; } }, 340);
@@ -14772,7 +14787,9 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
       const prog = scheduledDayFor(plan, new Date());
       if (prog) {
         const g = grupos.find((gg) => gg.days.some((d) => d.id === prog.id));
-        const hecho = (history.sessions || []).some((x) => sesIso(x) === hoyIso && x.dayId === prog.id);
+        const ayerIso = isoDate(new Date(Date.now() - 864e5));
+        // Si ese mismo día ya se entrenó hoy o ayer, "Hoy" avanza al siguiente del split.
+        const hecho = (history.sessions || []).some((x) => (sesIso(x) === hoyIso || sesIso(x) === ayerIso) && x.dayId === prog.id);
         if (g && !hecho) { const d = g.days.find((x) => x.id === prog.id); if (d) return { ...d, _rutina: g.label, _hoy: true }; }
       }
       const ult = [...(history.sessions || [])].filter((x) => grupos.some((g) => g.days.some((d) => d.id === x.dayId)))
@@ -21601,7 +21618,8 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
   if (!supplements.length) return <Empty icon={Droplet} title="Sin suplementos cargados" body="Cuando tu coach cargue la lista vas a poder ir marcando acá lo que tomas cada día." />;
   const lista = supplements.filter((s) => filtro === "todos" || (s.group || "diario") === filtro);
   const tomados = supplements.filter((s) => today[s.id]).length;
-  const pendientes = supplements.filter((s) => !today[s.id]).map((s) => s.id);
+  // Pauta del día: lo que toca hoy según los días de cada suplemento y aún no está marcado.
+  const pendientesPauta = supplements.filter((s) => s.name && suppAplicaEnDia(s, new Date()) && !today[s.id]).map((s) => s.id);
   const grupos = [];
   lista.forEach((s) => {
     const k = (s.when || "").trim() || "Sin horario";
@@ -21625,7 +21643,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", borderRadius: 18, background: P.s1 }}>
         <span style={{ fontSize: 16, color: P.faint }}>Hoy · {tomados} de {supplements.length} tomados</span>
-        {pendientes.length > 0 && <button onClick={() => marcar(pendientes, true)} style={{ fontSize: 16, fontWeight: 700, color: "#C8F000" }}>Registrar todo</button>}
+        {pendientesPauta.length > 0 && <button onClick={() => marcar(pendientesPauta, true)} style={{ fontSize: 16, fontWeight: 700, color: "#C8F000" }}>Marcar pauta diaria</button>}
       </div>
       {grupos.map((g) => (
         <div key={g.k}>
@@ -21894,7 +21912,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         </Card>
       ) : (
         <div>
-          <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "10px 16px 8px" }}>COMIDAS DE HOY</div>
+          <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "0 16px 8px" }}>COMIDAS DE HOY</div>
           <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
             {filasLista.map((m, i) => {
               const rapido = m.id === "__rapido";
