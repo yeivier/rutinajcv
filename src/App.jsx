@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v603";
+const BUILD = "v604";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -12925,7 +12925,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             ) : (
               <button onClick={alternar} aria-expanded={abiertoB} aria-label={`${abiertoB ? "Cerrar" : "Abrir"} ${titulo}`} style={{ display: "block", width: "100%", textAlign: "left", padding: 0 }}>
                 <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
-                {!abiertoB && <span className="num" style={{ display: "block", fontSize: 14, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
+                {!abiertoB && <span className="num" style={{ display: "block", fontSize: 14, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, fontWeight: hechasB === block.rows.length && hechasB > 0 ? 700 : 400, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
               </button>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
@@ -13671,11 +13671,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           </div>
         );
       })() : (
-        blocks.map((b, bi) => (
-          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "14px 10px 10px", marginBottom: 14, borderRadius: 24, border: `1px solid ${SES.line}`, background: "rgba(255,255,255,.022)" }}>
+        blocks.map((b, bi) => {
+          // Ficha completada y cerrada → toda en verde; mientras falten series no lleva color, solo "hechas/total".
+          const lista = b.rows.length > 0 && b.rows.every((r) => exs[r.ei].sets[r.si].done) && !ovr[bi];
+          return (
+          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "14px 10px 10px", marginBottom: 14, borderRadius: 24, border: `1px solid ${lista ? "rgba(52,199,89,.6)" : SES.line}`, background: lista ? "rgba(52,199,89,.16)" : "rgba(255,255,255,.022)", transition: "background .25s ease, border-color .25s ease" }}>
             {tablaDe(b, bi)}
           </div>
-        ))
+          );
+        })
       )}
 
       {/* Sesión vacía (entrenamiento libre) recién empezada: guía en vez de
