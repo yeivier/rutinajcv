@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v614";
+const BUILD = "v615";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17642,20 +17642,26 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           compOk ? <TileHoy key="k" label="Competencia" value={tk.value} unit={tk.unit} Icon={Trophy} sub={tk.meta.l2} onClick={tk.on} />
             : tv && <TileHoy key="v" label="Volumen semanal" value={tv.value} unit={tv.unit} Icon={Dumbbell} sub={tv.meta.l2} onClick={tv.on} />,
         ].filter(Boolean);
+        // Todas las fichas de Hoy se pueden reordenar manteniendo pulsado (el orden queda guardado en este teléfono).
+        const bloques = [
+          WID.entreno && { key: "entreno", span: "full", node: WID.entreno.nodo },
+          ciDoneCount < 4 && { key: "checkin", span: "full", node: (
+            <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
+              <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
+              <span style={{ flex: 1, fontSize: 19, fontWeight: 600 }}>Check-in de hoy</span>
+              <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
+              <ChevronRight size={18} color={P.chevron || P.faint} />
+            </button>) },
+          { key: "estado", span: "full", node: <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} /> },
+          ...tiles.map((el) => ({ key: "t-" + el.key, node: el })),
+          WID.ultimo && { key: "ultimo", span: "full", node: WID.ultimo.nodo },
+        ].filter(Boolean);
         return (
           <>
-            {WID.entreno && WID.entreno.nodo}
-            {ciDoneCount < 4 && (
-              <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
-                <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
-                <span style={{ flex: 1, fontSize: 19, fontWeight: 600 }}>Check-in de hoy</span>
-                <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
-                <ChevronRight size={18} color={P.chevron || P.faint} />
-              </button>
-            )}
-            <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} />
-            {tiles.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12 }}>{tiles}</div>}
-            {WID.ultimo && WID.ultimo.nodo}
+            <div className="ord-group">
+              <OrderableGrid clave={claveHome + "-fijos"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden} items={bloques}
+                render={(it) => <div style={{ minWidth: 0, height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: "minmax(0,1fr)" }}>{it.node}</div>} />
+            </div>
             {widgetsNodo}
           </>
         );
@@ -17678,7 +17684,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <TodayRow Icon={MessageSquare} title="Nota del coach"
           detail={plan.instructions[0].title || `${instrCount} indicaciones`} dot onClick={() => setShowInstr(true)} />
       )}
-      <OrderDoneBar show={modoOrden === claveHome + "-w"} onDone={() => setModoOrden(null)} />
+      <OrderDoneBar show={modoOrden === claveHome + "-w" || modoOrden === claveHome + "-fijos"} onDone={() => setModoOrden(null)} />
       {instrSheet}
       {widgetsSheet}
       <FoodLookupSheet open={foodHoy} onClose={() => setFoodHoy(false)} toast={toast}
