@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v615";
+const BUILD = "v616";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -12110,7 +12110,7 @@ const FinDescansoAviso = ({ marca }) => {
    reps = minutos, machine = máquina, detail = detalles. */
 const esCardio = (ex) => !!ex && (ex.kind === "cardio" || /^cardio\b/i.test(String(ex.name || "").trim()));
 const minutosObjetivoCardio = (ex) => { const m = String(((ex && ex.sets) || [])[0] && ex.sets[0].repsT || "").match(/\d+/); return m ? +m[0] : 20; };
-const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggle }) => {
+const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggle, abierto = true, montar = true, onAlternar }) => {
   const objetivo = minutosObjetivoCardio(ex);
   const [modo, setModo] = useState("temporizador"); // "temporizador" | "cronometro"
   const [duracion, setDuracion] = useState(objetivo); // minutos del temporizador
@@ -12142,8 +12142,23 @@ const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggl
   const boton = { height: 44, minWidth: 44, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 14px", fontSize: 14, fontWeight: 650 };
   const campo = { width: "100%", boxSizing: "border-box", padding: "12px 12px", fontSize: 16, background: "transparent", color: SES.ink, border: `1px solid ${SES.line}`, borderRadius: 16, fontFamily: "inherit", outline: "none" };
   return (
-    <div style={{ background: sesCardFill(), border: "none", borderRadius: 28, padding: "20px 14px 14px" }}>
-      <div style={{ fontSize: 21, fontWeight: 650, color: SES.ink, lineHeight: 1.2, letterSpacing: "-.045em", overflowWrap: "anywhere" }}>{ex.name || "Cardio"}</div>
+    <div style={{ background: "transparent", border: "none", padding: "14px 0 6px" }}>
+      {/* Cabecera plegable, igual que la de un ejercicio: ficha cerrada que se despliega al tocarla. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <button onClick={onAlternar} aria-label={abierto ? "Cerrar cardio" : "Abrir cardio"}
+          style={{ width: 60, height: 60, borderRadius: 30, flexShrink: 0, background: SES.campo, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+          <Activity size={28} strokeWidth={1.8} />
+        </button>
+        <button onClick={onAlternar} aria-expanded={abierto} style={{ flex: 1, minWidth: 0, textAlign: "left", padding: 0, display: "block" }}>
+          <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{ex.name || "Cardio"}</span>
+          {!abierto && <span className="num" style={{ display: "block", fontSize: 14, color: st.done ? "#34C759" : SES.faint, fontWeight: st.done ? 700 : 400, marginTop: 3 }}>{st.done ? "Hecho" : `${objetivo} min`}</span>}
+        </button>
+        <button onClick={onAlternar} aria-expanded={abierto} aria-label={abierto ? "Cerrar cardio" : "Abrir cardio"}
+          style={{ width: 40, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}>
+          <ChevronDown size={24} strokeWidth={2} style={{ transform: abierto ? "rotate(180deg)" : "none", transition: "transform .34s cubic-bezier(.32,.72,0,1)" }} />
+        </button>
+      </div>
+      <Plegable abierto={abierto} montar={montar}>
       {iconos}
       {comentario}
       {indicaciones && <div style={{ fontSize: 13, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap", marginTop: 8 }}>{indicaciones}</div>}
@@ -12193,6 +12208,7 @@ const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggl
           background: st.done ? SES.ink : "transparent", color: st.done ? SES.card : SES.ink, border: `1px solid ${st.done ? SES.ink : SES.line}` }}>
         <Check size={20} strokeWidth={2.4} /> {st.done ? "Cardio hecho" : "Marcar como hecho"}
       </button>
+      </Plegable>
     </div>
   );
 };
@@ -12926,6 +12942,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       const st0 = ex.sets[si0] || {};
       return (
         <CardioCard key={`cardio-${ex.id}`} ex={ex} st={st0} iconos={accionesDe(block, bi)} comentario={comentarioEx(block, bi)} indicaciones={indicaciones}
+          abierto={!!ovr[bi]} montar={ovr[bi] !== undefined} onAlternar={() => setOvr((o) => ({ ...o, [bi]: !o[bi] }))}
           onPatch={(f) => patchSet(block.ei, si0, { ...f, prefilled: false })}
           onToggle={() => {
             const hacer = !st0.done;
