@@ -14,7 +14,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const BASE = (Deno.env.get("MCP_PUBLIC_BASE") || "https://rutinajcvfinal.netlify.app").replace(/\/+$/, "");
+// El servidor habla DIRECTO con Claude/ChatGPT desde su propia dirección de Supabase (sin pasar por Netlify, que a veces
+// devolvía 404 en las rutas intermedias). Netlify solo sirve la página de inicio de sesión (AUTH_PAGE).
+const BASE = (Deno.env.get("MCP_PUBLIC_BASE") || `${Deno.env.get("SUPABASE_URL")}/functions/v1/forja-mcp`).replace(/\/+$/, "");
+const AUTH_PAGE = (Deno.env.get("MCP_AUTH_PAGE") || "https://rutinajcvfinal.netlify.app/authorize").replace(/\/+$/, "");
 const RESOURCE = `${BASE}/mcp`;
 const FN_PREFIX = "/forja-mcp";
 const enc = new TextEncoder();
@@ -153,7 +156,7 @@ async function readForm(req: Request): Promise<Record<string, string>> {
 // ---------- endpoints OAuth ----------
 const metaAS = () => ({
   issuer: BASE,
-  authorization_endpoint: `${BASE}/authorize`,
+  authorization_endpoint: AUTH_PAGE,
   token_endpoint: `${BASE}/token`,
   registration_endpoint: `${BASE}/register`,
   response_types_supported: ["code"],

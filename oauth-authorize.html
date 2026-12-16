@@ -50,6 +50,7 @@
 </main>
 <script>
 (function () {
+  var API = "https://vzenlmcbftopyjzcltxa.supabase.co/functions/v1/forja-mcp";
   var q = new URLSearchParams(location.search);
   var KEYS = ["client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "response_type", "resource", "scope"];
   var params = {}; KEYS.forEach(function (k) { if (q.has(k)) params[k] = q.get(k); });
@@ -57,7 +58,7 @@
   var sub = $("sub"), f = $("f"), err = $("err"), go = $("go");
   function fallo(t) { sub.textContent = t; f.hidden = true; }
   var info = new URLSearchParams(params).toString();
-  fetch("/oauth/info?" + info, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+  fetch(API + "/oauth/info?" + info, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j.ok) return fallo(j.error || "Solicitud no válida. Vuelve a intentarlo desde la aplicación.");
     $("app").textContent = j.app; $("host").textContent = "Volverá a " + j.host;
     sub.textContent = "Una aplicación pide acceso a tu cuenta.";
@@ -66,7 +67,7 @@
   f.addEventListener("submit", function (e) {
     e.preventDefault(); err.textContent = ""; go.disabled = true; go.textContent = "Verificando…";
     var body = Object.assign({}, params, { user: $("u").value, pass: $("p").value });
-    fetch("/oauth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+    fetch(API + "/oauth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Error inesperado." }; }); })
       .then(function (j) {
         if (j.ok && j.redirect) { go.textContent = "Conectado ✓"; location.replace(j.redirect); return; }
