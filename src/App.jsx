@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v613";
+const BUILD = "v614";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -16970,7 +16970,6 @@ const TileHoy = ({ label, value, unit, sub, Icon, deco, pct, color, bar, onClick
         <span className="num" style={{ fontSize: String(value).length >= 7 ? 28 : 33, fontWeight: 700, letterSpacing: "-.03em" }}>{value}</span>
         {unit && value !== "—" && <span style={{ fontSize: 21, fontWeight: 600 }}>{unit}</span>}
       </span>
-      <span style={{ fontSize: 15, color: P.faint, lineHeight: 1.25 }}>{sub}</span>
       {bar != null && <span style={{ display: "block", height: 6, borderRadius: 3, background: P.s3, marginTop: 8, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, bar))}%`, background: color || "#34D85D", borderRadius: 3 }} /></span>}
     </button>
     <span style={{ position: "absolute", top: 12, right: 12, display: "flex" }}>
@@ -17420,7 +17419,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
                 <div key={u}><span className="num" style={{ fontSize: 26, fontWeight: 800 }}>{v}</span><span style={{ fontSize: 13, color: P.faint, marginLeft: 4 }}>{u}</span></div>
               ))}
             </div>
-            {ult.prs && ult.prs.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, fontSize: 14.5, color: P.dim }}><Trophy size={16} />{ult.prs.length} {ult.prs.length === 1 ? "récord" : "récords"}: {ult.prs.slice(0, 2).join(" · ")}</div>}
+            
           </Card>
         </button>
       );
