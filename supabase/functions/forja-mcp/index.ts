@@ -14,7 +14,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const BASE = (Deno.env.get("MCP_PUBLIC_BASE") || "https://www.forjabodybuilding.com").replace(/\/+$/, "");
+const BASE = (Deno.env.get("MCP_PUBLIC_BASE") || "https://rutinajcvfinal.netlify.app").replace(/\/+$/, "");
 const RESOURCE = `${BASE}/mcp`;
 const FN_PREFIX = "/forja-mcp";
 const enc = new TextEncoder();
