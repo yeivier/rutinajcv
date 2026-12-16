@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v612";
+const BUILD = "v613";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -37040,12 +37040,6 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                 style={{ ...studioChipBtn, flexShrink: 0, ...(!filtroMusc && !soloPro ? { background: P.text, color: P.bg, borderColor: P.text } : {}) }}>
                 Todas
               </button>
-              {hayPro && proExterno == null && (
-                <button onClick={() => setSoloPro((v) => !v)}
-                  style={{ ...studioChipBtn, flexShrink: 0, ...(soloPro ? { background: P.ember, color: PLATE_FG, borderColor: P.ember } : {}) }}>
-                  <Trophy size={12} /> Atletas pro
-                </button>
-              )}
               {muscleOptions.map((m) => (
                 <button key={m} onClick={() => setFiltroMusc((v) => (v === m ? "" : m))}
                   style={{ ...studioChipBtn, flexShrink: 0, ...(filtroMusc === m ? { background: P.text, color: P.bg, borderColor: P.text } : {}) }}>
@@ -40511,7 +40505,6 @@ const App = () => {
   const [atMenu, setAtMenu] = useState(false);
   const [buscaR, setBuscaR] = useState(false);
   const [qRut, setQRut] = useState("");
-  const [rutPro, setRutPro] = useState(false);
   const [controlCenterOpen, setControlCenterOpen] = useState(false);
   // Buscador universal: un solo campo que alcanza TODO —pantallas,
   // herramientas, ajustes, atletas (coach) y ejercicios— y salta directo
@@ -41715,7 +41708,7 @@ const App = () => {
     const p = structuredClone(plan); const key = nextRoutineKey(p.days);
     p.days = [...p.days, { id: uid(), name: "Día 1", routine: key, exs: [] }]; p.updatedAt = todayISO(); savePlan(p);
     toast("✓ Rutina nueva creada — ábrela con el lápiz para cargarle días y ejercicios.");
-    setTab("entrenar"); setSection((o) => ({ ...o, entrenar: "creador" })); setRutPro(false);
+    setTab("entrenar"); setSection((o) => ({ ...o, entrenar: "creador" }));
   };
   const irPlan = () => { setTab("nutricion"); setSection((o) => ({ ...o, nutricion: "plan" })); };
   const irA = (t, sec) => {
@@ -42074,9 +42067,9 @@ const App = () => {
             {(sub === "creador" || sub === "borradores") && (
               <>
               <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
-                {[["mis", "Mis rutinas"], ["borr", "Borradores"], ["pro", "Atletas pro"]].map(([id, l]) => {
-                  const on = id === "borr" ? sub === "borradores" : sub === "creador" && (id === "pro") === rutPro;
-                  return <button key={id} onClick={() => { if (id === "borr") setSection((o) => ({ ...o, entrenar: "borradores" })); else { setRutPro(id === "pro"); setSection((o) => ({ ...o, entrenar: "creador" })); } }}
+                {[["mis", "Mis rutinas"], ["borr", "Borradores"]].map(([id, l]) => {
+                  const on = id === "borr" ? sub === "borradores" : sub === "creador";
+                  return <button key={id} onClick={() => setSection((o) => ({ ...o, entrenar: id === "borr" ? "borradores" : "creador" }))}
                     aria-pressed={on} style={{ flexShrink: 0, height: 40, padding: "0 15px", borderRadius: 20, fontSize: 15.5, fontWeight: 500, background: on ? "#fff" : P.s1, color: on ? "#000" : P.text }}>{l}</button>;
                 })}
                 <span style={{ flex: 1 }} />
@@ -42230,7 +42223,7 @@ const App = () => {
         )}
         {cs === "creador" && (
           <ReadOnlyLock active={roleTabAccess.creador === "view"} toast={toast}>
-            <RoutineStudioView plan={plan} savePlan={savePlan} toast={toast} onInfo={onInfo} history={history} proExterno={rutPro} activaKey={plan.rutinaActiva || ((() => { const dh = scheduledDayFor(plan, new Date()); return dh ? routineOf(dh) : null; })())} filtroTexto={qRut} />
+            <RoutineStudioView plan={plan} savePlan={savePlan} toast={toast} onInfo={onInfo} history={history} proExterno={false} activaKey={plan.rutinaActiva || ((() => { const dh = scheduledDayFor(plan, new Date()); return dh ? routineOf(dh) : null; })())} filtroTexto={qRut} />
           </ReadOnlyLock>
         )}
         {cs === "indicaciones" && (
