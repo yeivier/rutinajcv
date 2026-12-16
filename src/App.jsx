@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v618";
+const BUILD = "v619";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -13122,8 +13122,25 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 setDragRef.current.blockUntil = Date.now() + 350;
                 const vel = sw.dx / Math.max(1, Date.now() - sw.t0); // px/ms (negativo = hacia la izquierda)
                 if (!cancel && (sw.dx < -96 || (sw.dx < -48 && vel < -0.6))) {
+                  // 1) la fila sale deslizando; 2) el hueco se cierra suave; 3) se elimina y se limpian los estilos manuales
+                  // (React reutiliza este mismo elemento para la serie siguiente, así que no puede quedar rastro).
                   fg.style.transition = "transform .2s cubic-bezier(.32,.72,0,1)"; fg.style.transform = "translate3d(-110%,0,0)";
-                  setTimeout(() => { setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(r.ei, r.si); }, 190);
+                  const wrap = row.closest("[data-set-row]");
+                  const mb0 = wrap ? wrap.style.marginBottom : "";
+                  const limpiar = () => {
+                    if (wrap) { wrap.style.transition = ""; wrap.style.height = ""; wrap.style.opacity = ""; wrap.style.overflow = ""; wrap.style.marginBottom = mb0; }
+                    fg.style.transition = "none"; fg.style.transform = ""; if (rojo) { rojo.style.transition = "none"; rojo.style.opacity = "0"; }
+                  };
+                  setTimeout(() => {
+                    if (wrap) {
+                      wrap.style.height = wrap.offsetHeight + "px"; wrap.style.overflow = "hidden";
+                      requestAnimationFrame(() => { wrap.style.transition = "height .22s cubic-bezier(.32,.72,0,1), margin .22s cubic-bezier(.32,.72,0,1), opacity .18s ease"; wrap.style.height = "0px"; wrap.style.marginBottom = "0px"; wrap.style.opacity = "0"; });
+                    }
+                    setTimeout(() => {
+                      setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(r.ei, r.si);
+                      limpiar(); requestAnimationFrame(limpiar); setTimeout(limpiar, 80);
+                    }, 230);
+                  }, 170);
                 } else {
                   fg.style.transition = "transform .34s cubic-bezier(.32,.72,0,1)"; fg.style.transform = "translate3d(0,0,0)";
                   if (rojo) { rojo.style.transition = "opacity .3s ease"; rojo.style.opacity = "0"; }
