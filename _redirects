@@ -1,3 +1,2 @@
-# Cloudflare Pages — equivalente de las reglas de netlify.toml
+# Cloudflare: /authorize abre la página del conector. El resto (SPA) lo maneja not_found_handling de wrangler.jsonc.
 /authorize  /oauth-authorize.html  200
-/*          /index.html            200

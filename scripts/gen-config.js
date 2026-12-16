@@ -23,6 +23,22 @@ const path = require("path");
 const url = (process.env.FORJA_SB_URL || "").trim();
 const key = (process.env.FORJA_SB_KEY || "").trim();
 const destino = path.join(__dirname, "..", "config.js");
+// Cloudflare (Workers assets) sirve una carpeta limpia: al terminar bien, copia los archivos públicos a dist/.
+// En Netlify no estorba (publica la raíz).
+process.on("exit", (code) => {
+  if (code !== 0) return;
+  const raiz = path.join(__dirname, "..");
+  const salida = path.join(raiz, "dist");
+  fs.rmSync(salida, { recursive: true, force: true });
+  fs.mkdirSync(salida, { recursive: true });
+  const archivos = ["index.html", "config.js", "bundle.js", "sw.js", "manifest.webmanifest", "catalogo-ejercicios.json",
+    "oauth-authorize.html", "_headers", "_redirects"];
+  for (const f of fs.readdirSync(raiz)) if (/^chunk-.*\.js$/.test(f)) archivos.push(f);
+  for (const f of archivos) if (fs.existsSync(path.join(raiz, f))) fs.copyFileSync(path.join(raiz, f), path.join(salida, f));
+  for (const d of ["icons", "privacy"]) if (fs.existsSync(path.join(raiz, d))) fs.cpSync(path.join(raiz, d), path.join(salida, d), { recursive: true });
+  console.log("[forja] dist/ listo para Cloudflare");
+});
+
 
 // Auto-reparación: config.js nunca se sirve de una caché vieja (va siempre a la red). Si una pestaña quedó atada a una
 // copia ANTIGUA de la app (index.html viejo sin la marca __fjCurrent), este código borra los service workers y las cachés
