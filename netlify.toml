@@ -138,4 +138,4 @@
     Cache-Control = "no-store"
     X-Frame-Options = "DENY"
     Referrer-Policy = "no-referrer"
-    Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+    Content-Security-Policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://vzenlmcbftopyjzcltxa.supabase.co; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
