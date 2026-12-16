@@ -1,2 +1,0 @@
-# Cloudflare: /authorize abre la página del conector. El resto (SPA) lo maneja not_found_handling de wrangler.jsonc.
-/authorize  /oauth-authorize.html  200
