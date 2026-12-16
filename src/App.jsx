@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v617";
+const BUILD = "v618";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -1112,7 +1112,7 @@ const Plegable = ({ abierto, montar, children }) => {
   }, [abierto]);
   return (
     <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .34s cubic-bezier(.32,.72,0,1)" }}>
-      <div style={{ minHeight: 0, overflow: abierto && !anim ? "visible" : "hidden", opacity: abierto ? 1 : 0, visibility: abierto ? "visible" : "hidden", transition: `opacity .22s ease, visibility 0s linear ${abierto ? 0 : 340}ms` }}>
+      <div style={{ minHeight: 0, contain: anim ? "layout style" : undefined, overflow: abierto && !anim ? "visible" : "hidden", opacity: abierto ? 1 : 0, visibility: abierto ? "visible" : "hidden", transition: `opacity .22s ease, visibility 0s linear ${abierto ? 0 : 340}ms` }}>
         {montar ? children : null}
       </div>
     </div>
@@ -6477,6 +6477,15 @@ const GlobalStyle = () => {
        especificidad, así que esto nunca choca con esos casos. */
     .fj button:not(:disabled) { transition: transform 360ms cubic-bezier(.34,1.5,.5,1), opacity ${DUR_MICRO}ms ease; }
     .fj button:not(:disabled):active { transform: scale(.965); transition-duration: 90ms; }
+    /* Fluidez general: respuesta inmediata al toque (sin espera de doble toque ni destello gris), el desplazamiento de una
+       lista interna no arrastra la página de atrás, y las barras fijas viven en su propia capa para no repintarse al scrollear. */
+    .fj, .fj * { -webkit-tap-highlight-color: transparent; }
+    .fj button, .fj a, .fj [role="button"], .fj input, .fj select, .fj textarea, .fj label, .fj summary { touch-action: manipulation; }
+    .fj button, .fj [role="button"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .fj [style*="overflow-y: auto"], .fj [style*="overflow-y:auto"], .fj [style*="overflow-x: auto"], .fj [style*="overflow-x:auto"], .fj [style*="overflow: auto"] { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .fj [data-tabbar] { transform: translateZ(0); will-change: transform; contain: layout; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .fj { -webkit-font-smoothing: antialiased; text-rendering: optimizeSpeed; }
     /* Easy Mode: todo un punto más grande y con más aire. Se hace con una
        sola clase en la raíz (no tocando cada componente) para que valga
        en toda la app de una sola vez — texto más grande, casillas más
@@ -6537,11 +6546,11 @@ const GlobalStyle = () => {
     /* Movimiento "de sistema": fichas que suben al entrar, título que
        asoma, botones que responden con un rebote corto al soltar. */
     @keyframes fjRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    .fj .fj-rev { animation: fjRise .6s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 45ms); }
+    .fj .fj-rev { animation: fjRise .4s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 30ms); }
     .fj .fj-pre { opacity: 0; transform: translateY(8px); }
     @keyframes fjTitleIn { from { opacity: 0; transform: translateY(10px); letter-spacing: -.01em; } to { opacity: 1; transform: none; } }
-    .fj h1 { animation: fjTitleIn .42s ${EASE_IN} backwards; }
-    .fj .fj-hero { animation: fjRise .9s ${EASE_IN} .05s backwards; }
+    .fj h1 { animation: fjTitleIn .3s ${EASE_IN} backwards; }
+    .fj .fj-hero { animation: fjRise .55s ${EASE_IN} backwards; }
     @keyframes fjFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(3deg); } }
     .fj .fj-float { animation: fjFloat 6s ease-in-out infinite; }
     @keyframes fjShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
