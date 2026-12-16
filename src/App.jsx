@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v616";
+const BUILD = "v617";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -13097,34 +13097,50 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               const puedeSwipe = puedeEditar && !block.group && exs[r.ei].sets.length > 1;
               const k = restKey(r.ei, r.si);
               const dx = swipe && swipe.key === k ? swipe.dx : 0;
-              const fin = (cancel) => {
+              // Deslizar para eliminar, fluido: el movimiento se aplica directo al elemento (sin repintar toda la sesión en cada
+              // píxel), con un poco de resistencia al final y un regreso/salida con curva suave al soltar.
+              const capas = (row) => ({ rojo: row.children[0], fg: row.children[1], ico: row.children[0] && row.children[0].firstChild });
+              const pintar = (row, dxv) => {
+                const { rojo, fg, ico } = capas(row); if (!fg) return;
+                fg.style.transition = "none"; fg.style.transform = `translate3d(${dxv}px,0,0)`;
+                if (rojo) rojo.style.opacity = String(Math.min(1, Math.abs(dxv) / 40));
+                if (ico) ico.style.transform = `scale(${Math.abs(dxv) > 96 ? 1.18 : 1})`;
+              };
+              const soltar = (row, cancel) => {
                 const sw = swipeRef.current; swipeRef.current = null;
-                if (!sw || !sw.activo) { setSwipe(null); return; }
+                const { rojo, fg } = capas(row);
+                if (!sw || !sw.activo || !fg) return;
                 setDragRef.current.blockUntil = Date.now() + 350;
-                if (!cancel && sw.dx < -90) { setSwipe(null); setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(r.ei, r.si); }
-                else setSwipe(null);
+                const vel = sw.dx / Math.max(1, Date.now() - sw.t0); // px/ms (negativo = hacia la izquierda)
+                if (!cancel && (sw.dx < -96 || (sw.dx < -48 && vel < -0.6))) {
+                  fg.style.transition = "transform .2s cubic-bezier(.32,.72,0,1)"; fg.style.transform = "translate3d(-110%,0,0)";
+                  setTimeout(() => { setFilaAbierta(null); setCmtKey(null); setAttachKey(null); onRemoveSetAt(r.ei, r.si); }, 190);
+                } else {
+                  fg.style.transition = "transform .34s cubic-bezier(.32,.72,0,1)"; fg.style.transform = "translate3d(0,0,0)";
+                  if (rojo) { rojo.style.transition = "opacity .3s ease"; rojo.style.opacity = "0"; }
+                }
               };
               return (
             <div data-swipe-row style={{ position: "relative", overflow: "hidden", borderRadius: 18, touchAction: puedeSwipe ? "pan-y" : undefined }}
-              onTouchStart={puedeSwipe ? (e) => { const t = e.touches[0]; swipeRef.current = { x: t.clientX, y: t.clientY, activo: false, dx: 0 }; } : undefined}
+              onTouchStart={puedeSwipe ? (e) => { const t = e.touches[0]; swipeRef.current = { x: t.clientX, y: t.clientY, activo: false, dx: 0, t0: Date.now() }; const { rojo } = capas(e.currentTarget); if (rojo) rojo.style.transition = "none"; } : undefined}
               onTouchMove={puedeSwipe ? (e) => {
                 const sw = swipeRef.current; if (!sw) return;
                 const t = e.touches[0]; const ddx = t.clientX - sw.x, ddy = t.clientY - sw.y;
                 if (!sw.activo) {
-                  if (Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx)) { swipeRef.current = null; return; }
-                  if (ddx < -12 && Math.abs(ddx) > Math.abs(ddy)) sw.activo = true; else return;
+                  if (Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)) { swipeRef.current = null; return; }
+                  if (ddx < -8 && Math.abs(ddx) > Math.abs(ddy)) { sw.activo = true; sw.t0 = Date.now(); sw.x0 = ddx; } else return;
                 }
-                sw.dx = Math.max(-160, Math.min(0, ddx));
-                setSwipe({ key: k, dx: sw.dx });
+                let v = Math.min(0, ddx - sw.x0 * 0.6); // arranca casi desde cero, sin salto
+                if (v < -130) v = -130 + (v + 130) * 0.3; // resistencia al final
+                sw.dx = v;
+                pintar(e.currentTarget, v);
               } : undefined}
-              onTouchEnd={puedeSwipe ? () => fin(false) : undefined}
-              onTouchCancel={puedeSwipe ? () => fin(true) : undefined}>
-              {dx < 0 && (
-                <div aria-hidden style={{ position: "absolute", inset: 0, background: SES.ink, color: SES.card, display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 22px", opacity: Math.min(1, Math.abs(dx) / 90) }}>
-                  <Trash2 size={22} />
-                </div>
-              )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", transform: dx ? `translateX(${dx}px)` : "none", transition: swipe && swipe.key === k ? "none" : `transform .18s ease, background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
+              onTouchEnd={puedeSwipe ? (e) => soltar(e.currentTarget, false) : undefined}
+              onTouchCancel={puedeSwipe ? (e) => soltar(e.currentTarget, true) : undefined}>
+              <div aria-hidden style={{ position: "absolute", inset: 0, background: "#FF3B30", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 26px", opacity: 0, pointerEvents: "none" }}>
+                <Trash2 size={24} style={{ transition: "transform .16s cubic-bezier(.32,.72,0,1)" }} />
+              </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", willChange: "transform", transition: `background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
               <button
                 onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } if (block.group || !puedeEditar) setOpcSerie({ ei: r.ei, si: r.si }); else setTipoEn({ ei: r.ei, si: r.si }); }}
