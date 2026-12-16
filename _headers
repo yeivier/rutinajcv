@@ -1,0 +1,35 @@
+# Cloudflare Pages — equivalente de los [[headers]] de netlify.toml
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/config.js
+  Cache-Control: public, max-age=0, must-revalidate
+/bundle.js
+  Cache-Control: public, max-age=31536000, immutable
+/catalogo-ejercicios.json
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=0, must-revalidate
+/icons/*
+  Cache-Control: public, max-age=86400
+/chunk-*.js
+  Cache-Control: public, max-age=31536000, immutable
+/oauth-authorize.html
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://vzenlmcbftopyjzcltxa.supabase.co; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
+/oauth-authorize
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://vzenlmcbftopyjzcltxa.supabase.co; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
+/authorize
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://vzenlmcbftopyjzcltxa.supabase.co; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
