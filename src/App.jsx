@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v628";
+const BUILD = "v629";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -8695,6 +8695,8 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   const key = sid ? `forja-chat:${sid}` : null;
   const vv = useVisualViewport();
   const [saliendo, setSaliendo] = useState(false);
+  const [limite, setLimite] = useState(40);                // solo se dibujan los últimos mensajes; al subir se cargan los anteriores
+  const alturaPrevia = useRef(0);
   const vistosRef = useRef(null);   // ids ya pintados: solo los mensajes nuevos entran animados
   const cerrar = () => {
     if (saliendo) return;
@@ -8728,7 +8730,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
 
   const alFinal = (suave) => {
     const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: suave ? "smooth" : "auto" });
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: suave ? "smooth" : "instant" });
   };
   // Baja solo si ya estabas abajo o si el mensaje nuevo es tuyo; si estás
   // leyendo algo anterior, no te mueve de lugar.
@@ -8740,9 +8742,14 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   // Al subir el teclado, mantener el final a la vista.
   useEffect(() => { if (alFinalRef.current) requestAnimationFrame(() => alFinal(false)); }, [vv.h]);
 
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && alturaPrevia.current) { el.scrollTop += el.scrollHeight - alturaPrevia.current; alturaPrevia.current = 0; }
+  }, [limite]);
   const onScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
+    if (el.scrollTop < 90 && msgs.length > limite && !alturaPrevia.current) { alturaPrevia.current = el.scrollHeight; setLimite((l) => l + 40); }
     const d = el.scrollHeight - el.scrollTop - el.clientHeight;
     alFinalRef.current = d < 90;
     setLejos(d > 240);
@@ -8786,23 +8793,21 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
     <SheetPortal>
       <div {...swipe} data-fjkeep className={saliendo ? "fj-chat-out" : "fj-chat-in"} style={{ position: "fixed", left: 0, right: 0, top: vv.h ? vv.t : 0, height: vv.h ? vv.h : "100dvh", maxWidth: "var(--fj-w)", margin: "0 auto",
         zIndex: 70, display: "flex", flexDirection: "column", background: MONO.bg, color: P.text }}>
-        {/* Cabecera estilo Mensajes: volver, avatar y nombre centrados, vidrio esmerilado. */}
-        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(6px + env(safe-area-inset-top)) 8px 8px", minHeight: 64,
-          background: "rgba(10,10,10,.78)", WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", flexShrink: 0, zIndex: 2,
-          boxShadow: "0 0.5px 0 rgba(255,255,255,.12)" }}>
+        {/* Cabecera: solo la flecha y el nombre, sobre vidrio esmerilado. */}
+        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(4px + env(safe-area-inset-top)) 8px 4px", minHeight: 52,
+          background: "rgba(10,10,10,.8)", WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", flexShrink: 0, zIndex: 2 }}>
           <button onClick={cerrar} aria-label="Volver" title="Volver"
-            style={{ position: "absolute", left: 2, top: "calc(8px + env(safe-area-inset-top))", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
+            style={{ position: "absolute", left: 2, top: "calc(4px + env(safe-area-inset-top))", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
             <ChevronLeft size={30} strokeWidth={2.2} />
           </button>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 0, maxWidth: "58%" }}>
-            <span style={{ width: 40, height: 40, borderRadius: 20, background: "linear-gradient(180deg,#5A5A5E,#3A3A3E)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 15, flexShrink: 0, letterSpacing: ".02em" }}>{initials}</span>
-            <span style={{ fontSize: 11.5, fontWeight: 500, color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
-            {presence && <span style={{ fontSize: 10.5, color: MONO.inkTertiary, marginTop: -2 }}>{presence}</span>}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0, maxWidth: "62%" }}>
+            <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.02em", color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
+            {presence && <span style={{ fontSize: 11, color: MONO.inkTertiary, marginTop: 1 }}>{presence}</span>}
           </div>
         </div>
 
         <div ref={scrollRef} onScroll={onScroll}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "8px 12px 8px",
+          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "8px 12px 8px", scrollBehavior: "auto",
             opacity: listo || (loaded && msgs.length === 0) ? 1 : 0, transition: "opacity .2s ease" }}>
           {loaded && msgs.length === 0 && (
             <div style={{ margin: "auto", textAlign: "center", color: MONO.inkTertiary, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: 24 }}>
@@ -8810,50 +8815,53 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
             </div>
           )}
           {(() => {
-            // Sellos centrados como en Mensajes: aparecen al cambiar de día o tras una pausa de una hora.
+            // Sellos centrados: al cambiar de día o tras una pausa de una hora.
             const sello = (ts) => <><b style={{ fontWeight: 650 }}>{fmtChatDay(ts)}</b>{" "}{fmtChatTime(ts)}</>;
-            return msgs.map((m, i) => {
+            const vis = msgs.slice(Math.max(0, msgs.length - limite));
+            const base = msgs.length - vis.length;
+            const mismo = (a, b) => a && b && a.from === b.from && b.ts - a.ts < 3600000 && fmtChatDay(a.ts) === fmtChatDay(b.ts);
+            const out = [];
+            for (let i = 0; i < vis.length; i++) {
+              const m = vis[i];
               const own = m.from === role;
-              const prev = msgs[i - 1], next = msgs[i + 1];
+              const prev = i ? vis[i - 1] : msgs[base - 1], next = vis[i + 1];
               const showStamp = !prev || m.ts - prev.ts > 3600000 || fmtChatDay(prev.ts) !== fmtChatDay(m.ts);
-              const mismo = (a, b) => a && b && a.from === b.from && b.ts - a.ts < 3600000 && fmtChatDay(a.ts) === fmtChatDay(b.ts);
-              const pegadoArriba = !showStamp && mismo(prev, m), pegadoAbajo = mismo(m, next);
               const isAlumno = m.from === "alumno";
-              // El alumno siempre en la placa (tinta o acento) y el coach siempre en gris oscuro: el hilo se lee igual desde los dos lados.
               const bg = isAlumno ? PLATE_GRAD : "#262629";
               const fg = isAlumno ? PLATE_FG : P.text;
+              const nuevoMsg = vistosRef.current && !vistosRef.current.has(m.id);
+              if (showStamp) out.push(<div key={"s" + m.id} style={{ alignSelf: "center", margin: i ? "16px 0 8px" : "6px 0 8px", fontSize: 11, color: MONO.inkTertiary }}>{sello(m.ts)}</div>);
+              // Fotos y videos seguidos de la misma persona: una sola fila de miniaturas cuadradas.
+              if (m.kind === "media") {
+                if (prev && prev.kind === "media" && mismo(prev, m) && !showStamp) continue;
+                const grupo = [m];
+                let j = i + 1;
+                while (vis[j] && vis[j].kind === "media" && mismo(vis[j - 1], vis[j])) { grupo.push(vis[j]); j++; }
+                const lado = grupo.length === 1 ? 168 : grupo.length === 2 ? 120 : 96;
+                out.push(
+                  <div key={m.id} className={nuevoMsg ? "fj-msg-in" : undefined}
+                    style={{ alignSelf: own ? "flex-end" : "flex-start", display: "flex", flexWrap: "wrap", justifyContent: own ? "flex-end" : "flex-start", gap: 3, maxWidth: "82%", marginTop: 6 }}>
+                    {grupo.map((g) => <ChatMedia key={g.id} id={g.attachId} onOpen={setViewImg} w={lado} h={lado} />)}
+                  </div>
+                );
+                continue;
+              }
+              const pegadoArriba = !showStamp && mismo(prev, m) && prev.kind !== "media", pegadoAbajo = mismo(m, next) && next.kind !== "media";
               const r = 19, rc = 5;
               const radius = own
                 ? `${r}px ${pegadoArriba ? rc : r}px ${pegadoAbajo ? rc : r}px ${r}px`
                 : `${pegadoArriba ? rc : r}px ${r}px ${r}px ${pegadoAbajo ? rc : r}px`;
-              const tabla = m.kind === "text" ? filasDeMensaje(m.text) : null;
-              return (
-                <React.Fragment key={m.id}>
-                  {showStamp && (
-                    <div style={{ alignSelf: "center", margin: i ? "16px 0 8px" : "6px 0 8px", fontSize: 11, fontWeight: 400, color: MONO.inkTertiary }}>{sello(m.ts)}</div>
-                  )}
-                  <div className={vistosRef.current && !vistosRef.current.has(m.id) ? "fj-msg-in" : undefined}
-                    style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "92%" : "76%", marginTop: pegadoArriba ? 2 : 6, transformOrigin: own ? "100% 100%" : "0 100%" }}>
-                    {m.kind === "media" ? (
-                      <ChatMedia id={m.attachId} onOpen={setViewImg} />
-                    ) : tabla ? (
-                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "10px 14px 11px", minWidth: 250 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, marginBottom: 6, lineHeight: 1.3 }}>{tabla.titulo}</div>
-                        {tabla.filas.map(([k, v], j) => (
-                          <div key={j} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "5px 0", fontSize: 14, lineHeight: 1.3,
-                            borderTop: j ? `0.5px solid ${isAlumno ? hexRgba(PLATE_FG, 0.18) : "rgba(255,255,255,.1)"}` : "none" }}>
-                            <span style={{ opacity: 0.68 }}>{k}</span>
-                            <span style={{ fontWeight: 650, textAlign: "right", flexShrink: 0 }}>{v}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "7px 13px 8px", fontSize: 17, lineHeight: 1.29, letterSpacing: "-.01em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</div>
-                    )}
-                  </div>
-                </React.Fragment>
+              const tabla = filasDeMensaje(m.text);
+              out.push(
+                <div key={m.id} className={nuevoMsg ? "fj-msg-in" : undefined}
+                  style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "88%" : "76%", minWidth: tabla ? "64%" : 0, marginTop: pegadoArriba ? 2 : 6, transformOrigin: own ? "100% 100%" : "0 100%" }}>
+                  {tabla
+                    ? <ChatFormulario tabla={tabla} bg={bg} fg={fg} isAlumno={isAlumno} />
+                    : <div style={{ background: bg, color: fg, borderRadius: radius, padding: "7px 13px 8px", fontSize: 17, lineHeight: 1.29, letterSpacing: "-.01em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</div>}
+                </div>
               );
-            });
+            }
+            return out;
           })()}
         </div>
 
@@ -8890,24 +8898,51 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   );
 };
 
+// Formulario (check-in): una fila compacta que se despliega al tocarla, en vez de una tabla enorme dentro de la burbuja.
+const ChatFormulario = ({ tabla, bg, fg, isAlumno }) => {
+  const [abierto, setAbierto] = useState(false);
+  const linea = isAlumno ? hexRgba(PLATE_FG, 0.16) : "rgba(255,255,255,.1)";
+  return (
+    <div style={{ background: bg, color: fg, borderRadius: 16, overflow: "hidden" }}>
+      <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}
+        style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 10px 14px", textAlign: "left", color: "inherit" }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.3 }}>{tabla.titulo}</span>
+        <ChevronDown size={18} strokeWidth={2.4} style={{ opacity: .55, flexShrink: 0, transform: abierto ? "rotate(180deg)" : "none", transition: "transform .3s cubic-bezier(.32,.72,0,1)" }} />
+      </button>
+      <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .32s cubic-bezier(.32,.72,0,1)" }}>
+        <div style={{ overflow: "hidden", minHeight: 0 }}>
+          <div style={{ padding: "0 14px 8px" }}>
+            {tabla.filas.map(([k, v], j) => (
+              <div key={j} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "7px 0", fontSize: 14, lineHeight: 1.3, borderTop: `0.5px solid ${linea}` }}>
+                <span style={{ opacity: 0.68 }}>{k}</span>
+                <span style={{ fontWeight: 650, textAlign: "right", flexShrink: 0 }}>{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Adjunto del chat: rectángulo 180x118 con el botón de play circular de
 // 42px encima, como en el diseño — no la miniatura cuadrada genérica.
-const ChatMedia = ({ id, onOpen }) => {
+const ChatMedia = ({ id, onOpen, w = 180, h = 118 }) => {
   const [m, setM] = useState(null);
   useEffect(() => { let on = true; sGet(`attach:${id}`).then((v) => on && setM(v || null)); return () => { on = false; }; }, [id]);
   const isVideo = m && m.kind === "video";
   const thumb = m ? (isVideo ? m.poster : m.dataUrl) : null;
   return (
     <button onClick={() => m && onOpen && onOpen(m)} aria-label="Abrir adjunto"
-      style={{ width: 180, height: 118, borderRadius: 16, overflow: "hidden", position: "relative",
-        background: "#1C1C1E", border: "1px solid #2C2C2E",
+      style={{ width: w, height: h, borderRadius: 14, overflow: "hidden", position: "relative", flexShrink: 0,
+        background: "#1C1C1E", border: "none",
         display: "flex", alignItems: "center", justifyContent: "center" }}>
       {thumb ? <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         : (isVideo && m.dataUrl ? <video src={`${m.dataUrl}#t=0.1`} preload="metadata" muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} /> : null)}
       {(isVideo || !thumb) && (
-        <span style={{ position: "absolute", width: 42, height: 42, borderRadius: "50%", background: "rgba(0,0,0,.6)", border: "1px solid rgba(255,255,255,.6)",
+        <span style={{ position: "absolute", width: 34, height: 34, borderRadius: "50%", background: "rgba(0,0,0,.55)", WebkitBackdropFilter: "blur(10px)", backdropFilter: "blur(10px)",
           display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+          <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
         </span>
       )}
     </button>
