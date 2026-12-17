@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v629";
+const BUILD = "v630";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17097,6 +17097,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   // Día que se está mirando en la página principal (ISO). null = hoy.
   const [fechaVista, setFechaVista] = useState(null);
   const [wCfg, setWCfg] = useState(leerWidgets);
+  const [unidadPeso] = useWeightUnit();
   const [wOpen, setWOpen] = useState(false);
   const [foodHoy, setFoodHoy] = useState(false);
   const [diaSheet, setDiaSheet] = useState(null);   // "plan" | "sesion" | null
@@ -17485,6 +17486,19 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <ChevronRight size={18} color={P.faint} />
       </button>
     ) },
+    superar: { Icon: TrendingUp, label: "Por superar hoy", desc: "La mejor serie de la última vez en cada ejercicio de hoy", full: true, nodo: (() => {
+      const filas = (exsCombinados || []).map((e, i) => {
+        const previas = exEntries(history, e);
+        const en = previas[previas.length - 1];
+        return { key: `${e.id}-${i}`, nombre: e.name, marca: marcaDeSeries(en && en.sets, e.unit || unidadPeso) };
+      });
+      return (
+        <Card style={{ padding: "16px 18px 10px" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: P.faint, marginBottom: 6 }}>Por superar hoy</div>
+          {filas.length === 0 ? <div style={{ fontSize: 15, color: P.faint, padding: "4px 0 8px" }}>{active ? "Tienes una sesión en curso." : "Hoy no hay entreno programado."}</div> : <ListaMarcas filas={filas} />}
+        </Card>
+      );
+    })() },
     // ---- Widgets opcionales: no aparecen hasta que los agregas desde «Editar widgets» ----
     semana: { Icon: Calendar, label: "Tu semana", desc: "Los 7 días: qué entrenaste y qué toca", opcional: true, full: true, nodo: (() => {
       const sem = computeWeekStrip(plan, history, 0);
@@ -26471,6 +26485,46 @@ const DashboardTab = ({ roster, toast }) => {
    mismo propósito (avisar qué conversación necesita atención).
    ============================================================ */
 
+// Mejor serie de trabajo (más peso y, a igual peso, más reps) como texto: «82,5 kg × 8».
+const marcaDeSeries = (sets, u) => {
+  const m = seriesDeTrabajo(sets).filter((st) => +st.reps > 0)
+    .sort((a, b) => (+b.weight || 0) - (+a.weight || 0) || (+b.reps || 0) - (+a.reps || 0))[0];
+  if (!m) return "—";
+  const n = +m.weight || 0;
+  if (!n) return `${m.reps} reps`;
+  return `${String(Math.round((u === "lb" ? kgToLb(n) : n) * 100) / 100).replace(".", ",")} ${u} × ${m.reps}`;
+};
+const ListaMarcas = ({ filas }) => filas.map((x, i) => (
+  <div key={x.key} style={{ display: "flex", alignItems: "baseline", gap: 12, padding: "8px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
+    <span style={{ flex: 1, minWidth: 0, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.nombre}</span>
+    <span className="num" style={{ fontSize: 16, fontWeight: 700, whiteSpace: "nowrap" }}>{x.marca}</span>
+  </div>
+));
+// Panel del coach: la mejor serie de cada ejercicio en el último día entrenado por cada atleta.
+const MarcasEquipo = ({ rows }) => {
+  const [unidad] = useWeightUnit();
+  const [sel, setSel] = useState(null);
+  const r = rows.find((x) => x.id === sel) || rows[0];
+  if (!r) return null;
+  const entradas = Object.values((r.hist && r.hist.byEx) || {}).flat().filter((en) => en && en.date && en.exName);
+  const dia = entradas.reduce((max, en) => { const k = diaCL(new Date(en.date).getTime()); return k > max ? k : max; }, "");
+  const filas = entradas.filter((en) => diaCL(new Date(en.date).getTime()) === dia)
+    .map((en, i) => ({ key: `${en.exName}-${i}`, nombre: en.exName, marca: marcaDeSeries(en.sets, unidad) }));
+  return (
+    <Card style={{ padding: "16px 18px 10px" }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: P.faint, marginBottom: 8 }}>Últimas marcas{dia ? ` · ${fmtDate(dia + "T12:00:00")}` : ""}</div>
+      {rows.length > 1 && (
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8 }}>
+          {rows.map((x) => (
+            <button key={x.id} onClick={() => setSel(x.id)} aria-pressed={x.id === r.id}
+              style={{ height: 34, padding: "0 14px", borderRadius: 17, flexShrink: 0, fontSize: 14, fontWeight: 600, background: x.id === r.id ? PLATE_GRAD : P.s2, color: x.id === r.id ? PLATE_FG : P.text }}>{x.name}</button>
+          ))}
+        </div>
+      )}
+      {filas.length ? <ListaMarcas filas={filas} /> : <div style={{ fontSize: 15, color: P.faint, padding: "4px 0 8px" }}>Sin series registradas.</div>}
+    </Card>
+  );
+};
 const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent, onOpenCobros, onOpenAtletas, onOpenProgresion, onOpenMensajes, onOpenTeam, teamSize }) => {
   const [loading, setLoading] = useState(!_equipoCache.mono);
   const [rows, setRows] = useState(_equipoCache.mono || []); // { id, name, sessions, chat, pay }
@@ -26647,6 +26701,8 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
             </Card>
           </div>
         )}
+
+        <MarcasEquipo rows={rows} />
 
         {rows.length > 0 && (
           <div>
