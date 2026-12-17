@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v627";
+const BUILD = "v628";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6546,12 +6546,12 @@ const GlobalStyle = () => {
     /* Movimiento "de sistema": fichas que suben al entrar, título que
        asoma, botones que responden con un rebote corto al soltar. */
     @keyframes fjRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    @keyframes fjChatIn { from { transform: translate3d(28px,0,0); opacity: 0; } to { transform: none; opacity: 1; } }
-    @keyframes fjChatOut { from { transform: none; opacity: 1; } to { transform: translate3d(28px,0,0); opacity: 0; } }
-    @keyframes fjMsgIn { from { transform: translate3d(0,8px,0) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
-    .fj .fj-chat-in { animation: fjChatIn .34s cubic-bezier(.32,.72,0,1) both; }
-    .fj .fj-chat-out { animation: fjChatOut .24s cubic-bezier(.4,0,1,1) both; }
-    .fj .fj-msg-in { animation: fjMsgIn .26s cubic-bezier(.32,.72,0,1) both; }
+    @keyframes fjChatIn { from { transform: translate3d(100%,0,0); } to { transform: none; } }
+    @keyframes fjChatOut { from { transform: none; } to { transform: translate3d(100%,0,0); } }
+    @keyframes fjMsgIn { from { transform: translate3d(0,10px,0) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+    .fj .fj-chat-in { animation: fjChatIn .44s cubic-bezier(.32,.72,0,1) both; box-shadow: -12px 0 32px rgba(0,0,0,.55); }
+    .fj .fj-chat-out { animation: fjChatOut .34s cubic-bezier(.32,.72,0,1) both; box-shadow: -12px 0 32px rgba(0,0,0,.55); }
+    .fj .fj-msg-in { animation: fjMsgIn .3s cubic-bezier(.32,.72,0,1) both; }
     @media (prefers-reduced-motion: reduce) { .fj .fj-chat-in, .fj .fj-chat-out, .fj .fj-msg-in { animation: none; } }
     .fj .fj-rev { animation: fjRise .4s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 30ms); }
     .fj .fj-pre { opacity: 0; transform: translateY(8px); }
@@ -8618,31 +8618,35 @@ const AtletasMensajesTab = ({ roster, toast }) => {
 
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
-      <div style={{ position: "relative", marginBottom: 12 }}>
-        <Search size={16} color={P.faint2} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+      <div style={{ position: "relative", marginBottom: 6 }}>
+        <Search size={16} color={P.faint2} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar conversación"
-          style={{ width: "100%", padding: "11px 12px 11px 36px", fontSize: 15, background: P.s4, borderRadius: R_TILE, border: "none" }} />
+          style={{ width: "100%", padding: "9px 12px 9px 33px", fontSize: 17, background: "#1C1C1E", borderRadius: 11, border: "none", outline: "none" }} />
       </div>
       {filtered.length === 0 ? (
         <Empty icon={MessageSquare} title="Sin resultados" body="Prueba con otro nombre." />
       ) : (
-        <Card style={{ overflow: "hidden" }}>
-          {filtered.map((r, i) => (
-            <button key={r.id} onClick={() => setOpenStudent({ id: r.id, name: r.name })} style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12,
-              padding: "13px 14px", borderBottom: i === filtered.length - 1 ? "none" : `1px solid ${P.line}` }}>
-              <span className="disp" style={{ width: 34, height: 34, borderRadius: 10, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Users size={15} color={P.faint2} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15.5, fontWeight: 600, color: P.text }}>{r.name}</div>
-              </div>
-              <div style={{ fontSize: 13.5, color: P.faint, flexShrink: 0 }}>{r.lastTs ? fmtChatDay(r.lastTs) : ""}</div>
-              {r.unread > 0
-                ? <span style={{ minWidth: 20, height: 20, padding: "0 5px", borderRadius: 999, background: PLATE_GRAD, color: PLATE_FG, fontSize: 11.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{r.unread}</span>
-                : <ChevronRight size={16} color={P.faint} />}
-            </button>
-          ))}
-        </Card>
+        <div>
+          {filtered.map((r, i) => {
+            const ini = r.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+            return (
+              <button key={r.id} onClick={() => setOpenStudent({ id: r.id, name: r.name })}
+                style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12, padding: "0 2px 0 0", background: "transparent", WebkitTapHighlightColor: "transparent" }}>
+                <span style={{ width: 52, height: 52, borderRadius: 26, background: "linear-gradient(180deg,#5A5A5E,#3A3A3E)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 18, flexShrink: 0, margin: "8px 0" }}>{ini}</span>
+                <div style={{ flex: 1, minWidth: 0, padding: "11px 0", borderBottom: i === filtered.length - 1 ? "none" : "0.5px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontSize: 17, fontWeight: r.unread > 0 ? 650 : 600, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
+                      <span style={{ fontSize: 14, color: r.unread > 0 ? P.text : P.faint, flexShrink: 0 }}>{r.lastTs ? fmtChatDay(r.lastTs) : ""}</span>
+                    </div>
+                    <div style={{ fontSize: 15, lineHeight: 1.3, color: r.unread > 0 ? "#D0D0D4" : P.faint, marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.lastText}</div>
+                  </div>
+                  {r.unread > 0 && <span aria-label={`${r.unread} sin leer`} style={{ width: 11, height: 11, borderRadius: 6, background: "#C8F000", flexShrink: 0 }} />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       )}
       {openStudent && <ChatTab sid={openStudent.id} role="coach" studentName={openStudent.name} onBack={() => setOpenStudent(null)} />}
     </div>
@@ -8695,9 +8699,10 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   const cerrar = () => {
     if (saliendo) return;
     setSaliendo(true);
-    setTimeout(() => onBack && onBack(), 230);
+    setTimeout(() => onBack && onBack(), 330);
   };
-  const swipe = useSwipeBack(cerrar);
+  const swipe = useSwipeBack(() => onBack && onBack());   // el gesto ya anima la salida por su cuenta
+  const [listo, setListo] = useState(false);              // la lista se muestra recién cuando ya está en el último mensaje
   useEffect(() => { if (loaded && !vistosRef.current) vistosRef.current = new Set(msgs.map((m) => m.id)); }, [loaded]);
 
   useEffect(() => {
@@ -8729,7 +8734,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   // leyendo algo anterior, no te mueve de lugar.
   useEffect(() => {
     const ultimo = msgs[msgs.length - 1];
-    if (primeraRef.current && loaded) { primeraRef.current = false; requestAnimationFrame(() => alFinal(false)); return; }
+    if (primeraRef.current && loaded) { primeraRef.current = false; requestAnimationFrame(() => { alFinal(false); setListo(true); }); return; }
     if (alFinalRef.current || (ultimo && ultimo.from === role)) requestAnimationFrame(() => alFinal(true));
   }, [msgs, loaded]);
   // Al subir el teclado, mantener el final a la vista.
@@ -8781,73 +8786,70 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
     <SheetPortal>
       <div {...swipe} data-fjkeep className={saliendo ? "fj-chat-out" : "fj-chat-in"} style={{ position: "fixed", left: 0, right: 0, top: vv.h ? vv.t : 0, height: vv.h ? vv.h : "100dvh", maxWidth: "var(--fj-w)", margin: "0 auto",
         zIndex: 70, display: "flex", flexDirection: "column", background: MONO.bg, color: P.text }}>
-        {/* Cabecera mínima: volver y nombre centrado, sin líneas. */}
-        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(6px + env(safe-area-inset-top)) 8px 8px", minHeight: 56,
-          background: "rgba(0,0,0,.72)", WebkitBackdropFilter: "saturate(180%) blur(20px)", backdropFilter: "saturate(180%) blur(20px)", flexShrink: 0, zIndex: 2 }}>
+        {/* Cabecera estilo Mensajes: volver, avatar y nombre centrados, vidrio esmerilado. */}
+        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(6px + env(safe-area-inset-top)) 8px 8px", minHeight: 64,
+          background: "rgba(10,10,10,.78)", WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", flexShrink: 0, zIndex: 2,
+          boxShadow: "0 0.5px 0 rgba(255,255,255,.12)" }}>
           <button onClick={cerrar} aria-label="Volver" title="Volver"
-            style={{ position: "absolute", left: 4, top: "calc(2px + env(safe-area-inset-top))", width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
-            <ChevronLeft size={28} strokeWidth={2} />
+            style={{ position: "absolute", left: 2, top: "calc(8px + env(safe-area-inset-top))", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
+            <ChevronLeft size={30} strokeWidth={2.2} />
           </button>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, minWidth: 0, maxWidth: "62%" }}>
-            <span style={{ width: 34, height: 34, borderRadius: 17, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12.5, flexShrink: 0 }}>{initials}</span>
-            <span style={{ fontSize: 12, fontWeight: 500, color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
-            {presence && <span style={{ fontSize: 11, color: MONO.inkTertiary, marginTop: -3 }}>{presence}</span>}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 0, maxWidth: "58%" }}>
+            <span style={{ width: 40, height: 40, borderRadius: 20, background: "linear-gradient(180deg,#5A5A5E,#3A3A3E)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 15, flexShrink: 0, letterSpacing: ".02em" }}>{initials}</span>
+            <span style={{ fontSize: 11.5, fontWeight: 500, color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
+            {presence && <span style={{ fontSize: 10.5, color: MONO.inkTertiary, marginTop: -2 }}>{presence}</span>}
           </div>
         </div>
 
         <div ref={scrollRef} onScroll={onScroll}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "10px 14px 10px" }}>
+          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "8px 12px 8px",
+            opacity: listo || (loaded && msgs.length === 0) ? 1 : 0, transition: "opacity .2s ease" }}>
           {loaded && msgs.length === 0 && (
             <div style={{ margin: "auto", textAlign: "center", color: MONO.inkTertiary, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: 24 }}>
               <MessageSquare size={34} strokeWidth={1.4} />
             </div>
           )}
           {(() => {
-            let lastDay = null;
+            // Sellos centrados como en Mensajes: aparecen al cambiar de día o tras una pausa de una hora.
+            const sello = (ts) => <><b style={{ fontWeight: 650 }}>{fmtChatDay(ts)}</b>{" "}{fmtChatTime(ts)}</>;
             return msgs.map((m, i) => {
               const own = m.from === role;
               const prev = msgs[i - 1], next = msgs[i + 1];
-              const dayLabel = fmtChatDay(m.ts);
-              const showDay = dayLabel !== lastDay;
-              lastDay = dayLabel;
-              // Mensajes seguidos de la misma persona (menos de 4 min) se pegan
-              // en un bloque y la hora sale solo en el último.
-              const junto = (a, b) => a && b && a.from === b.from && Math.abs(b.ts - a.ts) < 240000 && fmtChatDay(a.ts) === fmtChatDay(b.ts);
-              const pegadoArriba = !showDay && junto(prev, m), pegadoAbajo = junto(m, next) && fmtChatDay(next.ts) === dayLabel;
+              const showStamp = !prev || m.ts - prev.ts > 3600000 || fmtChatDay(prev.ts) !== fmtChatDay(m.ts);
+              const mismo = (a, b) => a && b && a.from === b.from && b.ts - a.ts < 3600000 && fmtChatDay(a.ts) === fmtChatDay(b.ts);
+              const pegadoArriba = !showStamp && mismo(prev, m), pegadoAbajo = mismo(m, next);
               const isAlumno = m.from === "alumno";
-              // El alumno siempre en la placa (tinta o acento) y el coach siempre en
-              // blanco, mire quien mire: el hilo se lee igual desde los dos lados.
-              const bg = isAlumno ? PLATE_GRAD : "#1C1C1E";
+              // El alumno siempre en la placa (tinta o acento) y el coach siempre en gris oscuro: el hilo se lee igual desde los dos lados.
+              const bg = isAlumno ? PLATE_GRAD : "#262629";
               const fg = isAlumno ? PLATE_FG : P.text;
-              const r = 19, rc = 6;
+              const r = 19, rc = 5;
               const radius = own
-                ? `${r}px ${pegadoArriba ? rc : r}px ${pegadoAbajo ? rc : 6}px ${r}px`
-                : `${pegadoArriba ? rc : r}px ${r}px ${r}px ${pegadoAbajo ? rc : 6}px`;
+                ? `${r}px ${pegadoArriba ? rc : r}px ${pegadoAbajo ? rc : r}px ${r}px`
+                : `${pegadoArriba ? rc : r}px ${r}px ${r}px ${pegadoAbajo ? rc : r}px`;
               const tabla = m.kind === "text" ? filasDeMensaje(m.text) : null;
               return (
                 <React.Fragment key={m.id}>
-                  {showDay && (
-                    <div style={{ alignSelf: "center", margin: i ? "18px 0 8px" : "4px 0 8px", fontSize: 11.5, fontWeight: 500, color: MONO.inkTertiary, letterSpacing: ".01em" }}>{dayLabel}</div>
+                  {showStamp && (
+                    <div style={{ alignSelf: "center", margin: i ? "16px 0 8px" : "6px 0 8px", fontSize: 11, fontWeight: 400, color: MONO.inkTertiary }}>{sello(m.ts)}</div>
                   )}
-                  <div className={vistosRef.current && !vistosRef.current.has(m.id) ? "fj-msg-in" : undefined} style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "92%" : "78%", marginTop: pegadoArriba ? 2 : 8, display: "flex", flexDirection: "column", gap: 3, alignItems: own ? "flex-end" : "flex-start" }}>
+                  <div className={vistosRef.current && !vistosRef.current.has(m.id) ? "fj-msg-in" : undefined}
+                    style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "92%" : "76%", marginTop: pegadoArriba ? 2 : 6, transformOrigin: own ? "100% 100%" : "0 100%" }}>
                     {m.kind === "media" ? (
                       <ChatMedia id={m.attachId} onOpen={setViewImg} />
                     ) : tabla ? (
-                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "11px 14px 12px", minWidth: 250, border: "none" }}>
+                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "10px 14px 11px", minWidth: 250 }}>
                         <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, marginBottom: 6, lineHeight: 1.3 }}>{tabla.titulo}</div>
                         {tabla.filas.map(([k, v], j) => (
                           <div key={j} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "5px 0", fontSize: 14, lineHeight: 1.3,
-                            borderTop: j ? `0.5px solid ${isAlumno ? hexRgba(PLATE_FG, 0.18) : P.line}` : "none" }}>
+                            borderTop: j ? `0.5px solid ${isAlumno ? hexRgba(PLATE_FG, 0.18) : "rgba(255,255,255,.1)"}` : "none" }}>
                             <span style={{ opacity: 0.68 }}>{k}</span>
                             <span style={{ fontWeight: 650, textAlign: "right", flexShrink: 0 }}>{v}</span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "9px 14px 10px", fontSize: 16, lineHeight: 1.38, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
-                        border: "none" }}>{m.text}</div>
+                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "7px 13px 8px", fontSize: 17, lineHeight: 1.29, letterSpacing: "-.01em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</div>
                     )}
-                    {!pegadoAbajo && <span style={{ fontSize: 10.5, color: MONO.inkTertiary, padding: "0 4px", opacity: .8 }}>{fmtChatTime(m.ts)}</span>}
                   </div>
                 </React.Fragment>
               );
@@ -8864,21 +8866,21 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
           </button>
         )}
 
-        {/* Barra de escribir: adjuntar, campo en cápsula y enviar (aparece al escribir). */}
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 6, padding: "6px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0, background: MONO.bg }}>
+        {/* Barra de escribir estilo Mensajes: "+" gris, cápsula con contorno fino y flecha de enviar dentro. */}
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "6px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0, background: MONO.bg }}>
           <ChatPlusButton onAttached={sendAttach} />
-          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", background: "#1C1C1E", borderRadius: 22, minHeight: 40, paddingRight: 4 }}>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", borderRadius: 19, minHeight: 36, border: "0.5px solid rgba(255,255,255,.28)", paddingRight: 3 }}>
             <textarea ref={inputRef} value={text} rows={1} enterKeyHint="send"
               onChange={(e) => { setText(e.target.value); requestAnimationFrame(crece); }}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } }}
               placeholder="Mensaje" aria-label="Escribe un mensaje" className="chat-input"
-              style={{ flex: 1, minWidth: 0, resize: "none", padding: "9px 6px 9px 15px", borderRadius: 22, background: "transparent", border: "none", outline: "none",
-                fontSize: 16, lineHeight: 1.3, color: P.text, maxHeight: 128, minHeight: 40, display: "block" }} />
+              style={{ flex: 1, minWidth: 0, resize: "none", padding: "7px 6px 7px 13px", background: "transparent", border: "none", outline: "none", boxShadow: "none",
+                fontSize: 17, lineHeight: 1.29, color: P.text, maxHeight: 128, minHeight: 36, display: "block", WebkitAppearance: "none", appearance: "none" }} />
             <button onClick={send} disabled={!text.trim() || sending} aria-label="Enviar" title="Enviar"
-              style={{ width: 32, height: 32, margin: "4px 0", borderRadius: 16, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                opacity: text.trim() ? 1 : 0, transform: text.trim() ? "scale(1)" : "scale(.6)", pointerEvents: text.trim() ? "auto" : "none",
-                transition: "opacity .18s ease, transform .22s cubic-bezier(.32,.72,0,1)" }}>
-              <ArrowUp size={18} strokeWidth={2.6} />
+              style={{ width: 30, height: 30, margin: "3px 0", borderRadius: 15, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                opacity: text.trim() ? 1 : 0, transform: text.trim() ? "scale(1)" : "scale(.5)", pointerEvents: text.trim() ? "auto" : "none",
+                transition: "opacity .16s ease, transform .26s cubic-bezier(.32,.72,0,1)" }}>
+              <ArrowUp size={17} strokeWidth={2.8} />
             </button>
           </div>
         </div>
@@ -8917,15 +8919,15 @@ const ChatMedia = ({ id, onOpen }) => {
 const ChatPlusButton = ({ onAttached }) => {
   const ref = useRef(null);
   return (
-    <span style={{ position: "relative", width: 40, height: 40, flexShrink: 0, display: "block" }}>
+    <span style={{ position: "relative", width: 36, height: 36, flexShrink: 0, display: "block" }}>
       <span style={{ position: "absolute", inset: 0, opacity: 0, overflow: "hidden" }} ref={ref}>
         <AttachButton mode="both" iconOnly onAttached={onAttached} onError={() => {}} />
       </span>
       <button aria-label="Adjuntar foto o video"
         onClick={() => { const b = ref.current && ref.current.querySelector("button"); b && b.click(); }}
-        style={{ width: 40, height: 40, borderRadius: 20, background: "#1C1C1E", border: "none",
-          display: "flex", alignItems: "center", justifyContent: "center", color: MONO.inkDim }}>
-        <Plus size={20} strokeWidth={2.2} />
+        style={{ width: 36, height: 36, borderRadius: 18, background: "#2C2C2E", border: "none",
+          display: "flex", alignItems: "center", justifyContent: "center", color: "#B5B5BA" }}>
+        <Plus size={20} strokeWidth={2.4} />
       </button>
     </span>
   );
