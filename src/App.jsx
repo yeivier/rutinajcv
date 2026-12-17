@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v626";
+const BUILD = "v627";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6546,6 +6546,13 @@ const GlobalStyle = () => {
     /* Movimiento "de sistema": fichas que suben al entrar, título que
        asoma, botones que responden con un rebote corto al soltar. */
     @keyframes fjRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes fjChatIn { from { transform: translate3d(28px,0,0); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes fjChatOut { from { transform: none; opacity: 1; } to { transform: translate3d(28px,0,0); opacity: 0; } }
+    @keyframes fjMsgIn { from { transform: translate3d(0,8px,0) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+    .fj .fj-chat-in { animation: fjChatIn .34s cubic-bezier(.32,.72,0,1) both; }
+    .fj .fj-chat-out { animation: fjChatOut .24s cubic-bezier(.4,0,1,1) both; }
+    .fj .fj-msg-in { animation: fjMsgIn .26s cubic-bezier(.32,.72,0,1) both; }
+    @media (prefers-reduced-motion: reduce) { .fj .fj-chat-in, .fj .fj-chat-out, .fj .fj-msg-in { animation: none; } }
     .fj .fj-rev { animation: fjRise .4s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 30ms); }
     .fj .fj-pre { opacity: 0; transform: translateY(8px); }
     @keyframes fjTitleIn { from { opacity: 0; transform: translateY(10px); letter-spacing: -.01em; } to { opacity: 1; transform: none; } }
@@ -8683,7 +8690,15 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   const primeraRef = useRef(true);
   const key = sid ? `forja-chat:${sid}` : null;
   const vv = useVisualViewport();
-  const swipe = useSwipeBack(() => onBack && onBack());
+  const [saliendo, setSaliendo] = useState(false);
+  const vistosRef = useRef(null);   // ids ya pintados: solo los mensajes nuevos entran animados
+  const cerrar = () => {
+    if (saliendo) return;
+    setSaliendo(true);
+    setTimeout(() => onBack && onBack(), 230);
+  };
+  const swipe = useSwipeBack(cerrar);
+  useEffect(() => { if (loaded && !vistosRef.current) vistosRef.current = new Set(msgs.map((m) => m.id)); }, [loaded]);
 
   useEffect(() => {
     if (!key) return;
@@ -8760,37 +8775,31 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
   // el dato que sí existe, cuándo escribió por última vez la otra persona.
   const lastFromOther = [...msgs].reverse().find((m) => m.from !== role);
   const otherMins = lastFromOther ? Math.round((Date.now() - lastFromOther.ts) / 60000) : null;
-  const presence = otherMins == null ? "Sin mensajes todavía"
-    : otherMins < 5 ? "En línea"
-    : otherMins < 60 ? `Activo hace ${otherMins} min`
-    : otherMins < 1440 ? `Activo hace ${Math.round(otherMins / 60)} h`
-    : `Activo hace ${Math.round(otherMins / 1440)} d`;
+  const presence = otherMins != null && otherMins < 5 ? "En línea" : otherMins != null && otherMins < 60 ? `Activo hace ${otherMins} min` : "";
 
   return (
     <SheetPortal>
-      <div {...swipe} data-fjkeep style={{ position: "fixed", left: 0, right: 0, top: vv.h ? vv.t : 0, height: vv.h ? vv.h : "100dvh", maxWidth: "var(--fj-w)", margin: "0 auto",
+      <div {...swipe} data-fjkeep className={saliendo ? "fj-chat-out" : "fj-chat-in"} style={{ position: "fixed", left: 0, right: 0, top: vv.h ? vv.t : 0, height: vv.h ? vv.h : "100dvh", maxWidth: "var(--fj-w)", margin: "0 auto",
         zIndex: 70, display: "flex", flexDirection: "column", background: MONO.bg, color: P.text }}>
-        {/* Cabecera: volver, avatar y nombre. Siempre visible. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "calc(8px + env(safe-area-inset-top)) 12px 10px 8px",
-          background: P.s1,
-          borderBottom: `0.5px solid ${P.separatorStrong || P.line}`, flexShrink: 0 }}>
-          <button onClick={onBack} aria-label="Volver" title="Volver"
-            style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 }}>
-            <ChevronLeft size={26} strokeWidth={2.2} />
+        {/* Cabecera mínima: volver y nombre centrado, sin líneas. */}
+        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(6px + env(safe-area-inset-top)) 8px 8px", minHeight: 56,
+          background: "rgba(0,0,0,.72)", WebkitBackdropFilter: "saturate(180%) blur(20px)", backdropFilter: "saturate(180%) blur(20px)", flexShrink: 0, zIndex: 2 }}>
+          <button onClick={cerrar} aria-label="Volver" title="Volver"
+            style={{ position: "absolute", left: 4, top: "calc(2px + env(safe-area-inset-top))", width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
+            <ChevronLeft size={28} strokeWidth={2} />
           </button>
-          <span style={{ width: 40, height: 40, borderRadius: 20, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>{initials}</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flex: 1 }}>
-            <span style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-.015em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
-            <span style={{ fontSize: 12.5, color: MONO.inkTertiary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{presence}</span>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, minWidth: 0, maxWidth: "62%" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 17, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 12.5, flexShrink: 0 }}>{initials}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
+            {presence && <span style={{ fontSize: 11, color: MONO.inkTertiary, marginTop: -3 }}>{presence}</span>}
           </div>
         </div>
 
         <div ref={scrollRef} onScroll={onScroll}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "14px 14px 10px" }}>
+          style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", display: "flex", flexDirection: "column", padding: "10px 14px 10px" }}>
           {loaded && msgs.length === 0 && (
             <div style={{ margin: "auto", textAlign: "center", color: MONO.inkTertiary, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: 24 }}>
-              <MessageSquare size={34} strokeWidth={1.5} />
-              <span style={{ fontSize: 14.5 }}>Escribe el primer mensaje</span>
+              <MessageSquare size={34} strokeWidth={1.4} />
             </div>
           )}
           {(() => {
@@ -8808,9 +8817,9 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
               const isAlumno = m.from === "alumno";
               // El alumno siempre en la placa (tinta o acento) y el coach siempre en
               // blanco, mire quien mire: el hilo se lee igual desde los dos lados.
-              const bg = isAlumno ? PLATE_GRAD : P.s1;
+              const bg = isAlumno ? PLATE_GRAD : "#1C1C1E";
               const fg = isAlumno ? PLATE_FG : P.text;
-              const r = 20, rc = 6;
+              const r = 19, rc = 6;
               const radius = own
                 ? `${r}px ${pegadoArriba ? rc : r}px ${pegadoAbajo ? rc : 6}px ${r}px`
                 : `${pegadoArriba ? rc : r}px ${r}px ${r}px ${pegadoAbajo ? rc : 6}px`;
@@ -8818,13 +8827,13 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
               return (
                 <React.Fragment key={m.id}>
                   {showDay && (
-                    <div style={{ alignSelf: "center", margin: i ? "14px 0 10px" : "2px 0 10px", padding: "3px 11px", borderRadius: 999, background: P.s3, fontSize: 12, fontWeight: 600, color: MONO.inkTertiary }}>{dayLabel}</div>
+                    <div style={{ alignSelf: "center", margin: i ? "18px 0 8px" : "4px 0 8px", fontSize: 11.5, fontWeight: 500, color: MONO.inkTertiary, letterSpacing: ".01em" }}>{dayLabel}</div>
                   )}
-                  <div style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "92%" : "80%", marginTop: pegadoArriba ? 2 : 8, display: "flex", flexDirection: "column", gap: 3, alignItems: own ? "flex-end" : "flex-start" }}>
+                  <div className={vistosRef.current && !vistosRef.current.has(m.id) ? "fj-msg-in" : undefined} style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "92%" : "78%", marginTop: pegadoArriba ? 2 : 8, display: "flex", flexDirection: "column", gap: 3, alignItems: own ? "flex-end" : "flex-start" }}>
                     {m.kind === "media" ? (
                       <ChatMedia id={m.attachId} onOpen={setViewImg} />
                     ) : tabla ? (
-                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "11px 14px 12px", minWidth: 250, border: isAlumno ? "none" : `1px solid ${P.line}` }}>
+                      <div style={{ background: bg, color: fg, borderRadius: radius, padding: "11px 14px 12px", minWidth: 250, border: "none" }}>
                         <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, marginBottom: 6, lineHeight: 1.3 }}>{tabla.titulo}</div>
                         {tabla.filas.map(([k, v], j) => (
                           <div key={j} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "5px 0", fontSize: 14, lineHeight: 1.3,
@@ -8836,9 +8845,9 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
                       </div>
                     ) : (
                       <div style={{ background: bg, color: fg, borderRadius: radius, padding: "9px 14px 10px", fontSize: 16, lineHeight: 1.38, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
-                        border: isAlumno ? "none" : `1px solid ${P.line}` }}>{m.text}</div>
+                        border: "none" }}>{m.text}</div>
                     )}
-                    {!pegadoAbajo && <span style={{ fontSize: 11.5, color: MONO.inkTertiary, padding: "0 4px" }}>{fmtChatTime(m.ts)}</span>}
+                    {!pegadoAbajo && <span style={{ fontSize: 10.5, color: MONO.inkTertiary, padding: "0 4px", opacity: .8 }}>{fmtChatTime(m.ts)}</span>}
                   </div>
                 </React.Fragment>
               );
@@ -8849,28 +8858,29 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
         {/* Botón para volver al final cuando estás leyendo algo anterior. */}
         {lejos && (
           <button onClick={() => alFinal(true)} aria-label="Ir al último mensaje" title="Ir al final"
-            style={{ position: "absolute", right: 16, bottom: 82, width: 42, height: 42, borderRadius: 21, background: P.s1, color: P.text,
+            style={{ position: "absolute", right: 16, bottom: 74, width: 38, height: 38, borderRadius: 19, background: "#1C1C1E", color: P.text,
               boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <ChevronDown size={22} strokeWidth={2.2} />
           </button>
         )}
 
-        {/* Barra de escribir: adjuntar, campo que crece con el texto y enviar. */}
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "8px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0,
-          background: P.s1,
-          borderTop: `0.5px solid ${P.separatorStrong || P.line}` }}>
+        {/* Barra de escribir: adjuntar, campo en cápsula y enviar (aparece al escribir). */}
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 6, padding: "6px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0, background: MONO.bg }}>
           <ChatPlusButton onAttached={sendAttach} />
-          <textarea ref={inputRef} value={text} rows={1} enterKeyHint="send"
-            onChange={(e) => { setText(e.target.value); requestAnimationFrame(crece); }}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } }}
-            placeholder="Mensaje" aria-label="Escribe un mensaje" className="chat-input"
-            style={{ flex: 1, minWidth: 0, resize: "none", padding: "10px 14px", borderRadius: 22, background: P.s3, border: `1px solid ${P.line}`,
-              fontSize: 16, lineHeight: 1.3, color: P.text, maxHeight: 128, minHeight: 44, display: "block" }} />
-          <button onClick={send} disabled={!text.trim() || sending} aria-label="Enviar" title="Enviar"
-            style={{ width: 44, height: 44, borderRadius: 22, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-              opacity: text.trim() ? 1 : 0.35, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
-            <ArrowUp size={21} strokeWidth={2.6} />
-          </button>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", background: "#1C1C1E", borderRadius: 22, minHeight: 40, paddingRight: 4 }}>
+            <textarea ref={inputRef} value={text} rows={1} enterKeyHint="send"
+              onChange={(e) => { setText(e.target.value); requestAnimationFrame(crece); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } }}
+              placeholder="Mensaje" aria-label="Escribe un mensaje" className="chat-input"
+              style={{ flex: 1, minWidth: 0, resize: "none", padding: "9px 6px 9px 15px", borderRadius: 22, background: "transparent", border: "none", outline: "none",
+                fontSize: 16, lineHeight: 1.3, color: P.text, maxHeight: 128, minHeight: 40, display: "block" }} />
+            <button onClick={send} disabled={!text.trim() || sending} aria-label="Enviar" title="Enviar"
+              style={{ width: 32, height: 32, margin: "4px 0", borderRadius: 16, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                opacity: text.trim() ? 1 : 0, transform: text.trim() ? "scale(1)" : "scale(.6)", pointerEvents: text.trim() ? "auto" : "none",
+                transition: "opacity .18s ease, transform .22s cubic-bezier(.32,.72,0,1)" }}>
+              <ArrowUp size={18} strokeWidth={2.6} />
+            </button>
+          </div>
         </div>
         <ImageViewer src={viewImg} onClose={() => setViewImg(null)} />
       </div>
@@ -8907,15 +8917,15 @@ const ChatMedia = ({ id, onOpen }) => {
 const ChatPlusButton = ({ onAttached }) => {
   const ref = useRef(null);
   return (
-    <span style={{ position: "relative", width: 44, height: 44, flexShrink: 0, display: "block" }}>
+    <span style={{ position: "relative", width: 40, height: 40, flexShrink: 0, display: "block" }}>
       <span style={{ position: "absolute", inset: 0, opacity: 0, overflow: "hidden" }} ref={ref}>
         <AttachButton mode="both" iconOnly onAttached={onAttached} onError={() => {}} />
       </span>
       <button aria-label="Adjuntar foto o video"
         onClick={() => { const b = ref.current && ref.current.querySelector("button"); b && b.click(); }}
-        style={{ width: 44, height: 44, borderRadius: 22, background: MONO.chipBg, border: `1px solid ${MONO.line}`,
+        style={{ width: 40, height: 40, borderRadius: 20, background: "#1C1C1E", border: "none",
           display: "flex", alignItems: "center", justifyContent: "center", color: MONO.inkDim }}>
-        <Plus size={22} strokeWidth={2.2} />
+        <Plus size={20} strokeWidth={2.2} />
       </button>
     </span>
   );
@@ -30760,8 +30770,11 @@ const ReminderScheduler = ({ plan }) => {
 const AchievementUnlockWatcher = ({ history, saveHistory }) => {
   const [nuevo, setNuevo] = useState(null);
   const cola = useRef([]);
+  const primeraCarga = useRef(true);
   useEffect(() => {
     if (!history) return;
+    // Al abrir la app no sale ningún festejo: lo pendiente se marca como visto en silencio y solo se celebra lo que se gane con la app abierta.
+    const silencioso = primeraCarga.current; primeraCarga.current = false;
     const yaAvisados = new Set(history.earnedAchievementIds || []);
     const logrosNuevos = computeAchievements(history).filter((a) => a.earned && !yaAvisados.has(a.id));
     const nivelActual = nivelInfo(computeXp(history)).nivel;
@@ -30779,6 +30792,7 @@ const AchievementUnlockWatcher = ({ history, saveHistory }) => {
     // duplicado la próxima vez que abra.
     saveHistory({ ...history, earnedAchievementIds: [...yaAvisados, ...logrosNuevos.map((a) => a.id)],
       lastCelebratedLevel: subioDeNivel ? nivelActual : nivelYaAvisado });
+    if (silencioso) return;
     cola.current.push(...festejos);
     setNuevo((cur) => cur || cola.current.shift());
     if (notifyState() === "granted") {
@@ -41539,12 +41553,7 @@ const App = () => {
   useEffect(() => {
     if (!ready || briefYa.current) return;
     briefYa.current = true;
-    const k = "forja-brief-" + new Date().toISOString().slice(0, 10);
-    let visto = false; try { visto = !!localStorage.getItem(k); } catch {}
-    if (visto || new Date().getHours() < 8) return;
-    try { localStorage.setItem(k, "1"); } catch {}
-    const t = setTimeout(() => setBriefOpen(true), 3500);
-    return () => clearTimeout(t);
+    // Ya no se abre sola: al entrar la app muestra el inicio de inmediato. El briefing queda en el buscador de acciones.
   }, [ready]);
 
   // WHOOP: si el alumno lo conectó, pide una sincronización fresca (como mucho
