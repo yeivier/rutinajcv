@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v630";
+const BUILD = "v631";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17015,10 +17015,12 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
 };
 
 const WIDGETS_KEY = "forja-home-widgets";
-const leerWidgets = () => { try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [] } : { orden: [], ocultos: [], extra: [] }; } catch { return { orden: [], ocultos: [], extra: [] }; } };
+const leerWidgets = () => { try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [] } : { orden: [], ocultos: [], extra: ["descanso"] }; } catch { return { orden: [], ocultos: [], extra: ["descanso"] }; } };
 const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
 /* ═══ HOY — diseño de referencia (iPhone): cabecera con fecha y clima, tira semanal, entreno, estado corporal y cuatro fichas ═══ */
-const HOY_FIJOS = ["entreno", "calendario", "clima", "checkin", "dispositivos", "alimentos", "peso", "sueno", "pasos", "recup", "calsueno", "esfuerzo", "volumen", "racha", "comidas", "reto", "descanso", "competencia", "ultimo"];
+// Arriba quedan fijos el entreno, el check-in y el último entreno; todo lo demás vuelve a ser ficha (anillos, clima, calendario…). calsueno/esfuerzo ya se ven en «Estado corporal».
+const HOY_FIJOS = ["entreno", "checkin", "calsueno", "esfuerzo", "ultimo", "reto", "competencia"];
+const ORDEN_FICHAS = ["clima", "calendario", "peso", "sueno", "pasos", "volumen", "alimentos", "dispositivos", "racha", "comidas", "recup", "descanso"];
 const HoyEncabezado = ({ onAbrir }) => {
   const { pos } = usePosicion();
   const { d } = useClima(pos);
@@ -17589,7 +17591,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const esOpc = (k) => !!(WID[k] && WID[k].opcional);
   const habilitado = (k) => !!WID[k] && k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && (!esOpc(k) || wCfg.extra.includes(k));
   const idsTodos = Object.keys(WID);
-  const idsOrden = [...wCfg.orden.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !wCfg.orden.includes(k))];
+  const ordenBase = wCfg.orden.length ? wCfg.orden : ORDEN_FICHAS;
+  const idsOrden = [...ordenBase.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !ordenBase.includes(k))];
   const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
   const setW = (orden, ocultos, extra) => { const n = { orden, ocultos, extra: extra || wCfg.extra }; setWCfg(n); guardarWidgets(n); };
   const mover = (k, dlt) => { const o = [...idsOrden], i = o.indexOf(k), j = i + dlt; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setW(o, wCfg.ocultos); };
@@ -17764,7 +17767,6 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
               <ChevronRight size={18} color={P.chevron || P.faint} />
             </button>) },
           { key: "estado", span: "full", node: <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} /> },
-          ...tiles.map((el) => ({ key: "t-" + el.key, node: el })),
           WID.ultimo && { key: "ultimo", span: "full", node: WID.ultimo.nodo },
         ].filter(Boolean);
         return (
