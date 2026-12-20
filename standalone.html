@@ -13,9 +13,6 @@
   <link rel="canonical" href="https://fitnesselitetracker.com/" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="preconnect" href="https://vzenlmcbftopyjzcltxa.supabase.co" />
   <title>FORJA</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23FFFFFF'/><g fill='%23171512'><rect x='11' y='14.2' width='10' height='3.6' rx='1.3'/><rect x='4' y='11' width='2.6' height='10' rx='.9'/><rect x='7.6' y='9' width='3.2' height='14' rx='1.1'/><rect x='21.2' y='9' width='3.2' height='14' rx='1.1'/><rect x='25.4' y='11' width='2.6' height='10' rx='.9'/></g></svg>" />
@@ -134,9 +131,9 @@ Tempos de referencia seg\xFAn la zona: laterales 2/0/1/2 \xB7 curls/extensiones 
     @keyframes fjSpin { to { transform: rotate(360deg); } }
     .fj-spin { animation: fjSpin .85s linear infinite; }
     .fj { min-height: 100vh; min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
-      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: ${d.text}; font-variant-numeric: tabular-nums;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif; color: ${d.text}; font-synthesis: none;
       line-height: 1.42; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-    .fj h1,.fj h2,.fj .disp { font-family: 'Archivo','Inter',ui-sans-serif,sans-serif; letter-spacing: -.01em; }
+    .fj h1,.fj h2,.fj .disp { font-family: inherit; }
     .fj input, .fj textarea, .fj select {
       background: ${d.s3}; border: 1px solid ${d.line}; color: ${d.text};
       border-radius: 12px; font-family: inherit; font-size: 15.5px; outline: none;

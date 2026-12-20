@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v629";
+const BUILD = "v630";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -2575,7 +2575,7 @@ const CompararPantalla = ({ a, b, onClose }) => {
         : <Camera size={32} color="#888" />}
       <span style={{ position: "absolute", left: 8, bottom: `calc(8px + env(safe-area-inset-bottom))`, right: 8, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none",
         padding: "7px 10px", borderRadius: 14, background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 13, textAlign: "left", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
-        <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, background: "#fff", color: "#000", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{x.tag}</span>
+        <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, background: "#fff", color: "#000", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{x.tag}</span>
         <span style={{ minWidth: 0, lineHeight: 1.25 }}>
           <span style={{ display: "block", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.fecha}</span>
           <span style={{ display: "block", opacity: .8, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[x.pose, x.kg != null ? `${kg(x.kg)} kg` : null].filter(Boolean).join(" · ")}</span>
@@ -2713,7 +2713,7 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
           <span style={{ fontSize: 16, fontWeight: 600, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fmtDateFull(pph.date)}</span>
           <span style={{ fontSize: 13, color: P.faint2 }}>{poseNombre(poseDe(pph))}</span>
         </span>
-        {w != null && <span className="num" style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.02em", flexShrink: 0 }}>{kg(w)}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint2 }}> kg</span></span>}
+        {w != null && <span className="num" style={{ fontSize: 16, fontWeight: 700, flexShrink: 0 }}>{kg(w)}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint2 }}> kg</span></span>}
         {(isA || isB) && (
           <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 11, fontWeight: 700, background: P.text, color: PLATE_FG }}>{isA ? "A" : "B"}</span>
@@ -2750,7 +2750,7 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
                   {fmtDate(aEntry.date)} → {fmtDate(bEntry.date)}
                 </div>
               </div>
-              <span className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.035em", color: P.text, flexShrink: 0 }}>
+              <span className="num" style={{ fontSize: 30, fontWeight: 700, color: P.text, flexShrink: 0 }}>
                 {diff >= 0 ? "+" : "−"}{kg(Math.abs(diff))}<span style={{ fontSize: 14, fontWeight: 500, color: P.faint2 }}> kg</span>
               </span>
             </Card>
@@ -6369,7 +6369,7 @@ const NavTituloCompacto = ({ clave }) => {
         display: "flex", alignItems: "center", justifyContent: "center",
         background: P.bg,
         borderBottom: `0.5px solid ${P.separatorStrong || P.line}` }}>
-        <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: P.text, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
+        <span style={{ fontSize: 17, fontWeight: 600, color: P.text, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
       </div>
     </div>
   );
@@ -6392,7 +6392,7 @@ const GlobalStyle = () => {
        peso, como en las apps de sistema. SF Mono queda solo para las
        micro-etiquetas en versalitas (.mono). */
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
     html, body, #root { min-height: 100%; min-height: 100dvh; }
     body { overflow-x: hidden; overscroll-behavior: none; }
     /* Ancho del "casco" de la app: en celular ocupa el viewport completo
@@ -6424,9 +6424,14 @@ const GlobalStyle = () => {
     @keyframes fjSpin { to { transform: rotate(360deg); } }
     .fj-spin { animation: fjSpin .85s linear infinite; }
     .fj { min-height: 100vh; min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif; font-variant-numeric: tabular-nums;
-      color: ${P.text}; font-variant-numeric: tabular-nums;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
+      font-optical-sizing: auto; font-synthesis: none; font-kerning: normal; font-variant-numeric: normal;
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+      color: ${P.text};
       line-height: 1.42; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    /* Dígitos proporcionales como en iOS; solo son tabulares donde se alinean columnas o corre un reloj. */
+    .fj input, .fj textarea, .fj select, .fj button { font-family: inherit; font-optical-sizing: auto; }
+    .fj input[inputmode], .fj input[type="number"], .fj .tnum, .fj [style*="tabular-nums"] { font-variant-numeric: tabular-nums; }
     /* Los títulos ya no cambian de familia — solo de tamaño, peso y
        tracking. A partir de 22px iOS aprieta el interletrado; acá se hace
        igual. El peso se queda en 700 (Bold real, no 800/900): es el mismo
@@ -6434,9 +6439,9 @@ const GlobalStyle = () => {
        un corte dibujado genuino en absolutamente cualquier fuente de
        sistema (Apple, Windows, Android) — 800/900 sin Inter de por medio
        el navegador los "engorda" a mano (negrita falsa), y eso sí se nota. */
-    .fj h1,.fj h2,.fj .disp,.fj .fj-display { font-family: inherit; letter-spacing: -.022em; font-weight: 700; }
-    .fj h1 { font-size: 34px; line-height: 1.06; letter-spacing: -.02em; font-weight: 700; }
-    .fj h2 { letter-spacing: -.02em; font-weight: 700; }
+    .fj h1,.fj h2,.fj .disp,.fj .fj-display { font-family: inherit; font-weight: 700; }
+    .fj h1 { font-size: 34px; line-height: 1.06; font-weight: 700; }
+    .fj h2 { font-weight: 700; }
     /* Escala de pesos de iOS: negrita (700) solo para títulos grandes, semibold
        (600) para lo que se destaca y regular/medium para el resto. Los 800 y
        700 que traían las pantallas se suavizan acá, de una sola vez. */
@@ -6555,7 +6560,7 @@ const GlobalStyle = () => {
     @media (prefers-reduced-motion: reduce) { .fj .fj-chat-in, .fj .fj-chat-out, .fj .fj-msg-in { animation: none; } }
     .fj .fj-rev { animation: fjRise .4s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 30ms); }
     .fj .fj-pre { opacity: 0; transform: translateY(8px); }
-    @keyframes fjTitleIn { from { opacity: 0; transform: translateY(10px); letter-spacing: -.01em; } to { opacity: 1; transform: none; } }
+    @keyframes fjTitleIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .fj h1 { animation: fjTitleIn .3s ${EASE_IN} backwards; }
     .fj .fj-hero { animation: fjRise .55s ${EASE_IN} backwards; }
     @keyframes fjFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(3deg); } }
@@ -6749,8 +6754,8 @@ const GlobalStyle = () => {
        suaves, rótulos en minúscula sin tracking, rojos apagados, respuesta al
        toque sin rebotes y espacios un poco más generosos. */
     .fj { line-height: 1.5; }
-    .fj h1, .fj h2, .fj .disp, .fj .fj-display { font-weight: 650; letter-spacing: -.015em; }
-    .fj [style*="font-weight: 800"], .fj [style*="font-weight: 900"], .fj [style*="font-weight: 700"] { font-weight: 650 !important; }
+    .fj h1, .fj h2, .fj .disp, .fj .fj-display { font-weight: 650; }
+    .fj [style*="font-weight: 700"], .fj [style*="font-weight: 700"], .fj [style*="font-weight: 700"] { font-weight: 650 !important; }
     .fj b, .fj strong { font-weight: 600; }
     .fj .mono { text-transform: none; letter-spacing: .01em !important; }
     .fj [style*="gap: 12px"] { gap: 14px !important; }
@@ -6763,7 +6768,7 @@ const GlobalStyle = () => {
     /* Tarjetas modulares (v461): los números clave conservan su grosor aunque
        la capa Calm baje el resto de los pesos; los rótulos pasan a segundo
        plano (más chicos, finos, sin mayúsculas). */
-    .fj .num[style], .fj .num { font-weight: 800 !important; letter-spacing: -.02em; }
+    .fj .num[style], .fj .num { font-weight: 700 !important; }
     .fj .num[style*="font-weight: 500"] { font-weight: 500 !important; }
     .fj .num[style*="font-weight: 400"] { font-weight: 400 !important; }
     .fj .num[style*="font-weight: 600"] { font-weight: 600 !important; }
@@ -6776,7 +6781,7 @@ const GlobalStyle = () => {
     .fj .splashIcon { animation: splashFadeIn 1s ease both !important; }
     .fj .splashLetter { animation: splashFadeIn 1.1s ease both !important; filter: none; }
     .fj .splashTag, .fj .splashRule { animation: splashFadeIn 1.2s ease 0.4s both !important; }
-    .fj [style*="letter-spacing: -.03"], .fj [style*="letter-spacing: -.04"], .fj [style*="letter-spacing: -.05"] { letter-spacing: -.012em !important; }
+    .fj [style*="letter-spacing: -.03"], .fj [style*="letter-spacing: -.04"], .fj [style*="letter-spacing: -.05"] { !important; }
     .fj .fj-stat-grid { gap: 14px; }
     .fj .acuse { animation: none; }
     @media (max-width: 420px) { .fj .fj-hdr-ai { display: none !important; } }
@@ -6871,10 +6876,10 @@ const SP = {
 // 12 pantallas ad-hoc y 32 en ScreenTitle) y una docena de tamaños de
 // cuerpo (15.5, 13.5, 12.5, 11.5…). Acá quedan siete escalones y nada más.
 const TYPE = {
-  large:    { fontSize: 34,   fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.06 },
-  title:    { fontSize: 26,   fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.12 },
-  headline: { fontSize: 18,   fontWeight: 750, letterSpacing: "-.025em", lineHeight: 1.22 },
-  body:     { fontSize: 15,   fontWeight: 500, letterSpacing: "-.005em", lineHeight: 1.4 },
+  large:    { fontSize: 34,   fontWeight: 700, lineHeight: 1.06 },
+  title:    { fontSize: 26,   fontWeight: 700, lineHeight: 1.12 },
+  headline: { fontSize: 18,   fontWeight: 750, lineHeight: 1.22 },
+  body:     { fontSize: 15,   fontWeight: 500, lineHeight: 1.4 },
   subhead:  { fontSize: 14,   fontWeight: 600, letterSpacing: 0,         lineHeight: 1.35 },
   footnote: { fontSize: 13,   fontWeight: 500, letterSpacing: 0,         lineHeight: 1.38 },
   caption:  { fontSize: 11.5, fontWeight: 600, letterSpacing: ".01em",   lineHeight: 1.3 },
@@ -7126,7 +7131,7 @@ const SetStepperCol = ({ label, sufijo, caption, value, onChange, step = 1, min 
           onBlur={() => setBuf(null)}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
           style={{ height: 66, width: "100%", padding: "0 4px", border: "none", background: "transparent", textAlign: "center",
-            fontSize: 31, fontWeight: 600, letterSpacing: "-.02em", color: P.text, fontVariantNumeric: "tabular-nums",
+            fontSize: 31, fontWeight: 600, color: P.text, fontVariantNumeric: "tabular-nums",
             fontFamily: "inherit", outline: "none", borderRadius: 0 }} />
         <div style={{ height: 1, flexShrink: 0, background: P.s1 }} />
         {arrow(-1, ChevronDown)}
@@ -7534,7 +7539,7 @@ const KpiTile = ({ top, value, sub, onClick }) => {
       background: P.s1, border: "1px solid transparent", borderRadius: R_TILE, padding: "11px 14px",
       display: "flex", flexDirection: "column", gap: 2 }}>
       <span style={{ fontSize: 12.5, color: P.faint2 }}>{top}</span>
-      <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", color: vacio ? P.textQuaternary : P.text, lineHeight: 1.1 }}>{value}</span>
+      <span style={{ fontSize: 24, fontWeight: 700, color: vacio ? P.textQuaternary : P.text, lineHeight: 1.1 }}>{value}</span>
       {!vacio && sub != null && sub !== "" && (
         <span style={{ fontSize: 12, color: P.faint2, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>
       )}
@@ -7593,7 +7598,7 @@ const Ring = ({ pct, size = 104, stroke = 14, label }) => {
       {/* El número adentro: el anillo dice cuánto falta, el número dice
           cuánto es. Sin él había que adivinarlo del arco. */}
       <span className="num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
-        fontSize: size * 0.27, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>
+        fontSize: size * 0.27, fontWeight: 700, color: P.text }}>
         {label != null ? label : `${shown}%`}
       </span>
     </div>
@@ -7684,7 +7689,7 @@ const LoadingBlock = ({ label = "Cargando…" }) => (
 // lleva icono se queda sin nombre accesible.
 const Btn = ({ children, kind = "ghost", onClick, style, disabled, small, ...rest }) => {
   const base = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-    borderRadius: 999, fontWeight: 700, fontSize: small ? 13.5 : 16, letterSpacing: "-.01em",
+    borderRadius: 999, fontWeight: 700, fontSize: small ? 13.5 : 16, 
     padding: small ? "9px 16px" : "16px 24px", opacity: disabled ? 0.35 : 1, transition: "opacity .12s" };
   // Jerarquía por relleno, nunca por color: tinta plena > gris de sistema >
   // contorno. El único rojo es el del sistema iOS, y solo en lo destructivo.
@@ -7915,7 +7920,7 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
           <span style={{ width: 44, height: 5, borderRadius: 3, background: P.separatorStrong }} />
         </div>
         <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 22px 14px", flexShrink: 0, touchAction: "none" }}>
-          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.1 }}>{title}</h2>
+          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>{title}</h2>
           <button onClick={onClose} aria-label="Cerrar"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.faint, flexShrink: 0 }}>
             <X size={18} strokeWidth={2.5} />
@@ -8031,8 +8036,8 @@ const SplashScreen = ({ exiting }) => {
       color: P.text, background: P.bg, opacity: exiting ? 0 : 1, transition: `opacity ${DUR_ROW}ms ${EASE_STD}`, boxSizing: "border-box" }}>
       <GlobalStyle />
       <style>{`
-        .sp-mk { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; }
-        .sp-h { font-size: 33px; line-height: 1.05; font-weight: 800; letter-spacing: -.035em; text-align: center; margin: 22px 0 8px; }
+        .sp-mk { font-size: 30px; font-weight: 700; letter-spacing: .16em; line-height: 1; }
+        .sp-h { font-size: 33px; line-height: 1.05; font-weight: 700; text-align: center; margin: 22px 0 8px; }
         .sp-p { height: 22px; position: relative; width: 100%; text-align: center; color: ${P.faint}; font-size: 16px; }
         .sp-p span { position: absolute; left: 0; right: 0; opacity: 0; animation: spTxt 2.4s ease both; }
         .sp-list { position: relative; width: 100%; max-width: 420px; margin-top: 26px; }
@@ -8801,7 +8806,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
             <ChevronLeft size={30} strokeWidth={2.2} />
           </button>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0, maxWidth: "62%" }}>
-            <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.02em", color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
+            <span style={{ fontSize: 17, fontWeight: 600, color: P.text, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headerName}</span>
             {presence && <span style={{ fontSize: 11, color: MONO.inkTertiary, marginTop: 1 }}>{presence}</span>}
           </div>
         </div>
@@ -8857,7 +8862,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
                   style={{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: tabla ? "88%" : "76%", minWidth: tabla ? "64%" : 0, marginTop: pegadoArriba ? 2 : 6, transformOrigin: own ? "100% 100%" : "0 100%" }}>
                   {tabla
                     ? <ChatFormulario tabla={tabla} bg={bg} fg={fg} isAlumno={isAlumno} />
-                    : <div style={{ background: bg, color: fg, borderRadius: radius, padding: "7px 13px 8px", fontSize: 17, lineHeight: 1.29, letterSpacing: "-.01em", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</div>}
+                    : <div style={{ background: bg, color: fg, borderRadius: radius, padding: "7px 13px 8px", fontSize: 17, lineHeight: 1.29, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</div>}
                 </div>
               );
             }
@@ -8906,7 +8911,7 @@ const ChatFormulario = ({ tabla, bg, fg, isAlumno }) => {
     <div style={{ background: bg, color: fg, borderRadius: 16, overflow: "hidden" }}>
       <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 10px 14px", textAlign: "left", color: "inherit" }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.3 }}>{tabla.titulo}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>{tabla.titulo}</span>
         <ChevronDown size={18} strokeWidth={2.4} style={{ opacity: .55, flexShrink: 0, transform: abierto ? "rotate(180deg)" : "none", transition: "transform .3s cubic-bezier(.32,.72,0,1)" }} />
       </button>
       <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .32s cubic-bezier(.32,.72,0,1)" }}>
@@ -9913,7 +9918,7 @@ const ExerciseProgress = ({ entries, sessions }) => {
               {veredicto.tono === "up" ? <ArrowUp size={18} strokeWidth={2.6} /> : veredicto.tono === "down" ? <ArrowDown size={18} strokeWidth={2.6} /> : veredicto.tono === "mix" ? <ArrowUpDown size={17} strokeWidth={2.2} /> : <Minus size={18} strokeWidth={2.6} />}
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em" }}>{veredicto.titulo}</div>
+              <div style={{ fontSize: 17, fontWeight: 600, }}>{veredicto.titulo}</div>
               <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.35 }}>{veredicto.detalle}</div>
             </div>
           </div>
@@ -10300,7 +10305,7 @@ const ProgressSummaryPanel = ({ history }) => {
   }, [history.byEx, rg]);
 
   const delta = (p) => p && (
-    <span style={{ color: p.color, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
+    <span style={{ color: p.color, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
       <p.Icon size={14} strokeWidth={2.8} />{pctAcotado(p.pct)}
     </span>
   );
@@ -10324,7 +10329,7 @@ const ProgressSummaryPanel = ({ history }) => {
               gráfico. Sesiones y series, en una sola línea debajo. */}
           <div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-              <span className="num" style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.05em", lineHeight: 1 }}>
+              <span className="num" style={{ fontSize: 48, fontWeight: 700, lineHeight: 1 }}>
                 {Math.round(volPeriodo).toLocaleString("es-CL")}
               </span>
               <span style={{ fontSize: 17, fontWeight: 700, color: P.faint }}>kg</span>
@@ -10346,11 +10351,11 @@ const ProgressSummaryPanel = ({ history }) => {
             ) : <ListaPlegable items={porEjercicio} n={5} render={(x, i) => (
               <div key={x.exId} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderTop: i ? `0.5px solid ${P.separatorStrong || P.fillTertiary}` : "none" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 16.5, fontWeight: 700, letterSpacing: "-.01em", lineHeight: 1.25, overflowWrap: "anywhere" }}>{x.name}</div>
+                  <div style={{ fontSize: 16.5, fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}>{x.name}</div>
                   <div style={{ fontSize: 13, color: P.faint, marginTop: 2, fontWeight: 600 }}>{x.n} {x.n === 1 ? "registro" : "registros"}</div>
                 </div>
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums" }}>{kg(x.ultimo)}<span style={{ fontSize: 13, color: P.faint, fontWeight: 700 }}> kg</span></div>
+                  <div style={{ fontSize: 19, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{kg(x.ultimo)}<span style={{ fontSize: 13, color: P.faint, fontWeight: 700 }}> kg</span></div>
                   <div style={{ fontSize: 14, marginTop: 1 }}>{x.prog ? delta(x.prog) : <span style={{ color: P.faint2 }}>—</span>}</div>
                 </div>
               </div>
@@ -10598,7 +10603,7 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-            <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.02em", color: MONO.ink, lineHeight: 1.15 }}>{ex.name}</div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: MONO.ink, lineHeight: 1.15 }}>{ex.name}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: MONO.inkDim, background: MONO.surface, border: `1px solid ${MONO.line}`, borderRadius: 8, padding: "5px 9px" }}>{ex.muscle}</span>
               {(ex.secondary || []).map((s, i) => (
@@ -10639,7 +10644,7 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
                  gráfico, que se lee como "vacío". Con un solo dato el número
                  dice más que una barra. */
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontSize: 30, fontWeight: 700, color: MONO.ink, letterSpacing: "-.02em" }}>{last6[0].best}</span>
+                <span style={{ fontSize: 30, fontWeight: 700, color: MONO.ink, }}>{last6[0].best}</span>
                 <span style={{ fontSize: 13, color: MONO.inkFaint }}>kg registrados hasta ahora</span>
               </div>
             ) : (
@@ -10808,7 +10813,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
         </div>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", alignItems: "center", gap: 6 }}>
-        <button onClick={cicla} aria-label={`Serie ${idx + 1}: ${t.label}. Toca para cambiar el tipo`} style={{ width: 38, height: 38, borderRadius: 9, fontWeight: 800, fontSize: 17,
+        <button onClick={cicla} aria-label={`Serie ${idx + 1}: ${t.label}. Toca para cambiar el tipo`} style={{ width: 38, height: 38, borderRadius: 9, fontWeight: 700, fontSize: 17,
           background: warm ? "#3A2A0B" : "#fff", color: warm ? "#F5A524" : "#000" }}>{etiqueta}</button>
         <button onClick={() => last && onPatch({ weight: last.weight, reps: last.reps, rir: last.rir })} aria-label="Copiar la serie anterior"
           style={{ fontSize: 16, color: "#8E8E93", textAlign: "center" }}>{prevTxt}</button>
@@ -11193,9 +11198,9 @@ const PastSessionSheet = ({ open, onClose, onElegir, days }) => {
             <button key={d.id} data-keep onClick={() => abrir(d)}
               style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", width: "100%", padding: "14px 2px",
                 borderTop: i ? `1px solid ${P.fillTertiary}` : "none" }}>
-              <span style={{ width: 34, height: 34, borderRadius: 17, background: P.s2, color: P.faint, fontSize: 14, fontWeight: 800,
+              <span style={{ width: 34, height: 34, borderRadius: 17, background: P.s2, color: P.faint, fontSize: 14, fontWeight: 700,
                 display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-.01em", overflowWrap: "anywhere" }}>{d.name}</span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, overflowWrap: "anywhere" }}>{d.name}</span>
               <ChevronRight size={18} color={P.chevron} />
             </button>
           ))}
@@ -11869,7 +11874,7 @@ const RetoSesion = ({ exs, history }) => {
     <div style={{ padding: "2px 2px 0" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
         <span style={{ fontSize: 12.5, fontWeight: 600, color: SES.faint }}>{titulo}</span>
-        <span style={{ fontSize: 13, fontWeight: 800, color: col, letterSpacing: "-.01em", flexShrink: 0 }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: col, flexShrink: 0 }}>
           {dif >= 0 ? "+" : "−"}{Math.abs(Math.round(pct))}%
         </span>
       </div>
@@ -12206,7 +12211,7 @@ const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggl
           <Activity size={28} strokeWidth={1.8} />
         </button>
         <button onClick={onAlternar} aria-expanded={abierto} style={{ flex: 1, minWidth: 0, textAlign: "left", padding: 0, display: "block" }}>
-          <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{ex.name || "Cardio"}</span>
+          <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, overflowWrap: "anywhere" }}>{ex.name || "Cardio"}</span>
           {!abierto && <span className="num" style={{ display: "block", fontSize: 14, color: st.done ? "#34C759" : SES.faint, fontWeight: st.done ? 700 : 400, marginTop: 3 }}>{st.done ? "Hecho" : `${objetivo} min`}</span>}
         </button>
         <button onClick={onAlternar} aria-expanded={abierto} aria-label={abierto ? "Cerrar cardio" : "Abrir cardio"}
@@ -12225,7 +12230,7 @@ const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggl
               style={{ height: 34, padding: "0 14px", borderRadius: 17, fontSize: 13, fontWeight: 650, background: modo === id ? SES.ink : "transparent", color: modo === id ? SES.card : SES.dim, border: `1px solid ${modo === id ? SES.ink : SES.line}` }}>{lab}</button>
           ))}
         </div>
-        <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums", color: SES.ink, lineHeight: 1.05 }}>
+        <div style={{ fontSize: 56, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: SES.ink, lineHeight: 1.05 }}>
           {fmt(modo === "temporizador" ? restante : transcurrido)}
         </div>
         {modo === "temporizador" && (
@@ -13040,7 +13045,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
               <button onClick={alternar} aria-expanded={abiertoB} aria-label={`${abiertoB ? "Cerrar" : "Abrir"} ${titulo}`} style={{ display: "block", width: "100%", textAlign: "left", padding: 0 }}>
-                <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, letterSpacing: "-.025em", overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+                <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.15, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
                 {!abiertoB && <span className="num" style={{ display: "block", fontSize: 14, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, fontWeight: hechasB === block.rows.length && hechasB > 0 ? 700 : 400, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
               </button>
             )}
@@ -13221,7 +13226,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label={block.group || !puedeEditar ? `Opciones de la ${dónde}` : `Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
-                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 700, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
               </span>
@@ -13447,7 +13452,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <ChevronDown size={26} strokeWidth={2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-.02em", color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
           <div className="num" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14.5, color: SES.faint, marginTop: 2, whiteSpace: "nowrap" }}>
             <span><ConReloj>{(now) => sessionClock(Math.max(0, Math.floor((now - new Date(active.startedAt).getTime()) / 1000)))}</ConReloj> · {Math.round(stats.volumen).toLocaleString("es-CL")} kg · {doneSets}/{totalSets}</span>
             {hr.connected && hr.bpm != null && (
@@ -13722,7 +13727,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 </button>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.08, color: SES.ink, overflowWrap: "anywhere" }}>{b.group ? b.members.map((m) => exs[m].name).join(" + ") : exs[r.ei].name}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.08, color: SES.ink, overflowWrap: "anywhere" }}>{b.group ? b.members.map((m) => exs[m].name).join(" + ") : exs[r.ei].name}</span>
                 {btnComentarioEx(b, bi)}
               </div>
               {comentarioEx(b, bi)}
@@ -13781,7 +13786,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPick={(v) => setVal(r.ei, r.si, wheelEn ? wheelEn.field : "weight", v)} />
             </div>
             <button onClick={hecha}
-              style={{ height: 64, borderRadius: 20, background: SES.acc, color: SES.accInk, fontSize: 14, fontWeight: 800,
+              style={{ height: 64, borderRadius: 20, background: SES.acc, color: SES.accInk, fontSize: 14, fontWeight: 700,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
               <Check size={22} strokeWidth={2.6} /> {last ? "Terminar sesión" : "Serie hecha"}
             </button>
@@ -13804,7 +13809,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                     <circle cx="120" cy="120" r="108" fill="none" stroke={SES.line} strokeWidth="10" />
                     <circle cx="120" cy="120" r="108" fill="none" stroke={SES.acc} strokeWidth="10" strokeLinecap="round" strokeDasharray="678.6" strokeDashoffset={678.6 * (1 - fraccion)} style={{ transition: "stroke-dashoffset 1s linear" }} />
                   </svg>
-                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 51, fontWeight: 800, letterSpacing: "-.03em", fontVariantNumeric: "tabular-nums", color: SES.ink }}>{fmtClock(restante)}</span>
+                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 51, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: SES.ink }}>{fmtClock(restante)}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
                   <span style={{ fontSize: 13, color: SES.faint }}>{doneSets >= totalSets ? "Última serie hecha" : "Siguiente"}</span>
@@ -13929,7 +13934,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
                     style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>−15s</button>
-                  <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 40, fontWeight: 700, color: "#C8F000", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }}>{fmtClock(tiempo)}</span>
+                  <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 40, fontWeight: 700, color: "#C8F000", fontVariantNumeric: "tabular-nums", }}>{fmtClock(tiempo)}</span>
                   <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
                     style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 600 }}>+15s</button>
                   <button aria-label="Saltar el descanso" onClick={onDismissRest}
@@ -14008,7 +14013,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 <Card style={{ padding: "18px 16px", display: "flex", flexDirection: "column", gap: 3 }}>
                   <span style={{ fontSize: 13, color: P.faint2 }}>Estimadas en esta sesión</span>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                    <span className="num" style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>{stats.kcal}</span>
+                    <span className="num" style={{ fontSize: 34, fontWeight: 700, color: P.text }}>{stats.kcal}</span>
                     <span style={{ fontSize: 16, fontWeight: 600, color: P.faint2 }}>kcal</span>
                   </span>
                 </Card>
@@ -14573,7 +14578,7 @@ const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) =
       background: cardFill(), border: "none", color: P.text }}>
     <span style={{ display: "block", color: P.faint, fontSize: 13, fontWeight: 500, letterSpacing: ".05em", textTransform: "uppercase" }}>{eyebrow}</span>
     <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ display: "block", fontSize: 31, fontWeight: 700, letterSpacing: "-.025em", lineHeight: 1.08, overflowWrap: "anywhere" }}>{title}</span>
+      <span style={{ display: "block", fontSize: 31, fontWeight: 700, lineHeight: 1.08, overflowWrap: "anywhere" }}>{title}</span>
       {meta ? <span style={{ display: "block", fontSize: 14, color: P.faint }}>{meta}</span> : null}
     </span>
     {play && (
@@ -14896,7 +14901,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
             <div style={{ display: "flex", alignItems: "center", gap: 12, background: P.s3, borderRadius: 14, padding: "11px 14px", marginBottom: 14 }}>
               <Medal size={22} color={P.ember} />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: P.text }}>+{gan} XP</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: P.text }}>+{gan} XP</div>
                 <div style={{ fontSize: 12.5, color: P.faint }}>Nivel {xi.nivel} · {xi.rango}</div>
               </div>
               <div style={{ width: 70, height: 6, borderRadius: 3, background: P.fillTertiary, overflow: "hidden" }}><div style={{ height: "100%", width: `${xi.pct}%`, background: P.prog }} /></div>
@@ -15016,7 +15021,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
         {!active && proximo && (
           <div style={{ background: P.s1, borderRadius: 22, padding: "18px 18px 16px", marginBottom: 20 }}>
             <div style={{ fontSize: 15, fontWeight: 500, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint }}>{proximo._hoy ? "Hoy toca" : "Siguiente"} · {proximo._rutina}</div>
-            <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{proximo.name}</div>
+            <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{proximo.name}</div>
             <div style={{ fontSize: 16, color: P.faint, marginTop: 6 }}>
               {proximo.exs.length} ejercicios · {proximo.exs.reduce((t, e) => t + e.sets.length, 0)} series · {estimateSessionMin(proximo.exs.reduce((t, e) => t + e.sets.length, 0))} min
             </div>
@@ -15047,7 +15052,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
                     <button key={d.id} onClick={() => empezarDia(d)} aria-label={`Abrir ${d.name}`}
                       style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "15px 18px", color: P.text }}>
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 19, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.2, overflowWrap: "anywhere" }}>Día {i + 1} · {nombre || d.name}</span>
+                        <span style={{ display: "block", fontSize: 19, fontWeight: 500, lineHeight: 1.2, overflowWrap: "anywhere" }}>Día {i + 1} · {nombre || d.name}</span>
                         <span style={{ display: "block", fontSize: 16, color: esProx ? TAB_ACTIVO : P.faint, marginTop: 3 }}>{sub}</span>
                       </span>
                       <ChevronRight size={20} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />
@@ -15803,7 +15808,7 @@ const WheelColumn = ({ options, value, onChange, unit, onTap }) => {
         return (
           <div key={o.value} style={{ height: WHEEL_ROW_H, scrollSnapAlign: "center", boxSizing: "border-box",
             display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-            fontSize: sel ? 26 : 18, fontWeight: sel ? 700 : 500, letterSpacing: "-.01em",
+            fontSize: sel ? 26 : 18, fontWeight: sel ? 700 : 500, 
             color: sel ? P.text : P.faint, transition: `color ${DUR_MICRO}ms ${EASE_STD}, font-size ${DUR_MICRO}ms ${EASE_STD}` }}>
             <span className="num">{o.label}</span>
             {sel && unit && <span style={{ fontSize: 15, fontWeight: 600, color: P.faint2 }}>{unit}</span>}
@@ -15868,7 +15873,7 @@ const NumberWheelSheetBase = ({ open, field, value, onClose, onPick }) => {
         <input type="text" inputMode="decimal" autoFocus value={txt} placeholder={conf.title}
           aria-label={`${conf.title} a mano`}
           onChange={(e) => setTxt(e.target.value)}
-          style={{ width: "100%", padding: "18px 0", textAlign: "center", fontSize: 34, fontWeight: 800,
+          style={{ width: "100%", padding: "18px 0", textAlign: "center", fontSize: 34, fontWeight: 700,
             color: P.text, background: P.s3, border: "none", borderRadius: 12, fontFamily: "inherit",
             outline: "none", boxSizing: "border-box" }} />
       ) : (
@@ -15939,9 +15944,9 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
                 {dock && <button onClick={onClose} aria-label="Ocultar" title="Ocultar" style={{ position: "absolute", right: 12, top: 12, width: 34, height: 34, borderRadius: 17, background: SES.bg, color: SES.dim, display: "flex", alignItems: "center", justifyContent: "center" }}><ChevronDown size={20} strokeWidth={2.4} /></button>}
                 {manual ? (
                   <input type="text" inputMode="numeric" autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={String(sel)} aria-label="RIR a mano"
-                    style={{ marginTop: 34, width: 120, textAlign: "center", fontSize: 64, fontWeight: 800, color: SES.ink, background: "transparent", border: "none", outline: "none", fontFamily: "inherit" }} />
+                    style={{ marginTop: 34, width: 120, textAlign: "center", fontSize: 64, fontWeight: 700, color: SES.ink, background: "transparent", border: "none", outline: "none", fontFamily: "inherit" }} />
                 ) : (
-                  <div key={sel} className="num fj-pop" style={{ marginTop: 28, fontSize: 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: nv.c, transition: "color .2s ease-out" }}>{sel}</div>
+                  <div key={sel} className="num fj-pop" style={{ marginTop: 28, fontSize: 84, fontWeight: 700, lineHeight: 1, color: nv.c, transition: "color .2s ease-out" }}>{sel}</div>
                 )}
                 <div style={{ fontSize: 22, fontWeight: 700, color: nv.c, marginTop: 8 }}>{nv.t}</div>
                 <div style={{ fontSize: 17, color: SES.faint, textAlign: "center", marginTop: 2, padding: "0 6px" }}>{nv.d}</div>
@@ -15972,12 +15977,12 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
       )}
       <Sheet open={ayuda} onClose={() => setAyuda(false)} title="">
         <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: ".12em", color: SES.faint }}>¿QUÉ ES ESTO?</div>
-        <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.03em", margin: "10px 0" }}>RIR (repeticiones en reserva)</div>
+        <div style={{ fontSize: 26, fontWeight: 700, margin: "10px 0" }}>RIR (repeticiones en reserva)</div>
         <div style={{ fontSize: 18, color: P.dim, lineHeight: 1.5, marginBottom: 18 }}>Cuántas repeticiones más podías hacer al terminar la serie. 0 es que no podías hacer ni una más; 2 es que te quedaban unas 2.</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {[0, 1, 2, 4].map((n) => { const v = rirNivel(n); return (
             <div key={n} style={{ display: "flex", alignItems: "center", gap: 16, padding: "12px 14px", borderRadius: 22, background: P.s2 }}>
-              <span className="num" style={{ width: 56, height: 56, borderRadius: 18, background: v.c, color: "#000", fontSize: 26, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{n}</span>
+              <span className="num" style={{ width: 56, height: 56, borderRadius: 18, background: v.c, color: "#000", fontSize: 26, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{n}</span>
               <span><div style={{ fontSize: 19, fontWeight: 600 }}>{v.t}</div><div style={{ fontSize: 16, color: P.faint }}>{v.d}</div></span>
             </div>); })}
         </div>
@@ -16146,7 +16151,7 @@ const MedidaSheet = ({ open, onClose, field, measurements, onSave }) => {
             style={{ width: HIT, height: HIT, borderRadius: 999, flexShrink: 0, background: P.s3, color: P.text,
               display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600 }}>−</button>
           <div style={{ minWidth: 120 }}>
-            <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-.03em", color: P.text, lineHeight: 1.05 }}>
+            <div style={{ fontSize: 44, fontWeight: 700, color: P.text, lineHeight: 1.05 }}>
               {fmtUnit(mostrar(val))}
             </div>
             <button onClick={() => !isPct && setUnit(unit === "cm" ? "in" : "cm")}
@@ -16255,7 +16260,7 @@ const BodyMeasureFormSheet = ({ open, onClose, onSave, measurements }) => {
                   ? <Check size={12} color={P.ember2} strokeWidth={3} />
                   : <Plus size={12} color={P.faint2} strokeWidth={3} />}
               </span>
-              <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-.02em", color: u ? P.text : P.faint2,
+              <span style={{ fontSize: 19, fontWeight: 700, color: u ? P.text : P.faint2,
                 lineHeight: 1.15, marginTop: "auto" }}>
                 {u ? fmtUnit(mostrado) : "—"}
               </span>
@@ -16358,13 +16363,13 @@ function usePosicion() {
 const ClimaDetalle = ({ d, estilo }) => {
   const cl = climaDe(d.c.weather_code, d.c.is_day === 1);
   const dd = d.dd || {};
-  const celda = (v, l) => (<div style={{ minWidth: 0 }}><div className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
+  const celda = (v, l) => (<div style={{ minWidth: 0 }}><div className="num" style={{ fontSize: 17, fontWeight: 700, }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, ...estilo }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <cl.Icon size={46} color={cl.col} strokeWidth={1.6} style={{ flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.045em", lineHeight: 1 }}>{Math.round(d.c.temperature_2m)}°</div>
+          <div className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>{Math.round(d.c.temperature_2m)}°</div>
           <div style={{ fontSize: 14, color: P.dim, marginTop: 4 }}>{cl.txt} · sensación {Math.round(d.c.apparent_temperature)}°</div>
         </div>
         {dd.temperature_2m_max && <div style={{ textAlign: "right", fontSize: 13, color: P.faint, lineHeight: 1.5 }}>
@@ -16399,7 +16404,7 @@ const ClimaPronostico = ({ d, vista }) => {
               <div className="num" style={{ width: 44, fontSize: 13, color: "#82BFFF", fontWeight: 700 }}>{dd.precipitation_probability_max && dd.precipitation_probability_max[i] >= 10 ? `${dd.precipitation_probability_max[i]}%` : ""}</div>
               <span style={{ flex: 1 }} />
               <div className="num" style={{ fontSize: 15, color: P.faint, fontWeight: 600 }}>{Math.round(dd.temperature_2m_min[i])}°</div>
-              <div className="num" style={{ width: 38, textAlign: "right", fontSize: 15, fontWeight: 800 }}>{Math.round(dd.temperature_2m_max[i])}°</div>
+              <div className="num" style={{ width: 38, textAlign: "right", fontSize: 15, fontWeight: 700 }}>{Math.round(dd.temperature_2m_max[i])}°</div>
             </div>
           );
         })}
@@ -16422,7 +16427,7 @@ const ClimaPronostico = ({ d, vista }) => {
           <div key={h.time[i]} style={{ flex: "0 0 auto", width: 52, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
             <div className="num" style={{ fontSize: 12.5, color: P.faint, fontWeight: 600 }}>{vista === "hoy" && k === 0 ? "ahora" : String(hora).padStart(2, "0")}</div>
             <cl.Icon size={22} color={cl.col} strokeWidth={1.8} />
-            <div className="num" style={{ fontSize: 15, fontWeight: 800 }}>{Math.round(h.temperature_2m[i])}°</div>
+            <div className="num" style={{ fontSize: 15, fontWeight: 700 }}>{Math.round(h.temperature_2m[i])}°</div>
             <div className="num" style={{ fontSize: 11.5, color: "#82BFFF", fontWeight: 700, height: 14 }}>{pp >= 20 ? `${pp}%` : ""}</div>
           </div>
         );
@@ -16643,7 +16648,7 @@ const GimnasiosCerca = () => {
       <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
         <Card style={{ padding: 20, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <MapPin size={34} color="#3DC8FF" />
-          <div style={{ fontSize: 17, fontWeight: 800 }}>Gimnasios cerca y clima</div>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>Gimnasios cerca y clima</div>
           <div style={{ fontSize: 14, color: P.dim, lineHeight: 1.5 }}>{msg || "Activa tu ubicación para ver el mapa de gimnasios cercanos y el clima en tiempo real. Se guarda solo en tu teléfono."}</div>
           <button onClick={activar} disabled={cargando} style={{ height: 46, padding: "0 22px", borderRadius: 23, background: PLATE_GRAD, color: PLATE_FG, fontSize: 15, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
             {cargando ? <Loader2 size={17} className="fj-spin" /> : <Crosshair size={17} />} Activar ubicación
@@ -16761,7 +16766,7 @@ const GimnasiosCerca = () => {
               style={{ padding: "13px 15px", boxShadow: sel ? `inset 0 0 0 2px #3DC8FF` : "none", cursor: "pointer" }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{g.nombre}</span>
-                <span className="num" style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", color: "#3DC8FF", flexShrink: 0 }}>{fmtDist(g.km)}</span>
+                <span className="num" style={{ fontSize: 17, fontWeight: 700, color: "#3DC8FF", flexShrink: 0 }}>{fmtDist(g.km)}</span>
               </div>
               {g.dir && <div style={{ fontSize: 13, color: P.faint, marginTop: 2 }}>{g.dir}</div>}
               {sel && (
@@ -16820,7 +16825,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
   const nav = { width: 40, height: 40, borderRadius: 20, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
   const stat = (v, l) => (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div className="num" style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1 }}>{v}</div>
+      <div className="num" style={{ fontSize: 26, fontWeight: 700, lineHeight: 1 }}>{v}</div>
       <div style={{ fontSize: 12, color: P.faint, marginTop: 4 }}>{l}</div>
     </div>
   );
@@ -16838,7 +16843,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button onClick={() => onMover(-1)} aria-label="Día anterior" style={nav}><ChevronLeft size={20} /></button>
             <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
-              <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em" }}>
+              <div style={{ fontSize: 19, fontWeight: 700, }}>
                 {(() => { const t = d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); })()}
               </div>
               <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: P.dim, marginTop: 3 }}>
@@ -16852,7 +16857,7 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
             const ejs = seriesDe(x.id);
             return (
               <Card key={x.id} style={{ padding: "14px 16px" }}>
-                <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em", marginBottom: 12, overflowWrap: "anywhere" }}>{x.dayName || "Sesión"}</div>
+                <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 12, overflowWrap: "anywhere" }}>{x.dayName || "Sesión"}</div>
                 <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
                   {stat(`${x.setsDone || 0}/${x.setsTotal || 0}`, "series")}
                   {stat(`${x.durationMin || 0}`, "minutos")}
@@ -16973,7 +16978,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
     <Card style={{ padding: "14px 14px 12px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
         <button onClick={() => setMes(new Date(y, mi - 1, 1))} aria-label="Mes anterior" style={nav}><ChevronLeft size={18} /></button>
-        <div style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>{nombre}</div>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 700, }}>{nombre}</div>
         <button onClick={() => setMes(new Date(y, mi + 1, 1))} aria-label="Mes siguiente" style={nav}><ChevronRight size={18} /></button>
         <button onClick={onAbrir} aria-label="Abrir el calendario completo" title="Calendario completo" style={nav}><Maximize2 size={16} /></button>
       </div>
@@ -17001,7 +17006,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
         {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
           <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <span style={{ width: 9, height: 9, borderRadius: 3, background: CAL_COL[k] }} />
-            <b className="num" style={{ color: P.text, fontWeight: 800 }}>{cuenta[k]}</b> {l}
+            <b className="num" style={{ color: P.text, fontWeight: 700 }}>{cuenta[k]}</b> {l}
           </span>
         ))}
       </div>
@@ -17073,7 +17078,7 @@ const TileHoy = ({ label, value, unit, sub, Icon, deco, pct, color, bar, onClick
     <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. ${sub || ""}`} style={{ flex: 1, minWidth: 0, textAlign: "left", padding: "16px 16px 14px", color: P.text, display: "flex", flexDirection: "column", gap: 4 }}>
       <span style={{ fontSize: 17, fontWeight: 600 }}>{label}</span>
       <span style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-        <span className="num" style={{ fontSize: String(value).length >= 7 ? 28 : 33, fontWeight: 700, letterSpacing: "-.03em" }}>{value}</span>
+        <span className="num" style={{ fontSize: String(value).length >= 7 ? 28 : 33, fontWeight: 700, }}>{value}</span>
         {unit && value !== "—" && <span style={{ fontSize: 21, fontWeight: 600 }}>{unit}</span>}
       </span>
       {bar != null && <span style={{ display: "block", height: 6, borderRadius: 3, background: P.s3, marginTop: 8, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, bar))}%`, background: color || "#34D85D", borderRadius: 3 }} /></span>}
@@ -17451,8 +17456,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.pasos}26`, color: COL_M.pasos, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ClipboardList size={28} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
           <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>Check-in de hoy</span>
-            <span className="num" style={{ fontSize: 15, fontWeight: 800, color: ciDoneCount === 4 ? COL_M.pasos : P.faint }}>{ciDoneCount}<span style={{ fontWeight: 500, color: P.faint }}> / 4</span></span>
+            <span style={{ fontSize: 17, fontWeight: 700, }}>Check-in de hoy</span>
+            <span className="num" style={{ fontSize: 15, fontWeight: 700, color: ciDoneCount === 4 ? COL_M.pasos : P.faint }}>{ciDoneCount}<span style={{ fontWeight: 500, color: P.faint }}> / 4</span></span>
           </span>
           <span style={{ display: "block", height: 7, borderRadius: 4, background: P.s4, overflow: "hidden" }}>
             <i style={{ display: "block", height: "100%", width: `${(ciDoneCount / 4) * 100}%`, background: COL_M.pasos, borderRadius: 4, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
@@ -17467,7 +17472,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
         <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.recup}2E`, color: COL_M.recup, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Watch size={28} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.02em" }}>Dispositivos</span>
+          <span style={{ fontSize: 17, fontWeight: 700, }}>Dispositivos</span>
           <span style={{ fontSize: 13, color: P.faint, lineHeight: 1.3 }}>Subir datos de WHOOP, Garmin o Salud</span>
         </span>
         <Upload size={20} color={COL_M.recup} />
@@ -17479,7 +17484,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
         <span style={{ width: 62, height: 62, borderRadius: 20, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ScanLine size={36} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em" }}>Escanear alimento</span>
+          <span style={{ fontSize: 18, fontWeight: 700, }}>Escanear alimento</span>
           <span style={{ fontSize: 13.5, color: P.faint }}>Código de barras o buscador</span>
         </span>
         <ChevronRight size={18} color={P.faint} />
@@ -17519,10 +17524,10 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <button onClick={() => setFechaVista(dias === 0 ? null : diaCL(new Date(ult.date).getTime()))} style={{ width: "100%", textAlign: "left" }}>
           <Card style={{ padding: "18px 18px 16px" }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: P.faint }}>Último entreno · {dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${dias} días`}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", margin: "6px 0 12px" }}>{ult.dayName || "Entrenamiento"}</div>
+            <div style={{ fontSize: 24, fontWeight: 700, margin: "6px 0 12px" }}>{ult.dayName || "Entrenamiento"}</div>
             <div style={{ display: "flex", gap: 22 }}>
               {[[`${ult.durationMin || 0}`, "min"], [Math.round(ult.volume || 0).toLocaleString("es-CL"), "kg"], [`${ult.setsDone || 0}`, "series"]].map(([v, u]) => (
-                <div key={u}><span className="num" style={{ fontSize: 26, fontWeight: 800 }}>{v}</span><span style={{ fontSize: 13, color: P.faint, marginLeft: 4 }}>{u}</span></div>
+                <div key={u}><span className="num" style={{ fontSize: 26, fontWeight: 700 }}>{v}</span><span style={{ fontSize: 13, color: P.faint, marginLeft: 4 }}>{u}</span></div>
               ))}
             </div>
             
@@ -17554,7 +17559,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <Card style={{ padding: "18px 18px 12px" }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 600, color: P.faint }}>Récords · últimos 30 días</span>
-            <span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{lista.length}</span>
+            <span className="num" style={{ fontSize: 22, fontWeight: 700 }}>{lista.length}</span>
           </div>
           {lista.length === 0 ? <div style={{ fontSize: 15, color: P.faint, padding: "4px 0 8px" }}>Todavía no hay récords este mes. El próximo puede ser hoy.</div> : lista.slice(0, 4).map((x, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
@@ -18053,7 +18058,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           {RECOVERY_FIELDS.map((f, i) => (
             <React.Fragment key={f.key}>
               {f.section && f.section !== RECOVERY_FIELDS[i - 1]?.section && (
-                <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.015em", color: MONO.ink, marginTop: 6 }}>{f.section}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: MONO.ink, marginTop: 6 }}>{f.section}</div>
               )}
               <RecoveryScale label={f.label} tag={f.tag} lo={f.lo} hi={f.hi}
                 value={rec[f.key]} onChange={(n) => setRec((o) => ({ ...o, [f.key]: n }))} />
@@ -18111,7 +18116,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
               background: PLATE_GRAD, boxShadow: "none" }}>
               <Flame size={40} color={PLATE_FG} />
             </div>
-            <div style={{ fontSize: 30, fontWeight: 800, color: "#fff", letterSpacing: "-.02em" }}>Día {celebra}</div>
+            <div style={{ fontSize: 30, fontWeight: 700, color: "#fff", }}>Día {celebra}</div>
             <div style={{ fontSize: 15, color: "rgba(255,255,255,.62)", marginTop: 8, lineHeight: 1.4 }}>
               Registro del día completo — ¡seguí la racha!
             </div>
@@ -18196,7 +18201,7 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
   return (
     <div style={{ width: "100%" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "0 4px 6px", minHeight: 40 }}>
-        <span className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", color: P.text, lineHeight: 1 }}>{fmtV(+cur.v)}</span>
+        <span className="num" style={{ fontSize: 30, fontWeight: 700, color: P.text, lineHeight: 1 }}>{fmtV(+cur.v)}</span>
         {unit && <span style={{ fontSize: 14, color: P.faint2, fontWeight: 600 }}>{unit}</span>}
         {badge && <span style={{ marginLeft: 6, fontSize: 13, fontWeight: 700, color: P.dim, alignSelf: "center" }}>{badge}</span>}
         <span style={{ flex: 1 }} />
@@ -18307,7 +18312,7 @@ const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) =>
     </span>
     <span style={{ width: 46, height: 46, borderRadius: 15, background: `${color}33`, color, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={26} strokeWidth={1.9} /></span>
     <span style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-.02em" }}>{titulo}</span>
+      <span style={{ fontSize: 16, fontWeight: 700, }}>{titulo}</span>
       {sub && <span style={{ fontSize: 12, color: P.faint, lineHeight: 1.25 }}>{sub}</span>}
     </span>
   </button>
@@ -18325,12 +18330,12 @@ const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, 
       </span>
       <Anillo pct={meta.pct} size={96} stroke={10} color={meta.color || col || undefined}>
         <span style={{ textAlign: "center", lineHeight: 1.05 }}>
-          <span className="num" style={{ display: "block", fontSize: String(value).length >= 6 ? 20 : String(value).length >= 5 ? 23 : 27, fontWeight: 800, letterSpacing: "-.04em", color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
+          <span className="num" style={{ display: "block", fontSize: String(value).length >= 6 ? 20 : String(value).length >= 5 ? 23 : 27, fontWeight: 700, color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
           {unit && value !== "—" && <span style={{ display: "block", fontSize: 11, fontWeight: 500, color: P.faint2, marginTop: 2 }}>{unit}</span>}
         </span>
       </Anillo>
       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-        <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-.01em" }}>{meta.l1}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, }}>{meta.l1}</span>
         <span style={{ fontSize: 12, color: P.faint, lineHeight: 1.25 }}>{meta.l2}</span>
       </span>
     </button>
@@ -18346,7 +18351,7 @@ const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, 
     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
       {ring != null && <Anillo pct={ring} size={46} color={col || undefined} />}
       <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0 }}>
-        <span className="num" style={{ fontSize: String(value).length >= 6 ? 29 : 38, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text, whiteSpace: "nowrap" }}>{value}</span>
+        <span className="num" style={{ fontSize: String(value).length >= 6 ? 29 : 38, fontWeight: 700, lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text, whiteSpace: "nowrap" }}>{value}</span>
         {unit && value !== "—" && <span style={{ fontSize: 13, fontWeight: 500, color: P.faint2 }}>{unit}</span>}
       </span>
     </span>
@@ -18466,7 +18471,7 @@ const SaludAnillos = ({ history, titulo, onAbrir }) => {
             <button key={m} onClick={() => onAbrir(m)} aria-label={`${cfg.n}: ${cfg.lbl(v)}. Ver detalle`}
               style={{ gridColumn: items.length === 4 ? "span 3" : items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minWidth: 0 }}>
               <Anillo pct={(v / cfg.ringMax) * 100} size={82} stroke={9} color={col}><cfg.Icon size={26} strokeWidth={1.8} color={col} /></Anillo>
-              <span className="num" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.03em", whiteSpace: "nowrap" }}>{m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 2 }}>{cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
+              <span className="num" style={{ fontSize: 19, fontWeight: 700, whiteSpace: "nowrap" }}>{m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 2 }}>{cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
               <span style={{ fontSize: 13, color: P.faint, marginTop: -2 }}>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[m]}</span>
             </button>
           );
@@ -18805,7 +18810,7 @@ const LevelCard = ({ history }) => {
       <div style={{ width: 60, height: 60, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
         background: PLATE_GRAD, boxShadow: "none", flexDirection: "column" }}>
         <span style={{ fontSize: 10, fontWeight: 700, color: PLATE_FG, opacity: .75, lineHeight: 1, textTransform: "uppercase", letterSpacing: ".04em" }}>Nivel</span>
-        <span style={{ fontSize: 24, fontWeight: 800, color: PLATE_FG, lineHeight: 1.1 }}>{info.nivel}</span>
+        <span style={{ fontSize: 24, fontWeight: 700, color: PLATE_FG, lineHeight: 1.1 }}>{info.nivel}</span>
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 700, color: P.text }}>{info.rango}</div>
@@ -18866,7 +18871,7 @@ const AchievementGrid = ({ history }) => {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16, padding: "16px 18px",
         background: P.s1, border: `1px solid ${P.frame}`, borderRadius: R_CARD }}>
         <div>
-          <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-.01em", lineHeight: 1.1 }}>{earnedCount} de {list.length}</div>
+          <div style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1 }}>{earnedCount} de {list.length}</div>
           <div style={{ fontSize: 13, color: P.faint2, marginTop: 2 }}>Logros</div>
         </div>
         <RingProgress pct={pct}><span style={{ fontSize: 13, fontWeight: 700 }}>{pct}%</span></RingProgress>
@@ -18922,7 +18927,7 @@ const TrendCard = ({ label, value, unit, delta, deltaUnit = "", points }) => (
     </div>
     {(points || []).length >= 2
       ? <MiniLineChart points={points} unit={unit} height={150} />
-      : <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em" }}>{value}<span style={{ fontSize: 14, color: P.faint2, fontWeight: 600 }}> {unit}</span></div>}
+      : <div style={{ fontSize: 26, fontWeight: 700, }}>{value}<span style={{ fontSize: 14, color: P.faint2, fontWeight: 600 }}> {unit}</span></div>}
   </Card>
 );
 
@@ -19221,7 +19226,7 @@ const MuscleAgeCard = ({ plan, history }) => {
               <div style={{ flex: 1, height: 7, borderRadius: 4, background: P.fillTertiary, overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${Math.max(4, (f.anios / maxA) * 100)}%`, background: P.prog, borderRadius: 4 }} />
               </div>
-              <span style={{ width: 44, textAlign: "right", fontSize: 13, fontWeight: 800, color: P.text }}>{String(Math.round(f.anios * 10) / 10).replace(".", ",")} a</span>
+              <span style={{ width: 44, textAlign: "right", fontSize: 13, fontWeight: 700, color: P.text }}>{String(Math.round(f.anios * 10) / 10).replace(".", ",")} a</span>
             </div>
             <div style={{ fontSize: 11.5, color: f.rec.c, marginLeft: 84, marginTop: 2, textTransform: "none", letterSpacing: 0 }}>{fmtSets(f.last4)} series/sem · {f.rec.t}</div>
           </div>
@@ -19273,7 +19278,7 @@ const MuscleEvolution = ({ plan, history }) => {
         <div style={{ padding: "0 10px 6px" }}>
           <div style={{ fontSize: 13, color: P.faint2 }}>{activo.muscle} · series por semana</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span className="num" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>{ultima}</span>
+            <span className="num" style={{ fontSize: 30, fontWeight: 700, color: P.text }}>{ultima}</span>
             <span style={{ fontSize: 15, color: P.faint2 }}>esta semana</span>
             <span style={{ flex: 1 }} />
             {pct != null && (
@@ -19478,7 +19483,7 @@ function promedioCampo(entries, field, days) {
 // con el StatTile que ya usa la analítica de laboratorio.)
 const DashStat = ({ label, value, unit }) => (
   <div style={{ flex: "1 1 40%", minWidth: 128, background: P.s3, borderRadius: R_TILE, padding: "11px 13px" }}>
-    <div className="num" style={{ fontSize: 21, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>
+    <div className="num" style={{ fontSize: 21, fontWeight: 700, color: P.text }}>
       {value}{unit && <span style={{ fontSize: 12, fontWeight: 600, color: P.faint2, marginLeft: 3 }}>{unit}</span>}
     </div>
     <div style={{ fontSize: 12, color: P.faint2, marginTop: 2 }}>{label}</div>
@@ -19637,7 +19642,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
   const cab = (titulo, atras) => (
     <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
       <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
-      <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
+      <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
   const tarjeta = { background: "#1C1C1E", border: "1px solid #2C2C2E", borderRadius: 28 };
@@ -19680,7 +19685,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
           </svg>
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
             <div style={{ fontSize: 22, letterSpacing: ".2em", color: "#8A8A8A", fontWeight: 600 }}>{BRAND.name}</div>
-            <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
+            <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 700, lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
             <div style={{ fontSize: fk === "rec" ? 19 : 17, fontWeight: 700, letterSpacing: ".16em" }}>{cfgF.etq}</div>
             {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: ".14em", color: "#8A8A8A", marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
           </div>
@@ -19693,7 +19698,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             return (
               <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#2C2C2E" : "transparent", border: `1px solid ${on ? "#2C2C2E" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
                 <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
-                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
+                <span className="num" style={{ fontSize: 13.5, fontWeight: 700, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
               </button>
             );
           })}
@@ -19710,7 +19715,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
               <div style={{ flex: 1, fontSize: 16.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{f.cfg.n}</div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-                  <span className="num" style={{ fontSize: 30, fontWeight: 800 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
+                  <span className="num" style={{ fontSize: 30, fontWeight: 700 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
                   {f.flecha && <span style={{ color: f.flecha.c, fontSize: 13 }}>{f.flecha.t}</span>}
                 </div>
                 <div className="num" style={{ fontSize: 17, color: "#8A8A8A", fontWeight: 600 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
@@ -19722,7 +19727,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             <span><b style={{ color: "#fff", fontWeight: 500 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
         </div>
-        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", margin: "34px 22px 14px" }}>Tendencias semanales</div>
+        <div style={{ fontSize: 30, fontWeight: 700, margin: "34px 22px 14px" }}>Tendencias semanales</div>
         {REC_ORDEN.map((m) => {
           const cfg = REC_METRICAS[m], s = semana(m), eje = recEje(m, s.pts);
           if (!s.pts.some((v) => v != null)) return null;
@@ -19772,7 +19777,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
         <div style={{ position: "relative", margin: "10px 18px 0" }}>
           <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: "#fff", textAlign: "left", background: "#161616" }}>
             <cfg.Icon size={28} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1, fontSize: 19, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
+            <span style={{ flex: 1, fontSize: 19, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
             <ChevronDown size={28} strokeWidth={3} style={{ transform: menu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
           </button>
           {menu && (
@@ -19788,11 +19793,11 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
-            <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
+            <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 700, lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 600, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
           <div role="tablist" style={{ display: "flex", background: "#2C2C2E", borderRadius: 18, padding: 5, border: "1px solid #2C2C2E", marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
-              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
+              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 700, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
             ))}
           </div>
         </div>
@@ -19802,7 +19807,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
               <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
             </span>
           ) : <span />}
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, letterSpacing: ".06em" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 700, letterSpacing: ".06em" }}>
             <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: "#fff", display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
             <span style={{ whiteSpace: "nowrap" }}>{rangoTxt}</span>
             <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: "#fff", display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
@@ -19815,7 +19820,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
         </div>
         {met === "rec" && tot > 0 && (
           <div style={{ margin: "26px 20px 0" }}>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: "#9A9A9A", fontWeight: 600 }}>(DÍAS)</span></div>
+            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: "#9A9A9A", fontWeight: 600 }}>(DÍAS)</span></div>
             <div style={{ display: "flex", gap: 4, height: 24, margin: "14px 0 16px" }}>
               {[["v", "#34D85D"], ["a", "#FDCA17"], ["r", "#FF3533"]].map(([k, c]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], background: c }} />)}
             </div>
@@ -19885,7 +19890,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
   const dsel = ms.find((m) => m.k === detalleK) || msDia.find((m) => m.k === detalleK);
   const barraProg = (label, pct, col) => (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: "#E4E4E4", marginBottom: 6 }}><span>{label}</span><span className="num" style={{ fontWeight: 800, color: "#fff" }}>{pct}%</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: "#E4E4E4", marginBottom: 6 }}><span>{label}</span><span className="num" style={{ fontWeight: 700, color: "#fff" }}>{pct}%</span></div>
       <div style={{ height: 9, borderRadius: 5, background: `${col}26`, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, background: col, borderRadius: 5, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} /></div>
     </div>
   );
@@ -19895,7 +19900,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
         <div style={bg}>
           <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
             <button onClick={onClose} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
-            <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>Salud</div>
+            <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>Salud</div>
           </div>
           <div style={{ padding: "6px 18px 0", display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
@@ -19917,7 +19922,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     {hero.map((m) => (
                       <button key={m.k} onClick={() => setFoco(m.k)} aria-label={`${m.label}: ${m.value}. Ver gráfico`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, opacity: foco === m.k ? 1 : .72, transition: "opacity .25s ease" }}>
                         <Anillo pct={m.ringProm != null ? m.ringProm : m.ring} size={96} stroke={9} color={COL_M[m.k]}>
-                          <span className="num" style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-.03em" }}>{m.k === "esfuerzo" ? m.prom.toFixed(1).replace(".", ",") : Math.round(m.prom)}</span>
+                          <span className="num" style={{ fontSize: 25, fontWeight: 700, }}>{m.k === "esfuerzo" ? m.prom.toFixed(1).replace(".", ",") : Math.round(m.prom)}</span>
                         </Anillo>
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: foco === m.k ? COL_M[m.k] : "#E4E4E4", textAlign: "center", lineHeight: 1.2 }}>{m.label.replace(" (0–21)", "")}</span>
                         <span style={{ fontSize: 11.5, color: "#BDBDBD" }}>promedio</span>
@@ -19962,7 +19967,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
                       {[["En la cama", detalle.inBed, "min"], ["Despierto", detalle.awake, "min"], ["Deuda", detalle.deuda, "min"], ["Respiración", detalle.resp != null ? detalle.resp.toFixed(1).replace(".", ",") : null, "rpm"]].filter((x) => x[1] != null).map(([l, v, u]) => (
                         <div key={l} style={{ background: "#2C2C2E", borderRadius: 18, padding: "12px 14px" }}>
-                          <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{u}</span></div>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 700, }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{u}</span></div>
                           <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{l}</div>
                         </div>
                       ))}
@@ -19976,7 +19981,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                       {stats.map((st) => (
                         <div key={st.label} style={{ background: "#2C2C2E", borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
-                          <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.02em" }}>{st.value}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{st.unit}</span></div>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 700, }}>{st.value}<span style={{ fontSize: 12, fontWeight: 500, color: "#BDBDBD", marginLeft: 4 }}>{st.unit}</span></div>
                           <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{st.label}</div>
                         </div>
                       ))}
@@ -20402,7 +20407,7 @@ const FilasPlanas = ({ filas }) => (
     {filas.map((f, i) => (
       <button key={f.key} onClick={f.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "16px 18px", color: P.text }}>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: 19, fontWeight: 500, letterSpacing: "-.01em" }}>{f.label}</span>
+          <span style={{ display: "block", fontSize: 19, fontWeight: 500, }}>{f.label}</span>
           {f.sub && <span style={{ display: "block", fontSize: 14, color: P.faint, marginTop: 2 }}>{f.sub}</span>}
         </span>
         {f.badge && <span style={{ fontSize: 17, fontWeight: 500, color: f.badge.c, background: `${f.badge.c}24`, padding: "4px 12px", borderRadius: 9 }}>{f.badge.t}</span>}
@@ -20680,10 +20685,10 @@ const HistoryRows = ({ entries, onOpenImg, sessions }) => {
           <div key={i} style={{ padding: "16px 0", borderTop: i ? `1px solid ${P.fillTertiary}` : "none" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-.02em" }}>{fmtDateFull(en.date)}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, }}>{fmtDateFull(en.date)}</div>
                 {meta && <div style={{ fontSize: 12.5, color: P.faint, marginTop: 2, overflowWrap: "anywhere" }}>{meta}</div>}
               </div>
-              {best > 0 && <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em", flexShrink: 0 }}>{kg(best)}<span style={{ fontSize: 12.5, fontWeight: 600, color: P.faint, marginLeft: 3 }}>kg</span></div>}
+              {best > 0 && <div style={{ fontSize: 22, fontWeight: 700, flexShrink: 0 }}>{kg(best)}<span style={{ fontSize: 12.5, fontWeight: 600, color: P.faint, marginLeft: 3 }}>kg</span></div>}
             </div>
             {en.comment && <div style={{ marginTop: 8, fontSize: 13.5, color: P.dim, display: "flex", gap: 6 }}><MessageSquare size={13} style={{ marginTop: 3, flexShrink: 0 }} /><span style={{ whiteSpace: "pre-wrap" }}>{en.comment}</span></div>}
             {en.attachIds && en.attachIds.length > 0 && (
@@ -21566,7 +21571,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
       {res && tot && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ background: "#1C1C1E", borderRadius: 18, padding: "14px 16px" }}>
-            <div className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em" }}>{Math.round(tot.kcal).toLocaleString("es-CL")} <span style={{ fontSize: 15, fontWeight: 600, color: P.faint }}>kcal</span></div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 700, }}>{Math.round(tot.kcal).toLocaleString("es-CL")} <span style={{ fontSize: 15, fontWeight: 600, color: P.faint }}>kcal</span></div>
             <div className="num" style={{ fontSize: 14.5, color: P.dim, marginTop: 4 }}>P {Math.round(tot.p * 10) / 10} · C {Math.round(tot.c * 10) / 10} · G {Math.round(tot.f * 10) / 10}</div>
             {res.estimado && <div style={{ fontSize: 12.5, color: P.faint, marginTop: 6 }}>Valores estimados por la IA: revísalos.</div>}
           </div>
@@ -21707,7 +21712,7 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
             <div style={{ display: "flex", gap: 8, textAlign: "center" }}>
               {[["kcal", m.kcal, P.text], ["P", m.p, P.prog], ["C", m.c, P.ember], ["G", m.f, P.dim]].map(([l, v, col]) => (
                 <div key={l} style={{ flex: 1, background: P.s3, borderRadius: 12, padding: "8px 4px" }}>
-                  <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: col }}>{v}</div>
+                  <div className="mono" style={{ fontSize: 18, fontWeight: 700, color: col }}>{v}</div>
                   <div style={{ fontSize: 11, color: P.faint, fontWeight: 700 }}>{l}</div>
                 </div>
               ))}
@@ -22033,12 +22038,12 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <Anillo pct={pctKcal} size={104} stroke={10} color="#C8F000">
             <span style={{ textAlign: "center", lineHeight: 1.05 }}>
-              <span className="num" style={{ display: "block", fontSize: 26, fontWeight: 800, letterSpacing: "-.03em" }}>{hasMealKcal ? kcalEaten.toLocaleString("es-CL") : "—"}</span>
+              <span className="num" style={{ display: "block", fontSize: 26, fontWeight: 700, }}>{hasMealKcal ? kcalEaten.toLocaleString("es-CL") : "—"}</span>
               <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 2 }}>kcal</span>
             </span>
           </Anillo>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-            <span className="num" style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.02em" }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
+            <span className="num" style={{ fontSize: 24, fontWeight: 700, }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
             <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal ? (kcalGoal - kcalEaten > 0 ? `Faltan ${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : "Meta cumplida · ") : ""}{resumenComidasDia(n.meals, history, hoyKeyN).hechas} de {resumenComidasDia(n.meals, history, hoyKeyN).total} comidas</span>
             <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 15, fontWeight: 600 }}>
               <ShoppingCart size={17} /> Lista de compras{shopping.length ? ` · ${shopPending}` : ""}
@@ -22120,7 +22125,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
             <Sheet open={!!detalle && detalle.t === "dia"} onClose={() => setDetalle(null)} title="Resumen del día" tall>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                  <span className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.04em" }}>{fmt(kcalEaten)}</span>
+                  <span className="num" style={{ fontSize: 44, fontWeight: 700, }}>{fmt(kcalEaten)}</span>
                   <span style={{ fontSize: 15, color: P.faint }}>/ {kcalGoal ? fmt(kcalGoal) : fmt(kcalPlanned)} kcal</span>
                 </div>
                 {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#82BFFF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FDCA17"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF6B6B"]].map(([l, eaten, plan_, meta, col]) => {
@@ -22146,7 +22151,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                           <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{m.name}</span>
                           {r.de === "items" && macroRow(r)}
                         </span>
-                        <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>{r.est ? "~" : ""}{fmt(r.kcal)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> kcal</span></span>
+                        <span className="num" style={{ fontSize: 18, fontWeight: 700 }}>{r.est ? "~" : ""}{fmt(r.kcal)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> kcal</span></span>
                         <ChevronRight size={16} color={P.faint} />
                       </button>
                     );
@@ -22166,7 +22171,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                     <div key={d.key} style={{ padding: "13px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
                       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
                         <span style={{ fontSize: 16, fontWeight: 700, textTransform: "capitalize" }}>{fecha}</span>
-                        <span className="num" style={{ fontSize: 16, fontWeight: 800 }}>{Math.round(d.pct)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> % · {fmt(kc)} kcal</span></span>
+                        <span className="num" style={{ fontSize: 16, fontWeight: 700 }}>{Math.round(d.pct)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> % · {fmt(kc)} kcal</span></span>
                       </div>
                       <div style={{ fontSize: 13.5, color: P.faint, marginTop: 4, lineHeight: 1.4 }}>{hechas.length ? hechas.map((m) => m.name).join(" · ") : "Sin comidas marcadas"}</div>
                     </div>
@@ -22184,7 +22189,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                 return (
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-                      <span className="num" style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-.04em" }}>{r.est ? "~" : ""}{fmt(r.kcal)}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}> kcal</span></span>
+                      <span className="num" style={{ fontSize: 44, fontWeight: 700, }}>{r.est ? "~" : ""}{fmt(r.kcal)}<span style={{ fontSize: 15, fontWeight: 500, color: P.faint }}> kcal</span></span>
                       {m.time ? <span style={{ fontSize: 14, color: P.faint }}>{m.time}</span> : null}
                     </div>
                     {r.de === "items" && macroRow(r, true)}
@@ -22227,7 +22232,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                         {op.options.map((o) => { const sel = mealChoices[m.id] === o.key; return (
                           <button key={o.key} onClick={() => setMealChoice(m.id, sel ? null : o.key)} aria-pressed={sel}
                             style={{ textAlign: "left", display: "flex", gap: 12, padding: "10px 12px", borderRadius: 16, background: sel ? P.s3 : "transparent" }}>
-                            <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sel ? "#C8F000" : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 800, color: sel ? "#000" : P.faint }}>{sel ? <Check size={14} strokeWidth={3} /> : o.key}</span>
+                            <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sel ? "#C8F000" : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 700, color: sel ? "#000" : P.faint }}>{sel ? <Check size={14} strokeWidth={3} /> : o.key}</span>
                             <span style={{ flex: 1, fontSize: 15, color: sel ? P.text : P.dim, lineHeight: 1.45 }}>{o.text}</span>
                           </button>); })}
                       </div>
@@ -24371,7 +24376,7 @@ const RoutineTab = ({ plan, savePlan, onInfo, toast, history, student, onUpdateS
         return (
           <Card style={{ padding: "18px 18px 16px", marginBottom: 16 }}>
             <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: P.faint2 }}>Siguiente · {g0.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{d0.name}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{d0.name}</div>
             <div style={{ fontSize: 14, color: P.faint2, marginTop: 4 }}>
               {d0.exs.length} ejercicio{d0.exs.length !== 1 ? "s" : ""} · {d0.exs.reduce((t, e) => t + e.sets.length, 0)} series
             </div>
@@ -24413,7 +24418,7 @@ const RoutineTab = ({ plan, savePlan, onInfo, toast, history, student, onUpdateS
             <button onClick={() => toggleRoutine(g.key)} aria-expanded={open}
               style={{ width: "100%", textAlign: "left", padding: "16px 18px", display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontWeight: 750, fontSize: 18, letterSpacing: "-.025em", lineHeight: 1.2, overflowWrap: "anywhere" }}>{g.label}</span>
+                <span style={{ display: "block", fontWeight: 750, fontSize: 18, lineHeight: 1.2, overflowWrap: "anywhere" }}>{g.label}</span>
                 <span style={{ display: "block", fontSize: 13, color: P.faint2, marginTop: 3 }}>
                   {g.days.length} {g.days.length === 1 ? "día" : "días"}
                   {!routineVisible && <span style={{ color: P.ember2, fontWeight: 700 }}> · oculta</span>}
@@ -24488,7 +24493,7 @@ const RoutineTab = ({ plan, savePlan, onInfo, toast, history, student, onUpdateS
                 WebkitUserSelect: dragging ? "none" : "auto", userSelect: dragging ? "none" : "auto" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "14px 14px" }}>
                 <button onClick={() => setOpenDay(openDay === d.id ? null : d.id)} aria-expanded={openDay === d.id} style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-                  <div style={{ fontSize: 16.5, fontWeight: 650, letterSpacing: "-.015em", lineHeight: 1.25, overflowWrap: "anywhere" }}>{d.name}</div>
+                  <div style={{ fontSize: 16.5, fontWeight: 650, lineHeight: 1.25, overflowWrap: "anywhere" }}>{d.name}</div>
                   <div style={{ fontSize: 13, color: P.faint2, marginTop: 2 }}>{d.exs.length} ej · {d.exs.reduce((a, e) => a + e.sets.length, 0)} series{(() => { const ult = [...((history && history.sessions) || [])].reverse().find((x) => x.dayId === d.id); return ult ? ` · ${haceDias(ult.date)}` : ""; })()}</div>
                 </button>
                 <ChevronDown size={18} color={P.faint2} style={{ transform: openDay === d.id ? "rotate(180deg)" : "none", transition: `transform ${DUR_ROW}ms ${EASE_STD}`, flexShrink: 0 }} />
@@ -25032,7 +25037,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
         <Inp type="number" inputMode="numeric" placeholder={ph} readOnly={derived}
           value={derived ? v[key] : (n[key] === "" || n[key] == null ? "" : n[key])}
           onChange={(e) => setMacro(key, e.target.value)}
-          style={{ ...bare, fontSize: key === "kcal" ? 32 : 26, fontWeight: 800, letterSpacing: "-.04em", color: derived ? P.faint : P.text }} />
+          style={{ ...bare, fontSize: key === "kcal" ? 32 : 26, fontWeight: 700, color: derived ? P.faint : P.text }} />
         <button onClick={() => setSolve(key)} aria-label={`Calcular ${SOLVE_LABEL[key]} automáticamente`} aria-pressed={derived}
           style={{ fontSize: 13, fontWeight: 700, color: derived ? P.text : P.faint, padding: "2px 0", borderBottom: `2px solid ${derived ? P.text : "transparent"}` }}>
           {label}
@@ -25083,7 +25088,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
             <div>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}>Total de las comidas</span>
-                <span className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.03em" }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
+                <span className="num" style={{ fontSize: 22, fontWeight: 700, }}>{suma.toLocaleString("es-CL")}<span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}> kcal{meta ? ` · ${dif >= 0 ? "+" : "−"}${Math.abs(dif).toLocaleString("es-CL")} vs meta` : ""}</span></span>
               </div>
               <div style={{ display: "flex", gap: 3, height: 10 }} role="img" aria-label="Reparto de calorías por comida">
                 {n.meals.filter((m) => kcalComida(m).kcal > 0).map((m) => <span key={m.id} title={`${m.name}: ${kcalComida(m).kcal} kcal`} style={{ flex: kcalComida(m).kcal, minWidth: 6, borderRadius: 5, background: ["#82BFFF", "#4DFFB4", "#FDCA17", "#9369FB", "#3DC8FF", "#55FFEA", "#8DE04B", "#6EEBFF"][n.meals.indexOf(m) % 8] }} />)}
@@ -25092,7 +25097,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginTop: 12 }}>
                   {macros.map(([l, x, meta2, col]) => (
                     <div key={l}>
-                      <div className="num" style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-.03em" }}>{Math.round(x)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> g {l}</span></div>
+                      <div className="num" style={{ fontSize: 20, fontWeight: 700, }}>{Math.round(x)}<span style={{ fontSize: 11.5, fontWeight: 500, color: P.faint }}> g {l}</span></div>
                       <div style={{ height: 6, borderRadius: 3, background: `${col}26`, overflow: "hidden", marginTop: 5 }}><i style={{ display: "block", height: "100%", width: `${meta2 ? Math.min(100, (x / meta2) * 100) : 100}%`, background: col, borderRadius: 3 }} /></div>
                       {meta2 ? <div className="num" style={{ fontSize: 11, color: P.faint, marginTop: 3 }}>meta {Math.round(meta2)} g</div> : null}
                     </div>
@@ -25126,7 +25131,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
           <Card style={{ padding: "16px 18px" }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <Inp value={m.name} placeholder="Comida" aria-label="Nombre de la comida" onChange={(e) => mut((x) => (x.meals[mi].name = e.target.value))}
-                style={{ ...bare, fontSize: 19, fontWeight: 700, letterSpacing: "-.02em", flex: 1, minWidth: 0 }} />
+                style={{ ...bare, fontSize: 19, fontWeight: 700, flex: 1, minWidth: 0 }} />
               <Inp type="time" value={m.time} aria-label="Hora" onChange={(e) => mut((x) => (x.meals[mi].time = e.target.value))} style={{ ...bare, width: 104, fontSize: 14, fontWeight: 600, color: P.faint }} />
               <button onClick={() => mut((x) => x.meals.splice(mi, 1))} aria-label="Quitar comida" style={{ ...tinyBtn, background: "transparent", color: P.faint }}><Trash2 size={17} /></button>
             </div>
@@ -25145,7 +25150,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                   <Inp value={it.food} placeholder="Alimento" onChange={(e) => mut((x) => { x.meals[mi].items[ii].food = e.target.value; if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} style={{ ...bare, flex: 1, minWidth: 0, fontSize: 15.5 }} />
                   <Inp value={it.qty} placeholder="Cantidad" onChange={(e) => mut((x) => { x.meals[mi].items[ii].qty = e.target.value; if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} style={{ ...bare, width: 78, fontSize: 15, color: P.dim }} />
                   <button onClick={() => setItemAb(ab ? null : it.id)} aria-label="Editar calorías y macros de este alimento" aria-expanded={ab}
-                    style={{ minWidth: 62, height: 32, padding: "0 8px", borderRadius: 16, background: ab ? P.text : P.s3, color: ab ? P.bg : (r ? P.text : P.faint), fontSize: 12.5, fontWeight: 800, flexShrink: 0 }} className="num">
+                    style={{ minWidth: 62, height: 32, padding: "0 8px", borderRadius: 16, background: ab ? P.text : P.s3, color: ab ? P.bg : (r ? P.text : P.faint), fontSize: 12.5, fontWeight: 700, flexShrink: 0 }} className="num">
                     {r ? `${r.est ? "~" : ""}${r.kcal}` : "kcal"}
                   </button>
                   <button onClick={() => mut((x) => { x.meals[mi].items.splice(ii, 1); if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} aria-label="Quitar alimento" style={{ ...tinyBtn, background: "transparent", color: P.faint, width: 30 }}><X size={15} /></button>
@@ -25167,7 +25172,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
               <button onClick={() => mut((x) => x.meals[mi].items.push({ id: uid(), food: "", qty: "" }))} aria-label="Añadir alimento" title="Añadir alimento" style={tinyBtn}><Plus size={17} /></button>
               <button onClick={() => setFoodFor(m.id)} aria-label="Buscar en la base de alimentos / escanear" title="Base de alimentos" style={tinyBtn}><ScanLine size={17} /></button>
               <Inp type="number" inputMode="numeric" value={kcalComida(m).kcal || ""} placeholder="kcal" aria-label="kcal de esta comida (editable)"
-                onChange={(e) => mut((x) => { x.meals[mi].kcal = e.target.value === "" ? "" : (+e.target.value || 0); x.meals[mi].kcalManual = e.target.value !== ""; })} style={{ ...bare, width: 70, fontSize: 14, fontWeight: 800 }} />
+                onChange={(e) => mut((x) => { x.meals[mi].kcal = e.target.value === "" ? "" : (+e.target.value || 0); x.meals[mi].kcalManual = e.target.value !== ""; })} style={{ ...bare, width: 70, fontSize: 14, fontWeight: 700 }} />
               {m.kcalManual && <button onClick={() => mut((x) => { x.meals[mi].kcalManual = false; x.meals[mi].kcal = kcalComida({ ...x.meals[mi], kcalManual: false }).kcal; })} aria-label="Volver al cálculo automático" title="Automático" style={{ ...tinyBtn, width: 30, height: 30 }}><RotateCcw size={14} /></button>}
               <Inp value={m.notes} placeholder="Nota" aria-label="Nota de esta comida" onChange={(e) => mut((x) => (x.meals[mi].notes = e.target.value))} style={{ ...bare, flex: 1, minWidth: 0, fontSize: 14, color: P.dim }} />
             </div>
@@ -25273,7 +25278,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
           </button>
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
-          <div className="disp" style={{ fontSize: 28, fontWeight: 800, color: GOAL_META[goal].color }}>{maint > 0 ? `${targetK} kcal` : "—"}</div>
+          <div className="disp" style={{ fontSize: 28, fontWeight: 700, color: GOAL_META[goal].color }}>{maint > 0 ? `${targetK} kcal` : "—"}</div>
           <div style={{ flex: 1 }} />
           {maint > 0 && (() => {
             const applyKey = solve === "kcal" ? "c" : solve;
@@ -25386,7 +25391,7 @@ const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
 
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Atletas" right={<span style={{ fontSize: 22, fontWeight: 800, color: P.faint }}>{rows.length}</span>} />
+      <ScreenTitle title="Atletas" right={<span style={{ fontSize: 22, fontWeight: 700, color: P.faint }}>{rows.length}</span>} />
       <div style={{ position: "relative", marginBottom: 12 }}>
         <Search size={16} color={P.faint2} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar atleta" aria-label="Buscar atleta"
@@ -25413,15 +25418,15 @@ const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
               <button onClick={() => openDetail(r)} aria-label={`Actividad de ${r.name}`}
                 style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, textAlign: "left" }}>
                 <span style={{ width: 48, height: 48, borderRadius: 24, background: P.s3,
-                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 18, fontWeight: 800, color: P.text }}>
+                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 18, fontWeight: 700, color: P.text }}>
                   {(r.name || "?").trim().charAt(0).toUpperCase()}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-.02em", color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
+                  <div style={{ fontSize: 19, fontWeight: 700, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
                   <div style={{ fontSize: 14, color: P.faint, marginTop: 1, fontWeight: 600 }}>{lastLabel(r.lastDays).toLowerCase()}</div>
                 </div>
                 {r.pct != null && (
-                  <span style={{ fontSize: 22, fontWeight: 800, flexShrink: 0, fontVariantNumeric: "tabular-nums", letterSpacing: "-.03em",
+                  <span style={{ fontSize: 22, fontWeight: 700, flexShrink: 0, fontVariantNumeric: "tabular-nums", 
                     color: r.pct >= 70 ? SES.acc : P.faint }}>{r.pct}%</span>
                 )}
               </button>
@@ -25516,11 +25521,11 @@ const SesionFila = ({ s, onOpen }) => {
     <button onClick={() => onOpen(s)} style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14, padding: "12px 2px" }}>
       <span style={{ width: 48, height: 48, borderRadius: 24, background: P.s2, flexShrink: 0, display: "flex", flexDirection: "column",
         alignItems: "center", justifyContent: "center", lineHeight: 1.05 }}>
-        <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.03em" }}>{d.getDate()}</span>
+        <span style={{ fontSize: 18, fontWeight: 700, }}>{d.getDate()}</span>
         <span style={{ fontSize: 11, fontWeight: 700, color: P.faint, textTransform: "capitalize" }}>{dow}</span>
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-.01em", overflowWrap: "anywhere" }}>{s.dayName}</div>
+        <div style={{ fontWeight: 700, fontSize: 17, overflowWrap: "anywhere" }}>{s.dayName}</div>
         <div style={{ fontSize: 13.5, color: P.faint, marginTop: 2, fontWeight: 600 }}>
           {s.setsDone}/{s.setsTotal} series · {Math.round(s.volume).toLocaleString("es-CL")} kg{(s.gym || "").trim() ? ` · ${s.gym}` : ""}
         </div>
@@ -25551,7 +25556,7 @@ const SesionesMesSemana = ({ sesiones, onOpen }) => {
           const n = (sesiones || []).filter((x) => claveMes(x.date) === m).length;
           return (
             <button key={m} onClick={() => { setMes(m); setSemAbierta(null); }} aria-pressed={on}
-              style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 6, padding: "10px 16px", borderRadius: 999, fontSize: 15, fontWeight: 800,
+              style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 6, padding: "10px 16px", borderRadius: 999, fontSize: 15, fontWeight: 700,
                 background: on ? PLATE_GRAD : P.s2, color: on ? PLATE_FG : P.text }}>
               {MESES_CORTO[mo]}{y !== anioHoy ? ` ${String(y).slice(2)}` : ""}
               <span style={{ fontSize: 12, fontWeight: 700, opacity: .6 }}>{n}</span>
@@ -25569,7 +25574,7 @@ const SesionesMesSemana = ({ sesiones, onOpen }) => {
             <button onClick={() => setSemAbierta(open ? null : wk.week)} aria-expanded={open}
               style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12, padding: "16px 2px" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.02em" }}>{wk.esta ? "Esta semana" : wk.prev ? "Semana pasada" : wk.rango}</div>
+                <div style={{ fontSize: 18, fontWeight: 700, }}>{wk.esta ? "Esta semana" : wk.prev ? "Semana pasada" : wk.rango}</div>
                 {(wk.esta || wk.prev) && <div style={{ fontSize: 13, color: P.faint, fontWeight: 600 }}>{wk.rango}</div>}
               </div>
               <span style={{ fontSize: 14, color: P.faint, fontWeight: 700, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>
@@ -25614,7 +25619,7 @@ const AuditoriaDia = ({ sid }) => {
   const last = (k) => [...(ev || [])].reverse().find((e) => e.k === k);
   const ini = first("ent_ini") || first("ent_retoma"), fin = last("ent_fin"), nSeries = (ev || []).filter((e) => e.k === "serie").length;
   const nav = { width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
-  const stat = (v, l) => (<div style={{ flex: 1, minWidth: 0 }}><div className="num" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "-.02em", whiteSpace: "nowrap" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
+  const stat = (v, l) => (<div style={{ flex: 1, minWidth: 0 }}><div className="num" style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{v}</div><div style={{ fontSize: 11.5, color: P.faint, marginTop: 2 }}>{l}</div></div>);
   const d = new Date(dia + "T12:00:00");
   return (
     <div style={{ marginBottom: 18 }}>
@@ -25783,7 +25788,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar, verReg
                 <button onClick={() => setGymAbierto(open ? null : gk)} aria-expanded={open}
                   style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 12, padding: "16px 2px" }}>
                   <Home size={18} color={P.faint} style={{ flexShrink: 0 }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{grp.gym || "Sin gimnasio"}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, overflowWrap: "anywhere" }}>{grp.gym || "Sin gimnasio"}</span>
                   <b style={{ fontSize: 17, color: P.text }}>{grp.sesiones.length}</b>
                   <ChevronRight size={20} color={P.chevron} style={{ transform: open ? "rotate(90deg)" : "none", transition: `transform ${DUR_ROW}ms ${EASE_STD}` }} />
                 </button>
@@ -27328,7 +27333,7 @@ const StatSquare = ({ top, value, unit, sub, onClick }) => (
       borderRadius: R_TILE, padding: "15px 14px", display: "flex", flexDirection: "column", gap: 5 }}>
     <span style={{ fontSize: 12, fontWeight: 500, color: P.faint2 }}>{top}</span>
     <span style={{ display: "flex", alignItems: "baseline", gap: 3 }}>
-      <span className="num" style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-.035em", color: P.text, lineHeight: 1.05 }}>{value}</span>
+      <span className="num" style={{ fontSize: 32, fontWeight: 700, color: P.text, lineHeight: 1.05 }}>{value}</span>
       {unit && <span style={{ fontSize: 13, fontWeight: 500, color: P.faint2 }}>{unit}</span>}
     </span>
     {sub != null && <span style={{ fontSize: 12, color: P.faint2, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
@@ -29509,7 +29514,7 @@ const VolumePanel = ({ plan, toast }) => {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="mono" style={{ fontSize: 10.5, letterSpacing: ".08em", opacity: .75, marginBottom: 3 }}>VOLUMEN SEMANAL DE</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{scopeTitle}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{scopeTitle}</div>
                   </div>
                   {multiScope && (
                     <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: 8, background: "rgba(255,255,255,.18)", flexShrink: 0 }}>
@@ -29742,7 +29747,7 @@ const ChatMarkdown = ({ text }) => {
       continue;
     }
     const h = ln.match(/^(#{1,4})\s+(.*)/);
-    if (h) { blocks.push(<div key={k++} style={{ fontSize: h[1].length <= 2 ? 17 : 15.5, fontWeight: 800, letterSpacing: "-.02em", margin: "14px 0 6px" }}>{mdInline(h[2])}</div>); i++; continue; }
+    if (h) { blocks.push(<div key={k++} style={{ fontSize: h[1].length <= 2 ? 17 : 15.5, fontWeight: 700, margin: "14px 0 6px" }}>{mdInline(h[2])}</div>); i++; continue; }
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(ln)) { blocks.push(<div key={k++} style={{ height: 1, background: P.fillTertiary, margin: "12px 0" }} />); i++; continue; }
     if (ln.trim().startsWith("|")) {
       const rows = [];
@@ -30280,7 +30285,7 @@ const StudentAIChat = ({ plan, history, student, active, apiKey, toast, specId }
       <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "6px 0 8px" }}>
         {messages.length === 0 ? (
           <div style={{ padding: "18px 2px 6px" }}>
-            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.1, marginBottom: 6 }}>Hola, ¿en qué te ayudo?</div>
+            <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1, marginBottom: 6 }}>Hola, ¿en qué te ayudo?</div>
             <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.5, marginBottom: 16 }}>Pregúntame lo que sea sobre tu entrenamiento, tu volumen o la app.</div>
             <ChatSuggestions items={active && active.exs
               ? ["¿Por qué me sugieres este peso y estas reps hoy?", "¿Qué debo buscar en la serie que sigue?", "Explícame cómo hacer esta serie especial", "¿Cómo ajusto si me siento sin fuerza hoy?"]
@@ -30677,7 +30682,7 @@ const CalendarGrid = ({ plan, cursor, setCursor, view, setView, selected, setSel
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 12 }}>
         {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
           <div key={k} style={{ background: cardFill(), borderRadius: 16, padding: "12px 12px 10px", boxShadow: cardRelief() }}>
-            <div className="num" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: CAL_COL[k] }}>{cuenta[k]}</div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1, color: CAL_COL[k] }}>{cuenta[k]}</div>
             <div style={{ fontSize: 12, color: P.faint, marginTop: 5, display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: 4, background: CAL_COL[k], flexShrink: 0 }} />{l}
             </div>
@@ -32712,7 +32717,7 @@ const DevicesSheet = ({ open, onClose, toast, history, saveHistory, sid, onPubli
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, color: P.faint2 }}>Garmin Fénix · código</div>
-                    <div className="mono" style={{ fontSize: 22, fontWeight: 800, letterSpacing: ".04em", color: P.text, textTransform: "none", overflowWrap: "anywhere" }}>{sid}</div>
+                    <div className="mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: ".04em", color: P.text, textTransform: "none", overflowWrap: "anywhere" }}>{sid}</div>
                   </div>
                   <button aria-label="Copiar el código" title="Copiar" onClick={async () => { try { await navigator.clipboard.writeText(sid); toast && toast("Código copiado"); } catch { toast && toast(sid); } }}
                     style={{ width: 40, height: 40, borderRadius: 20, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Copy size={17} /></button>
@@ -33275,7 +33280,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
             </SocFotoBtn>
           ) : <SocAvatar perfil={p} nombre={p.name} size={72} />}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
             <div style={{ fontSize: 14, color: P.faint2 }}>@{p.handle}</div>
           </div>
           {!esMio && botonSeguir(u)}
@@ -33495,7 +33500,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <Card style={{ padding: 22 }}>
             <span style={{ width: 62, height: 62, borderRadius: 31, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}><Trophy size={28} /></span>
-            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, marginBottom: 12 }}>¿En qué gym entrenas?</div>
+            <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1, marginBottom: 12 }}>¿En qué gym entrenas?</div>
             <div style={{ fontSize: 17, color: P.dim, lineHeight: 1.45, marginBottom: 20 }}>Elige tu gym y compite con tu gente: cada mes gana quien más días entrena. Empieza de cero el día 1, así que cualquiera puede ganar.</div>
             <button onClick={() => setGElegir("buscar")} style={{ width: "100%", height: 58, borderRadius: 29, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700 }}>Elegir mi gym</button>
             <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45, marginTop: 16 }}>Los de tu gym ven tu nombre, tu foto, tus días entrenados y, en las tablas, tus mejores marcas. Puedes esconderte de las tablas cuando quieras.</div>
@@ -33516,13 +33521,13 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <Card style={{ padding: "20px 22px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: ".16em", color: P.dim }}>TU GYM</span>
+            <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: ".16em", color: P.dim }}>TU GYM</span>
             <button onClick={() => setGPanel("menu")} aria-label="Opciones del gym" style={{ width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreVertical size={22} /></button>
           </div>
-          <div style={{ fontSize: 31, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.08, margin: "6px 0 8px" }}>{miGym.gnombre}</div>
+          <div style={{ fontSize: 31, fontWeight: 700, lineHeight: 1.08, margin: "6px 0 8px" }}>{miGym.gnombre}</div>
           {miGym.ciudad && <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, color: P.dim }}><MapPin size={17} />{miGym.ciudad}</div>}
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "18px 0 10px" }}>
-            <span className="num" style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-.03em" }}>{Math.min(nGente, 99)}<span style={{ fontSize: 24, color: P.dim }}>/{META_GYM}</span></span>
+            <span className="num" style={{ fontSize: 40, fontWeight: 700, }}>{Math.min(nGente, 99)}<span style={{ fontSize: 24, color: P.dim }}>/{META_GYM}</span></span>
             <span style={{ fontSize: 16.5, color: P.dim }}>{activo ? "Tu gym está activo" : `Faltan ${faltan} persona${faltan === 1 ? "" : "s"} para activar tu gym`}</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>{Array.from({ length: META_GYM }).map((_, i) => <span key={i} style={{ flex: 1, height: 9, borderRadius: 5, background: i < nGente ? P.text : P.s3 }} />)}</div>
@@ -33542,7 +33547,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
           {gFilaMenu(Trophy, "Clasificaciones", activo ? "" : "Con 5", () => (activo ? setGPanel("clasif") : toast && toast(`Faltan ${faltan} para activarlas`)))}
           {gFilaMenu(Eye, "Tu visibilidad", miGym.vis ? "En las tablas" : "Oculto", () => setGPanel("vis"), true)}
         </Card>
-        <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", margin: "10px 4px 0" }}>Publicaciones de tu gym</div>
+        <div style={{ fontSize: 26, fontWeight: 700, margin: "10px 4px 0" }}>Publicaciones de tu gym</div>
         {posts.length === 0 ? (
           <Card style={{ padding: "26px 20px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
             <Users size={36} color={P.dim} />
@@ -33561,11 +33566,11 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
       <Card style={{ padding: "20px 22px", display: "flex", alignItems: "center", gap: 22 }}>
         <div style={{ position: "relative", width: 108, height: 108, flexShrink: 0 }}>
           <svg width="108" height="108" viewBox="0 0 108 108"><circle cx="54" cy="54" r="46" fill="none" stroke={P.s3} strokeWidth="12" /><circle cx="54" cy="54" r="46" fill="none" stroke={P.text} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${f * 289} 289`} transform="rotate(-90 54 54)" /></svg>
-          <span className="num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 800 }}>{misDiasMes}<span style={{ fontSize: 17, color: P.dim }}>/{meta}</span></span>
+          <span className="num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 700 }}>{misDiasMes}<span style={{ fontSize: 17, color: P.dim }}>/{meta}</span></span>
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: P.dim, textTransform: "uppercase" }}>Reto de {mes}</div>
-          <div style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-.02em", margin: "4px 0" }}>{misDiasMes} de {meta} días</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: ".14em", color: P.dim, textTransform: "uppercase" }}>Reto de {mes}</div>
+          <div style={{ fontSize: 25, fontWeight: 700, margin: "4px 0" }}>{misDiasMes} de {meta} días</div>
           <div style={{ fontSize: 16, color: P.dim }}>{misDiasMes >= meta ? "¡Reto cumplido!" : `Te faltan ${meta - misDiasMes} días de entreno`}</div>
           <button onClick={() => setGPanel("cuenta")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 700, marginTop: 8 }}>Cómo cuenta <ChevronRight size={16} /></button>
         </div>
@@ -33672,10 +33677,10 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
         {gPend && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 24, background: P.s2 }}>
-              <span style={{ width: 54, height: 54, borderRadius: 27, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18 }}>{iniciales(gNombre)}</span>
+              <span style={{ width: 54, height: 54, borderRadius: 27, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18 }}>{iniciales(gNombre)}</span>
               {gEditN ? <input autoFocus value={gNombre} onChange={(e) => setGNombre(e.target.value)} onBlur={() => setGEditN(false)} aria-label="Tu nombre" style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 700, background: "transparent", border: "none", outline: "none", color: P.text }} />
                 : <span style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 700 }}>{gNombre}</span>}
-              <span className="num" style={{ fontSize: 24, fontWeight: 800 }}>{misDiasMes} días</span>
+              <span className="num" style={{ fontSize: 24, fontWeight: 700 }}>{misDiasMes} días</span>
             </div>
             <div style={{ textAlign: "center", fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Tu nombre y tu foto, tus días del mes y, en las tablas, tus mejores marcas.</div>
             <button onClick={() => setGEditN(true)} style={{ textAlign: "left", fontSize: 18, fontWeight: 700, padding: "8px 0" }}>Editar nombre</button>
@@ -33707,9 +33712,9 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
             <Card style={{ overflow: "hidden" }}>
               {rk.map((m, i) => (
                 <div key={m.uid} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderBottom: i < rk.length - 1 ? `1px solid ${P.line}` : "none", background: m.uid === sid ? P.s3 : "transparent" }}>
-                  <span className="num" style={{ width: 30, fontSize: 20, fontWeight: 800, color: i < 3 ? P.text : P.faint }}>{i + 1}</span>
+                  <span className="num" style={{ width: 30, fontSize: 20, fontWeight: 700, color: i < 3 ? P.text : P.faint }}>{i + 1}</span>
                   <span style={{ flex: 1, fontSize: 17.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}{m.uid === sid ? " (tú)" : ""}</span>
-                  <span className="num" style={{ fontSize: 18, fontWeight: 800 }}>{m.dias || 0} días</span>
+                  <span className="num" style={{ fontSize: 18, fontWeight: 700 }}>{m.dias || 0} días</span>
                 </div>
               ))}
             </Card>
@@ -34500,7 +34505,7 @@ const AtajosTab = ({ toast }) => {
             <>Toca <b>Listo</b>. Para tenerlo en la pantalla de inicio: en la lista de atajos toca los <b>tres puntos</b> del atajo, luego el ícono de <b>información</b> (ⓘ) y <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</>,
           ].map((t, i) => (
             <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span className="num" style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+              <span className="num" style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
               <div style={{ ...TYPE.footnote, color: P.dim, lineHeight: 1.5, paddingTop: 3, minWidth: 0 }}>{t}</div>
             </div>
           ))}
@@ -34892,7 +34897,7 @@ const CompErr = ({ msg }) => msg ? <div style={{ fontSize: 13.5, color: P.red, l
 const CompNote = ({ children }) => <div style={{ fontSize: 12, color: P.faint2, lineHeight: 1.45 }}>{children}</div>;
 const ScoreRing = ({ value, max = 100, label }) => (
   <div style={{ textAlign: "center" }}>
-    <div className="mono" style={{ fontSize: 34, fontWeight: 800, color: P.text, lineHeight: 1 }}>{value}<span style={{ fontSize: 14, color: P.faint }}>/{max}</span></div>
+    <div className="mono" style={{ fontSize: 34, fontWeight: 700, color: P.text, lineHeight: 1 }}>{value}<span style={{ fontSize: 14, color: P.faint }}>/{max}</span></div>
     {label && <div style={{ fontSize: 11.5, color: P.faint, marginTop: 4, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em" }}>{label}</div>}
   </div>
 );
@@ -34970,7 +34975,7 @@ const PumpUpOptimizer = ({ plan, history, savePlan }) => {
         <Card style={{ overflow: "hidden" }}>
           {pu.pasos.map((s, i) => (
             <div key={i} style={{ display: "flex", gap: 12, padding: "12px 14px", borderTop: i ? `1px solid ${P.line}` : "none" }}>
-              <span className="mono" style={{ width: 44, flexShrink: 0, fontSize: 13, fontWeight: 800, color: P.ember }}>{s.t}</span>
+              <span className="mono" style={{ width: 44, flexShrink: 0, fontSize: 13, fontWeight: 700, color: P.ember }}>{s.t}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14.5, fontWeight: 700, color: P.text }}>{s.ejercicio}</div>
                 <div style={{ fontSize: 12.5, color: P.faint }}>{s.series_reps}{s.carga ? ` · ${s.carga}` : ""}{s.musculo ? ` · ${s.musculo}` : ""}</div>
@@ -35029,7 +35034,7 @@ const BackstageRunSheet = ({ plan, savePlan }) => {
               <span style={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: done ? PLATE_GRAD : "transparent", border: done ? "none" : `1.5px solid ${P.chevron}` }}>
                 {done && <Check size={13} color={PLATE_FG} strokeWidth={3} />}
               </span>
-              <span className="mono" style={{ width: 52, flexShrink: 0, fontSize: 12.5, fontWeight: 800, color: P.ember }}>{off === 0 ? "T-0" : `T${off > 0 ? "+" : "-"}${Math.abs(off) >= 60 && Math.abs(off) % 60 === 0 ? Math.abs(off) / 60 + "h" : Math.abs(off) + "m"}`}</span>
+              <span className="mono" style={{ width: 52, flexShrink: 0, fontSize: 12.5, fontWeight: 700, color: P.ember }}>{off === 0 ? "T-0" : `T${off > 0 ? "+" : "-"}${Math.abs(off) >= 60 && Math.abs(off) % 60 === 0 ? Math.abs(off) / 60 + "h" : Math.abs(off) + "m"}`}</span>
               <span style={{ flex: 1, fontSize: 14, color: done ? P.faint : P.text, textDecoration: done ? "line-through" : "none", lineHeight: 1.35 }}>{txt}</span>
               <span className="mono" style={{ fontSize: 12.5, color: P.faint, flexShrink: 0 }}>{base != null ? fmtHM(base + off) : ""}</span>
             </button>
@@ -35093,7 +35098,7 @@ const VideoJudge = ({ plan, history }) => {
           <ScoreRing value={res.puntaje_general ?? "—"} label="Score general" />
           {(res.poses || []).map((p, i) => (
             <div key={i} style={{ borderTop: `1px solid ${P.line}`, paddingTop: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ fontSize: 14.5, fontWeight: 700, color: P.text }}>{p.pose}</span><span className="mono" style={{ fontWeight: 800, color: P.text }}>{p.puntaje}/10</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ fontSize: 14.5, fontWeight: 700, color: P.text }}>{p.pose}</span><span className="mono" style={{ fontWeight: 700, color: P.text }}>{p.puntaje}/10</span></div>
               {(p.deducciones || []).map((d, k) => <div key={k} style={{ fontSize: 13, color: P.red, lineHeight: 1.4 }}>− {d}</div>)}
               {p.correccion && <div style={{ fontSize: 13, color: P.dim, marginTop: 2 }}>→ {p.correccion}</div>}
             </div>
@@ -35211,15 +35216,15 @@ const PhysiqueAnalysis = ({ plan, history, saveHistory }) => {
         <Card style={{ padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
             <ScoreRing value={res.general ?? "—"} max={10} label="Puntaje general" />
-            {anterior && res.general != null && <div style={{ textAlign: "center" }}><div className="mono" style={{ fontSize: 20, fontWeight: 800, color: res.general - anterior.general >= 0 ? P.green : P.red }}>{res.general - anterior.general >= 0 ? "+" : ""}{Math.round((res.general - anterior.general) * 10) / 10}</div><div style={{ fontSize: 11, color: P.faint }}>vs {fmtDate(anterior.date)}</div></div>}
+            {anterior && res.general != null && <div style={{ textAlign: "center" }}><div className="mono" style={{ fontSize: 20, fontWeight: 700, color: res.general - anterior.general >= 0 ? P.green : P.red }}>{res.general - anterior.general >= 0 ? "+" : ""}{Math.round((res.general - anterior.general) * 10) / 10}</div><div style={{ fontSize: 11, color: P.faint }}>vs {fmtDate(anterior.date)}</div></div>}
           </div>
           <RadarChartBox data={radar} labelA="Ahora" labelB="Anterior" colorA={P.ember} colorB={P.faint} height={260} unit="" />
           <div>
             {PHYS_ZONAS.map((z) => { const d = zonas && zonas[z.k]; if (!d || d.puntaje == null) return null; return (
               <div key={z.k} style={{ borderTop: `1px solid ${P.line}`, padding: "10px 0" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700, color: P.text }}>{z.n} <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", color: col(d.estado) }}>{d.estado === "debil" ? "débil" : d.estado}</span></span>
-                  <span className="mono" style={{ fontWeight: 800, color: P.text }}>{d.puntaje}/10</span>
+                  <span style={{ fontSize: 14.5, fontWeight: 700, color: P.text }}>{z.n} <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: col(d.estado) }}>{d.estado === "debil" ? "débil" : d.estado}</span></span>
+                  <span className="mono" style={{ fontWeight: 700, color: P.text }}>{d.puntaje}/10</span>
                 </div>
                 {d.observacion && <div style={{ fontSize: 13, color: P.dim, marginTop: 2, lineHeight: 1.4 }}>{d.observacion}</div>}
                 {d.mejora && <div style={{ fontSize: 13, color: P.text, marginTop: 3, lineHeight: 1.4 }}>→ {d.mejora}</div>}
@@ -35244,7 +35249,7 @@ const PhysiqueAnalysis = ({ plan, history, saveHistory }) => {
           <div style={{ fontSize: 12, fontWeight: 700, color: P.faint2, textTransform: "uppercase", letterSpacing: ".05em", marginBottom: 6 }}>Historial de análisis</div>
           {previos.slice().reverse().slice(0, 8).map((p) => (
             <div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: `1px solid ${P.line}`, fontSize: 13.5, color: P.dim }}>
-              <span>{fmtDateFull(p.date)}</span><span className="mono" style={{ fontWeight: 800, color: P.text }}>{p.general}/10{p.grasa ? ` · ${p.grasa}` : ""}</span>
+              <span>{fmtDateFull(p.date)}</span><span className="mono" style={{ fontWeight: 700, color: P.text }}>{p.general}/10{p.grasa ? ` · ${p.grasa}` : ""}</span>
             </div>
           ))}
         </div>
@@ -35413,7 +35418,7 @@ const ScienceFeedSheet = ({ open, onClose }) => {
         {feed && !items.length && <Empty icon={BookOpen} title="Todavía sin novedades" body="Cada día se revisan PubMed y blogs de preparadores; lo relevante aparece aquí." />}
         {items.map((it, i) => (
           <Card key={(it.id || "") + i} style={{ padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".05em", color: it.evidence === "alta" ? P.ember : P.faint }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: it.evidence === "alta" ? P.ember : P.faint }}>
               <span>{it.kind === "estudio" ? "Estudio" : "Artículo"}</span><span>·</span><span>{evTxt[it.evidence] || it.evidence}</span>
               <span style={{ marginLeft: "auto", fontWeight: 600, textTransform: "none", letterSpacing: 0 }}>{it.date}</span>
             </div>
@@ -35583,7 +35588,7 @@ function scoreHipertrofia(ex) {
 }
 const HyperTag = ({ e }) => {
   const h = useMemo(() => scoreHipertrofia(e), [e]);
-  return <span className="mono" style={{ marginLeft: 6, fontWeight: 800, color: h.score >= 80 ? P.ember : h.score >= 68 ? P.text : P.faint }}>· {h.score}</span>;
+  return <span className="mono" style={{ marginLeft: 6, fontWeight: 700, color: h.score >= 80 ? P.ember : h.score >= 68 ? P.text : P.faint }}>· {h.score}</span>;
 };
 
 const CatalogExerciseSheet = ({ ex, open, onClose, onElegir, etiquetaElegir }) => {
@@ -35623,9 +35628,9 @@ const CatalogExerciseSheet = ({ ex, open, onClose, onElegir, etiquetaElegir }) =
 
         {(() => { const h = scoreHipertrofia(ex); return (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, background: P.s3, borderRadius: 14, padding: "10px 14px" }}>
-            <span className="mono" style={{ fontSize: 26, fontWeight: 800, color: h.score >= 80 ? P.ember : P.text }}>{h.score}</span>
+            <span className="mono" style={{ fontSize: 26, fontWeight: 700, color: h.score >= 80 ? P.ember : P.text }}>{h.score}</span>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: P.text }}>Hipertrofia · {h.tier}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: P.text }}>Hipertrofia · {h.tier}</div>
               <div style={{ fontSize: 11.5, color: P.faint }}>{h.why.length ? h.why.join(" · ") : "estímulo estándar"}</div>
             </div>
           </div>); })()}
@@ -36434,7 +36439,7 @@ const LabMarkerSheet = ({ open, onClose, marker, labs }) => {
             {marker.unit ? ` ${marker.unit}` : ""}
           </span>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span className="num" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>
+            <span className="num" style={{ fontSize: 30, fontWeight: 700, color: P.text }}>
               {series.length ? String(series[series.length - 1].v).replace(".", ",") : "—"}
             </span>
             {marker.unit && <span style={{ fontSize: 15, color: P.faint2 }}>{marker.unit}</span>}
@@ -36830,7 +36835,7 @@ const SupplementsSheet = ({ open, onClose, plan, history, saveHistory, onOpenLab
           <Card style={{ padding: "15px 15px 13px", display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 13, color: P.faint2 }}>Hoy</span>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <span className="num" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-.02em", color: P.text }}>{tomadas} de {supplements.length}</span>
+              <span className="num" style={{ fontSize: 30, fontWeight: 700, color: P.text }}>{tomadas} de {supplements.length}</span>
               <span style={{ flex: 1 }} />
               {adherencia != null && <span style={{ fontSize: 14, fontWeight: 600, color: P.faint2 }}>{adherencia} % este mes</span>}
             </div>
@@ -37342,7 +37347,7 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                 <ChevronLeft size={19} strokeWidth={2.6} />
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-.02em", overflowWrap: "anywhere", lineHeight: 1.25 }}>{gDet.label}</h2>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, overflowWrap: "anywhere", lineHeight: 1.25 }}>{gDet.label}</h2>
                 <div style={{ fontSize: 12, color: P.faint, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {metaDet ? `${metaDet.athlete}${metaDet.split ? " · " + metaDet.split : ""} · ` : ""}{gDet.days.length} día{gDet.days.length !== 1 ? "s" : ""} · {gDet.exCount} ejercicios · {fmtSets(sDet.efectivas)} series
                 </div>
@@ -37665,11 +37670,11 @@ const RoutineCompareScreen = ({ onClose, plan }) => {
           <button onClick={() => setDetalle(null)} aria-label="Volver a los grupos musculares"
             style={{ display: "flex", alignItems: "center", gap: 3, minWidth: 0 }}>
             <ChevronLeft size={19} strokeWidth={2.6} color={P.text} />
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-.02em",
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, 
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{detalle}</h2>
           </button>
         ) : (
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-.02em" }}>Comparar</h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, }}>Comparar</h2>
         )}
         {/* Dentro del detalle de un grupo, la ✕ cierra EL DETALLE, no la
             comparación entera: mirar los ejercicios de un músculo y volver
@@ -37906,7 +37911,7 @@ const FilasIOS = ({ grupos }) => (
                   <r.Icon size={20} strokeWidth={2} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 17, fontWeight: 600, letterSpacing: "-.01em", color: r.danger ? P.red : P.text }}>{r.label}</span>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 600, color: r.danger ? P.red : P.text }}>{r.label}</span>
                   {r.sub && <span style={{ display: "block", fontSize: 14, color: P.faint, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.sub}</span>}
                 </span>
                 <ChevronRight size={18} color={P.chevron || P.faint} style={{ flexShrink: 0 }} />
@@ -38101,7 +38106,7 @@ const PushHeader = ({ title, onBack }) => (
         background: P.s1, border: `1px solid ${P.line}`, color: P.text, flexShrink: 0 }}>
       <ChevronLeft size={20} strokeWidth={2.4} />
     </button>
-    <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.02em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+    <span style={{ fontSize: 17, fontWeight: 700, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
   </div>
 );
 
@@ -38216,7 +38221,7 @@ const StatTile = ({ label, value, unit, note, bar, onClick }) => (
     height: "100%", boxSizing: "border-box",
     cursor: onClick ? "pointer" : undefined, position: "relative" }}>
     <span style={{ fontSize: 12, fontWeight: 500, color: P.faint }}>{label}</span>
-    <span className="num" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1, letterSpacing: "-.04em", marginTop: "auto" }}>
+    <span className="num" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1, marginTop: "auto" }}>
       {value}{unit && <span style={{ fontSize: 14, fontWeight: 500, marginLeft: 3 }}>{unit}</span>}
     </span>
     <span style={{ display: "flex", alignItems: "center", minHeight: STAT_FOOT_H }}>
@@ -38291,7 +38296,7 @@ const MiniSesion = ({ active, onOpen, onClose }) => {
           style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "4px 0", color: "inherit" }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14, opacity: .7 }}>Entreno en curso</span>
-            <span style={{ display: "block", fontSize: 17, fontWeight: 650, letterSpacing: "-.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName}</span>
+            <span style={{ display: "block", fontSize: 17, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName}</span>
           </span>
           <span style={{ textAlign: "right", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
             <span style={{ display: "block", fontSize: 17, fontWeight: 600 }}>{sessionClock(seg)}</span>
@@ -38387,7 +38392,7 @@ const FaceIdLock = ({ label, onUnlock, onUsePassword, verify }) => {
         <div style={{ width: 84, height: 84, borderRadius: 24, background: PLATE_GRAD, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
           <ScanFace size={40} color={PLATE_FG} />
         </div>
-        <h1 style={{ fontSize: 21, letterSpacing: "-.02em", margin: "0 0 6px" }}>{label}</h1>
+        <h1 style={{ fontSize: 21, margin: "0 0 6px" }}>{label}</h1>
         <div style={{ fontSize: 14, color: P.faint2, marginBottom: 22 }}>{busy ? "Verificando Face ID…" : "Desbloqueá para entrar"}</div>
         {err && <div style={{ fontSize: 13, color: P.red, marginBottom: 14 }}>{err}</div>}
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -38489,7 +38494,7 @@ const LD_CSS = `
 .ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
 .ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1C1C1E 0%, #000000 52%, #000 100%); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
-.ld-brand { font-size: 30px; font-weight: 800; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
+.ld-brand { font-size: 30px; font-weight: 700; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
 .ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
@@ -38497,24 +38502,24 @@ const LD_CSS = `
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-.ld-ttl { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.ld-ttl { font-size: 17px; font-weight: 700; }
 .ld-side { margin-left: auto; font-size: 13.5px; color: rgba(255,255,255,.62); font-weight: 600; }
 .ld-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 18px; background: rgba(255,255,255,.035); margin-top: 8px; }
 .ld-n { width: 20px; font-weight: 700; color: rgba(255,255,255,.55); }
-.ld-big { font-size: 25px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ld-big { font-size: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ld-big small { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.6); margin: 0 3px; }
 .ld-chk { margin-left: auto; width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.35); }
 .ld-set { animation: ldRow .55s ease forwards; }
 .ld-set .ld-chk { animation: ldChk .55s ease forwards; animation-delay: inherit; }
-.ld-chip { font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; margin-left: auto; white-space: nowrap; }
+.ld-chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; margin-left: auto; white-space: nowrap; }
 .ld-chip.mute { background: rgba(255,255,255,.05); color: rgba(255,255,255,.6); }
 .ld-pop { animation: ldPop .6s cubic-bezier(.2,.9,.3,1.2) both; }
 .ld-type { overflow: hidden; white-space: nowrap; width: 0; max-width: 100%; font-size: 13.5px; color: rgba(255,255,255,.6); margin-top: 12px; padding-left: 4px; animation: ldType 2s steps(36) forwards; }
 .ld-lb { position: relative; height: 176px; }
 .ld-lb .ld-row { position: absolute; left: 0; right: 0; margin: 0; height: 54px; }
-.ld-medal { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #000; flex: 0 0 auto; }
+.ld-medal { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #000; flex: 0 0 auto; }
 .ld-invite { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.05); font-size: 13.5px; color: rgba(255,255,255,.75); animation: ldPop .6s ease 2.7s both; }
-.ld-ok { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: #fff; color: #000; font-weight: 800; font-size: 13px; }
+.ld-ok { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: #fff; color: #000; font-weight: 700; font-size: 13px; }
 .ld-week { display: flex; justify-content: space-between; margin: 4px 4px 12px; }
 .ld-day { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: rgba(255,255,255,.5); font-weight: 600; }
 .ld-day b { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.1); display: block; }
@@ -38522,14 +38527,14 @@ const LD_CSS = `
 .ld-body { display: flex; justify-content: center; gap: 34px; margin-top: 4px; }
 .ld-muscle { opacity: 0; animation: ldFade .8s ease 1.1s forwards; }
 .ld-text { position: relative; z-index: 2; padding: 6px 28px 0; min-height: 138px; }
-.ld-h { font-size: 38px; line-height: 1.02; font-weight: 800; letter-spacing: -.035em; margin: 0; animation: ldSlide .45s ease both; }
+.ld-h { font-size: 38px; line-height: 1.02; font-weight: 700; margin: 0; animation: ldSlide .45s ease both; }
 .ld-p { font-size: 16.5px; color: rgba(255,255,255,.62); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldSlide .5s ease .08s both; }
 .ld-dots { position: relative; z-index: 2; display: flex; gap: 10px; padding: 18px 28px 0; align-items: center; }
 .ld-root .ld-dot { height: 9px; width: 9px; border-radius: 5px; background: rgba(255,255,255,.22); border: 0; padding: 0; position: relative; overflow: hidden; transition: width .35s ease; }
 .ld-root .ld-dot.on { width: 72px; }
 .ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; }
 .ld-cta { position: relative; z-index: 2; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
-.ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
+.ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
 .ld-legal { text-align: center; font-size: 13.5px; color: rgba(255,255,255,.5); padding-top: 2px; }
 .ld-root .ld-btn.main { background: #F5F5F5; color: #000; border-color: #F5F5F5; }
 .ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 16px; font-weight: 600; padding: 0 6px; }
@@ -38833,14 +38838,14 @@ const OB_CSS = `
 .ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
 .ob-paso { font-size: 15px; color: rgba(255,255,255,.7); white-space: nowrap; }
 .ob-head { padding: 30px 24px 4px; animation: ldUp .5s ease both; }
-.ob-h { font-size: 36px; line-height: 1.06; font-weight: 800; letter-spacing: -.035em; margin: 0; }
+.ob-h { font-size: 36px; line-height: 1.06; font-weight: 700; margin: 0; }
 .ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
 .ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1C1C1E; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
 .ob-root .ob-op.sel { border-color: #fff; background: #242321; }
 .ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
-.ob-tx b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.ob-tx b { display: block; font-size: 19px; font-weight: 700; }
 .ob-tx span { display: block; font-size: 15.5px; color: rgba(255,255,255,.58); margin-top: 3px; }
 .ob-rd { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #000; }
 .ob-op.sel .ob-rd { background: #fff; border-color: #fff; }
@@ -38848,7 +38853,7 @@ const OB_CSS = `
 .ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1C1C1E; color: #fff; font-size: 36px; font-weight: 800; border: 1.5px solid transparent; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1C1C1E; color: #fff; font-size: 36px; font-weight: 700; border: 1.5px solid transparent; }
 .ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
 .ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
@@ -38870,12 +38875,12 @@ const OB_CSS = `
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ob-root .ob-un { height: 230px; border-radius: 34px; background: #1C1C1E; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
-.ob-root .ob-un b { font-size: 76px; line-height: 1; letter-spacing: -.03em; }
+.ob-root .ob-un b { font-size: 76px; line-height: 1; }
 .ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
 .ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
 .ob-load { align-items: stretch; padding: calc(70px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
-.ob-lbrand { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .16em; }
-.ob-lh { text-align: center; font-size: 36px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; margin: 10px 0 0; }
+.ob-lbrand { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .16em; }
+.ob-lh { text-align: center; font-size: 36px; line-height: 1.08; font-weight: 700; margin: 10px 0 0; }
 .ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
 .ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
@@ -38970,8 +38975,8 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
         <div className="ob-head"><h1 className="ob-h">Tu programa sugerido</h1><p className="ob-d">Con lo que nos contaste, este es para ti. Lo cambias cuando quieras.</p></div>
         <div className="ob-list">
           <div style={{ borderRadius: 32, padding: "24px 22px", background: "linear-gradient(160deg,#1f1f1f,#121212)", border: "1.5px solid rgba(255,255,255,.18)", animation: "ldUp .5s ease both" }}>
-            <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".16em", color: "rgba(255,255,255,.75)", textTransform: "uppercase" }}>{[r.objetivo, r.nivel].filter(Boolean).join(" · ")}</div>
-            <div style={{ fontSize: 33, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, margin: "12px 0 8px" }}>{prog.titulo}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: ".16em", color: "rgba(255,255,255,.75)", textTransform: "uppercase" }}>{[r.objetivo, r.nivel].filter(Boolean).join(" · ")}</div>
+            <div style={{ fontSize: 33, fontWeight: 700, lineHeight: 1.1, margin: "12px 0 8px" }}>{prog.titulo}</div>
             <div style={{ fontSize: 18, color: "rgba(255,255,255,.62)" }}>{prog.dias.length} días · {prog.vueltas}</div>
             <div className="ob-days" style={{ marginTop: 18 }}>{OB_DIAS.map((dl, i) => <div key={i} className={"ob-dia" + (prog.sel.includes(i) ? " sel" : "") + (i === hoyI ? " hoy" : "")} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 46 }}>{dl}</div>)}</div>
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 18, fontSize: 18, lineHeight: 1.35 }}><Dumbbell size={24} style={{ flexShrink: 0, marginTop: 2 }} /><span>{prog.sel.includes(hoyI) ? "Hoy empiezas con" : "Empiezas con"} {prog.primero}</span></div>
@@ -39125,7 +39130,7 @@ const DeviceIdentityPicker = ({ items, onPick, onOther }) => (
     <GlobalStyle />
     <div style={{ width: "100%", maxWidth: 420 }}>
       <div style={{ textAlign: "center", marginBottom: 18 }}><Logo size={34} /></div>
-      <h1 style={{ fontSize: 27, letterSpacing: "-.022em", textAlign: "center", margin: "0 0 6px" }}>¿Con cuál entras?</h1>
+      <h1 style={{ fontSize: 27, textAlign: "center", margin: "0 0 6px" }}>¿Con cuál entras?</h1>
       <div style={{ fontSize: 14, color: P.faint2, textAlign: "center", marginBottom: 24 }}>Este teléfono ya inició sesión con estas cuentas.</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, justifyItems: "center" }}>
         {items.map((it) => (
@@ -39181,8 +39186,8 @@ const Gate = ({ roster, team, onEnter, onEnterTeam, onAdd, onLogin, startLogin }
               <ChevronLeft size={16} /> Volver
             </button>
           )}
-          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: ".16em", lineHeight: 1, marginBottom: 38 }}>{BRAND.name}</div>
-          <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-.035em", lineHeight: 1.02, margin: "0 0 10px" }}>Inicia sesión</h1>
+          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: ".16em", lineHeight: 1, marginBottom: 38 }}>{BRAND.name}</div>
+          <h1 style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.02, margin: "0 0 10px" }}>Inicia sesión</h1>
           <div style={{ fontSize: 16.5, color: P.faint, lineHeight: 1.4, marginBottom: 30 }}>Entra con el usuario y la clave que te pasaron.</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <Field label="Usuario"><Inp value={lUser} autoCapitalize="none" autoCorrect="off" onChange={(e) => setLUser(e.target.value)} placeholder="usuario"
@@ -39214,7 +39219,7 @@ const Gate = ({ roster, team, onEnter, onEnterTeam, onAdd, onLogin, startLogin }
           <button onClick={() => setPickingTeam(false)} style={{ display: "flex", alignItems: "center", gap: 6, color: P.faint, fontSize: 13.5, marginBottom: 20 }}>
             <ChevronLeft size={16} /> Volver
           </button>
-          <h1 style={{ fontSize: 27, letterSpacing: "-.022em", textAlign: "center", margin: "0 0 24px" }}>¿Quién eres?</h1>
+          <h1 style={{ fontSize: 27, textAlign: "center", margin: "0 0 24px" }}>¿Quién eres?</h1>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18, justifyItems: "center" }}>
             <GateTile onClick={() => onEnterTeam(null)} label="Tú"
               avatar={<div style={{ width: GATE_TILE, height: GATE_TILE, borderRadius: GATE_TILE_R, background: PLATE_GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 24, color: PLATE_FG }}>★</div>} />
@@ -39232,7 +39237,7 @@ const Gate = ({ roster, team, onEnter, onEnterTeam, onAdd, onLogin, startLogin }
     <GlobalStyle />
     <div style={{ width: "100%", maxWidth: 420 }}>
       <div style={{ textAlign: "center", marginBottom: 18 }}><Logo size={34} /></div>
-      <h1 style={{ fontSize: 27, letterSpacing: "-.022em", textAlign: "center", margin: "0 0 28px" }}>¿Quién entra?</h1>
+      <h1 style={{ fontSize: 27, textAlign: "center", margin: "0 0 28px" }}>¿Quién entra?</h1>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, justifyItems: "center" }}>
         <GateTile onClick={() => hasTeam ? setPickingTeam(true) : onEnter("coach", roster.students[0]?.id)} label="Coach"
           avatar={<div style={{ width: GATE_TILE, height: GATE_TILE, borderRadius: GATE_TILE_R, background: PLATE_GRAD, display: "flex", alignItems: "center", justifyContent: "center" }}><ClipboardList size={28} color={PLATE_FG} /></div>} />
@@ -39448,7 +39453,7 @@ const HistorialAccesosSheet = ({ open, onClose }) => {
                 return (
                   <div key={i} style={{ padding: "10px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{horaCL(x.t, true)}</span>
+                      <span className="num" style={{ fontSize: 14, fontWeight: 700 }}>{horaCL(x.t, true)}</span>
                       <span style={{ flex: 1 }} />
                       <span style={{ fontSize: 11.5, fontWeight: 700, padding: "3px 8px", borderRadius: 10, background: este ? `${SES.acc}22` : x.s ? `${P.red}22` : P.s3, color: este ? SES.acc : x.s ? P.red : P.faint }}>
                         {x.w === "legacy" ? "sin dato" : este ? "este dispositivo" : x.w === "mio" ? "otro tuyo" : "otro dispositivo"}
@@ -39756,7 +39761,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
           <Card style={{ padding: 14, borderColor: SES.acc }}>
             <div style={{ fontSize: 13, color: P.faint, marginBottom: 6 }}>Clave nueva de {generada.target === "owner" ? "tu cuenta" : ((profiles.find((x) => x.id === generada.target) || {}).name || "atleta")} — cópiala ahora, no se vuelve a mostrar</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className="num" style={{ flex: 1, fontSize: 22, fontWeight: 800, letterSpacing: ".06em", overflowWrap: "anywhere" }}>{generada.clave}</span>
+              <span className="num" style={{ flex: 1, fontSize: 22, fontWeight: 700, letterSpacing: ".06em", overflowWrap: "anywhere" }}>{generada.clave}</span>
               <button onClick={() => { try { navigator.clipboard.writeText(generada.clave); } catch {} }} aria-label="Copiar clave" style={{ width: 40, height: 40, borderRadius: 20, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}><Copy size={17} /></button>
               <button onClick={() => setGenerada(null)} aria-label="Cerrar" style={{ width: 40, height: 40, borderRadius: 20, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={17} /></button>
             </div>
