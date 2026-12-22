@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v632";
+const BUILD = "v633";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7794,40 +7794,43 @@ const NotaSerieInput = React.forwardRef(({ valor, onGuardar, onToque, onEnter },
   );
 });
 const CURVA_IOS = "cubic-bezier(.32,.72,0,1)";   // curva de empuje de iOS: arranca suave y frena largo
-function useSwipeBack(onBack) {
+function useSwipeBack(onBack, getEl) {
   const g = useRef(null);
   const onTouchStart = (e) => {
-    const t = e.touches[0], el = e.currentTarget, rect = el.getBoundingClientRect();
-    g.current = (t.clientX - rect.left > 32 || e.touches.length > 1) ? null : { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, el, w: rect.width || 390 };
+    const t = e.touches[0], el = (getEl && getEl()) || e.currentTarget, rect = el.getBoundingClientRect(), W = window.innerWidth || 390;
+    // Zona de arranque: borde izquierdo de la pantalla o de la propia hoja (se arrastra hacia la derecha) o borde derecho (hacia la izquierda).
+    const dir = (t.clientX <= 30 || t.clientX - rect.left <= 32) ? 1 : (t.clientX >= W - 30 || rect.right - t.clientX <= 32) ? -1 : 0;
+    g.current = (!dir || e.touches.length > 1) ? null : { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, el, dir, w: rect.width || W };
   };
   const onTouchMove = (e) => {
     const s = g.current; if (!s) return;
-    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    const t = e.touches[0], dx = (t.clientX - s.x) * s.dir, dy = t.clientY - s.y;
     if (!s.on) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { g.current = null; return; }
       if (dx < 8) return;
       s.on = true; s.el.style.transition = "none"; s.el.style.animation = "none"; s.el.style.willChange = "transform";
     }
     s.dx = Math.max(0, dx);
-    s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
+    s.el.style.transform = `translate3d(${s.dx * s.dir}px,0,0)`;
   };
-  const onTouchEnd = (e) => {
+  const reset = (el) => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; };
+  const onTouchEnd = () => {
     const s = g.current; g.current = null;
     if (!s || !s.on) return;
     const el = s.el, v = s.dx / Math.max(1, Date.now() - s.t);
     if (s.dx > s.w * 0.33 || (v > 0.55 && s.dx > 40)) {
       el.style.transition = `transform 280ms ${CURVA_IOS}`;
-      el.style.transform = `translate3d(${s.w}px,0,0)`;
-      setTimeout(() => { onBack(); setTimeout(() => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; }, 60); }, 270);
+      el.style.transform = `translate3d(${s.w * s.dir}px,0,0)`;
+      setTimeout(() => { onBack(); setTimeout(() => reset(el), 60); }, 270);
     } else {
       el.style.transition = `transform 320ms ${CURVA_IOS}`;
       el.style.transform = "translate3d(0,0,0)";
-      setTimeout(() => { el.style.transform = ""; el.style.transition = ""; el.style.willChange = ""; el.style.animation = ""; }, 330);
+      setTimeout(() => reset(el), 330);
     }
   };
   const onTouchCancel = () => {
     const s = g.current; g.current = null;
-    if (s && s.on) { s.el.style.transform = ""; s.el.style.transition = ""; s.el.style.animation = ""; }
+    if (s && s.on) reset(s.el);
   };
   return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
 }
@@ -7864,8 +7867,8 @@ const SheetPortal = ({ children }) => createPortal(
 );
 const Sheet = ({ open, onClose, title, children, tall }) => {
   const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
-  const swipe = useSwipeBack(onClose);
   const hojaRef = useRef(null);
+  const swipe = useSwipeBack(onClose, () => hojaRef.current);
   const arr = useRef(null);
   const yaCerro = useRef(false);
   useEffect(() => { if (open) yaCerro.current = false; }, [open]);
@@ -7910,8 +7913,8 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
   // parte de arriba cortada y sin poder subir a verla.
   return (
     <SheetPortal>
-    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.9)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
-      <div ref={hojaRef} className={closing ? "sheetOut" : "sheetIn"} onClick={(e) => e.stopPropagation()} {...swipe}
+    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} {...swipe} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.9)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
+      <div ref={hojaRef} className={closing ? "sheetOut" : "sheetIn"} onClick={(e) => e.stopPropagation()}
         style={{ background: _oscuro() ? "#1C1C1E" : P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
           maxHeight: tall ? "calc(100dvh - env(safe-area-inset-top) - 8px)" : "82dvh", minHeight: "60dvh",
           display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -10612,11 +10615,6 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
             </div>
           </div>
 
-          <MonoCard style={{ padding: "16px 17px", display: "flex", flexDirection: "column", gap: 13 }}>
-            <MonoLabel>Activación muscular</MonoLabel>
-            <MuscleBodyDiagram primary={ex.muscle} secondary={(ex.secondary || []).map((s) => s.muscle)} />
-          </MonoCard>
-
           <MonoCard style={{ padding: "16px 17px", display: "flex", flexDirection: "column", gap: 11 }}>
             <MonoLabel>Ejecución</MonoLabel>
             {ex.notes ? (
@@ -10683,11 +10681,6 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
             {s.muscle} · {s.pct}%
           </span>
         ))}
-      </div>
-
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12.5, color: P.faint, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 10 }}>Activación muscular</div>
-        <MuscleBodyDiagram primary={ex.muscle} secondary={(ex.secondary || []).map((s) => s.muscle)} />
       </div>
 
       {/* Siempre desplegado (a diferencia de TempoBadge, que es un toggle
@@ -19400,15 +19393,6 @@ const AthleteVolumePanel = ({ plan, history }) => {
   return (
     <div className="paneIn" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {chips}
-      <Card style={{ padding: "10px 12px 4px" }}>
-        <BodyMap trabajo={trabajo} onPick={setSel} seleccion={sel} />
-        <div style={{ textAlign: "center", fontSize: 12.5, color: P.faint2, padding: "2px 0 8px", minHeight: 18 }}>
-          {selRow
-            ? `${selRow.muscle} · ${fmtSets(selRow.sets)} series · ${selRow.sesiones} ${selRow.sesiones === 1 ? "sesión" : "sesiones"}`
-            : trabajo.musculos.length ? "Toca un músculo para ver su detalle" : "Sin entrenamientos en este periodo"}
-        </div>
-      </Card>
-
       <RowGroup label={trabajo.musculos.length ? "Lo que entrenaste" : null} rows={[
         ...trabajo.musculos.slice(0, 3).map((m) => ({
           label: m.muscle,
@@ -41882,8 +41866,9 @@ const App = () => {
     const limpia = (s) => { s = s || g; if (s && s.quita) s.quita(); if (s && s.capa) s.capa.remove(); const n = pagina(); if (n) { n.style.transform = ""; n.style.transition = ""; n.style.animation = ""; n.style.willChange = ""; } if (g === s) g = null; };
     const ts = (e) => {
       const t = e.touches[0];
-      g = e.touches.length === 1 && t.clientX <= 28 && !document.querySelector(".sheetIn, .modalIn, .paneIn") && navPuede.current && navPuede.current()
-        ? { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, alvo: e.target } : null;
+      const W = window.innerWidth || 390, dir = t.clientX <= 28 ? 1 : t.clientX >= W - 28 ? -1 : 0;
+      g = e.touches.length === 1 && dir && !document.querySelector(".sheetIn, .modalIn, .paneIn") && navPuede.current && navPuede.current()
+        ? { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0, dir, alvo: e.target } : null;
       // El oyente NO pasivo (necesario para poder frenar el scroll) se pone solo en toques que nacen en el borde izquierdo y solo en el nodo tocado:
       // un oyente no pasivo a nivel de ventana hace que iOS espere a JavaScript en CADA movimiento del dedo, y eso se siente como "pegado".
       if (g) {
@@ -41896,7 +41881,7 @@ const App = () => {
     };
     const tm = (e) => {
       if (!g || g.fin) return;
-      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      const t = e.touches[0], dx = (t.clientX - g.x) * g.dir, dy = t.clientY - g.y;
       if (!g.on) {
         if (Math.abs(dy) > 14 && Math.abs(dy) > dx) { if (g.quita) g.quita(); g = null; return; }
         if (dx < 8) return;
@@ -41904,19 +41889,19 @@ const App = () => {
         const r = el.getBoundingClientRect(), ancho = window.innerWidth || 390;
         const capa = document.createElement("div");
         capa.className = "fj";
-        capa.style.cssText = `position:fixed;top:0;bottom:0;left:${r.left}px;width:${r.width}px;overflow:hidden;z-index:44;pointer-events:none;background:#000;box-shadow:-10px 0 30px rgba(0,0,0,.55);will-change:transform;min-height:0;padding:0`;
+        capa.style.cssText = `position:fixed;top:0;bottom:0;left:${r.left}px;width:${r.width}px;overflow:hidden;z-index:44;pointer-events:none;background:#000;box-shadow:${g.dir * -10}px 0 30px rgba(0,0,0,.55);will-change:transform;min-height:0;padding:0`;
         const copia = el.cloneNode(true);
         copia.style.cssText += `;position:absolute;top:${r.top}px;left:0;width:${r.width}px;animation:none;transform:none`;
         capa.appendChild(copia); document.body.appendChild(capa);
         g.on = true; g.capa = capa; g.ancho = ancho; g.guardado = { ...navEstado.current, pila: [...navPila.current], scroll: window.scrollY };
         navAtras.current && navAtras.current();   // la pantalla anterior se dibuja debajo
-        requestAnimationFrame(() => { const n = pagina(); if (n) { n.style.animation = "none"; n.style.willChange = "transform"; n.style.transform = `translate3d(${-ancho * 0.28}px,0,0)`; } });
+        requestAnimationFrame(() => { const n = pagina(); if (n) { n.style.animation = "none"; n.style.willChange = "transform"; n.style.transform = `translate3d(${-ancho * 0.28 * g.dir}px,0,0)`; } });
       }
       if (e.cancelable) e.preventDefault();
       g.dx = Math.max(0, dx);
       const p = Math.min(1, g.dx / g.ancho);
-      g.capa.style.transform = `translate3d(${g.dx}px,0,0)`;
-      const n = pagina(); if (n) { n.style.transition = "none"; n.style.transform = `translate3d(${-g.ancho * 0.28 * (1 - p)}px,0,0)`; }
+      g.capa.style.transform = `translate3d(${g.dx * g.dir}px,0,0)`;
+      const n = pagina(); if (n) { n.style.transition = "none"; n.style.transform = `translate3d(${-g.ancho * 0.28 * (1 - p) * g.dir}px,0,0)`; }
     };
     const te = () => {
       const s = g; if (!s || s.fin || !s.on) { if (s && !s.on) { if (s.quita) s.quita(); g = null; } return; }
@@ -41925,13 +41910,13 @@ const App = () => {
       const confirma = s.dx > s.ancho * 0.33 || (v > 0.5 && s.dx > 40);
       const n = pagina();
       if (confirma) {
-        s.capa.style.transition = `transform 300ms ${CURVA}`; s.capa.style.transform = `translate3d(${s.ancho}px,0,0)`;
+        s.capa.style.transition = `transform 300ms ${CURVA}`; s.capa.style.transform = `translate3d(${s.ancho * s.dir}px,0,0)`;
         if (n) { n.style.transition = `transform 300ms ${CURVA}`; n.style.transform = "translate3d(0,0,0)"; }
         try { navigator.vibrate && navigator.vibrate(8); } catch {}
         setTimeout(() => { limpia(s); }, 310);
       } else {
         s.capa.style.transition = `transform 320ms ${CURVA}`; s.capa.style.transform = "translate3d(0,0,0)";
-        if (n) { n.style.transition = `transform 320ms ${CURVA}`; n.style.transform = `translate3d(${-s.ancho * 0.28}px,0,0)`; }
+        if (n) { n.style.transition = `transform 320ms ${CURVA}`; n.style.transform = `translate3d(${-s.ancho * 0.28 * s.dir}px,0,0)`; }
         setTimeout(() => {
           const gu = s.guardado;
           navPila.current = gu.pila; navVolviendo.current = true;
