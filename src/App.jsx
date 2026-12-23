@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v633";
+const BUILD = "v634";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -2473,7 +2473,7 @@ const ImgSegura = ({ src, alt, style }) => {
   const [mal, setMal] = useState(false);
   useEffect(() => { setMal(false); }, [src]);
   if (!src || mal) return <Camera size={26} color={P.faint} />;
-  return <img src={src} alt={alt || ""} onError={() => setMal(true)} style={style} />;
+  return <img decoding="async" src={src} alt={alt || ""} onError={() => setMal(true)} style={style} />;
 };
 const FotoMini = ({ id, w = 54, h = 72 }) => {
   const [m, setM] = useState(() => _attachCache.get(id) || null);
@@ -2570,7 +2570,7 @@ const CompararPantalla = ({ a, b, onClose }) => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const panel = (x) => (
     <div key={x.tag + (vista === 2 ? dir + "-" + cual : "")} data-panel style={{ animation: vista === 2 && dir ? `fjCmpIn${dir > 0 ? "R" : "L"} .22s ease-out` : undefined, flex: 1, minWidth: 0, minHeight: 0, position: "relative", background: "#000", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      {x.src ? <img src={x.src} alt={`Foto ${x.tag}`} draggable={false}
+      {x.src ? <img decoding="async" src={x.src} alt={`Foto ${x.tag}`} draggable={false}
         style={{ width: "100%", height: "100%", objectFit: "contain", transform: `translate3d(${tf.x}px, ${tf.y}px, 0) scale(${tf.s})`, transformOrigin: "center center", willChange: "transform", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", pointerEvents: "none" }} />
         : <Camera size={32} color="#888" />}
       <span style={{ position: "absolute", left: 8, bottom: `calc(8px + env(safe-area-inset-bottom))`, right: 8, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none",
@@ -4160,7 +4160,7 @@ function usePantallaDespierta(activo) {
 // suavizado "high" al reescalar. Si aun así supera el tope de tamaño del
 // almacenamiento, se reintenta al tamaño anterior en vez de rechazar la
 // foto — perder la foto es peor que perder resolución.
-function compressImage(file, maxDim = 2048, quality = 0.84) {
+function compressImage(file, maxDim = 3840, quality = 0.9) {
   return new Promise((resolve, reject) => {
     if (!file.type || !file.type.startsWith("image/")) {
       reject(new Error("Por ahora solo se pueden adjuntar fotos (el almacenamiento de la app tiene un límite de 5 MB por archivo; los videos lo superan). Los videos estarán disponibles cuando pasemos la app a un servidor propio."));
@@ -4183,7 +4183,10 @@ function compressImage(file, maxDim = 2048, quality = 0.84) {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           return canvas.toDataURL("image/jpeg", q);
         };
+        // Hasta 4K (3840 px) con calidad alta; si pasa el tope de almacenamiento baja por escalones en vez de rechazar la foto.
         let dataUrl = render(maxDim, quality);
+        if (dataUrl.length > 3_800_000) dataUrl = render(3000, 0.86);
+        if (dataUrl.length > 3_800_000) dataUrl = render(2048, 0.84);
         if (dataUrl.length > 3_800_000) dataUrl = render(1280, 0.72);
         if (dataUrl.length > 3_800_000) reject(new Error("La foto quedó demasiado pesada incluso comprimida. Intenta con otra."));
         else resolve(dataUrl);
@@ -5798,6 +5801,24 @@ const exEntries = (history, ex) => {
   if (!r) { r = exEntriesCalc(history, ex); m.set(key, r); }
   return r;
 };
+// Índice por historial: clave de ejercicio -> registros (con el id donde se guardaron). Se arma UNA vez por historial;
+// antes cada ejercicio recorría todo el historial y con rutinas largas eso congelaba Progreso casi un segundo.
+const _exIndexCache = new WeakMap();
+const exIndex = (history) => {
+  let idx = _exIndexCache.get(history);
+  if (idx) return idx;
+  idx = new Map();
+  const byEx = (history && history.byEx) || {};
+  Object.keys(byEx).forEach((id) => {
+    (byEx[id] || []).forEach((en) => {
+      const c = claveEj(en.exName);
+      let arr = idx.get(c); if (!arr) { arr = []; idx.set(c, arr); }
+      arr.push({ id, en });
+    });
+  });
+  _exIndexCache.set(history, idx);
+  return idx;
+};
 const exEntriesCalc = (history, ex) => {
   const byEx = (history && history.byEx) || {};
   if (!ex) return [];
@@ -5806,10 +5827,8 @@ const exEntriesCalc = (history, ex) => {
   if (!k) return own;
   const keys = new Set([k, ...((((history && history.aliasKeys) || {})[k]) || [])]);
   const all = [...own];
-  Object.keys(byEx).forEach((id) => {
-    if (id === ex.id) return;
-    (byEx[id] || []).forEach((en) => { if (keys.has(claveEj(en.exName))) all.push(en); });
-  });
+  const idx = history && typeof history === "object" ? exIndex(history) : null;
+  if (idx) keys.forEach((c) => { (idx.get(c) || []).forEach((r) => { if (r.id !== ex.id) all.push(r.en); }); });
   if (all.length === own.length) return own;
   return all.sort((x, y) => (x.date || "") < (y.date || "") ? -1 : 1);
 };
@@ -6490,6 +6509,7 @@ const GlobalStyle = () => {
     .fj [style*="overflow-y: auto"], .fj [style*="overflow-y:auto"], .fj [style*="overflow-x: auto"], .fj [style*="overflow-x:auto"], .fj [style*="overflow: auto"] { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .fj [data-tabbar] { transform: translateZ(0); contain: layout; }
     .fj svg { shape-rendering: geometricPrecision; }
+    .fj button, .fj [role="button"], .fj label { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .fj img, .fj canvas { image-rendering: auto; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .fj { -webkit-font-smoothing: antialiased; text-rendering: optimizeSpeed; }
@@ -8326,7 +8346,7 @@ const AttachThumb = ({ id, onOpen, onRemove, size = 64 }) => {
       <button onClick={() => (isFile ? openFile() : m && onOpen && onOpen(m))} title={isFile ? m.name : undefined}
         style={{ width: size, height: size, borderRadius: 10, overflow: "hidden",
         background: P.s3, border: `1px solid ${P.line}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", padding: isFile ? 3 : 0 }}>
-        {thumb ? <img src={thumb} alt="Adjunto" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        {thumb ? <img decoding="async" src={thumb} alt="Adjunto" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                : isFile ? <FileText size={18} color={P.dim} />
                : (isVideo ? <Video size={18} color={P.ember2} /> : <Camera size={18} color={P.faint} />)}
         {isFile && (
@@ -8360,7 +8380,7 @@ const ImageViewer = ({ src, onClose }) => {
     <div className="scrimIn" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.92)", zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       {isVideo
         ? <video src={media.dataUrl} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "88vh", borderRadius: 12, background: "#000" }} />
-        : <img src={media.dataUrl} alt="Foto" style={{ maxWidth: "100%", maxHeight: "92vh", borderRadius: 12 }} />}
+        : <img decoding="async" src={media.dataUrl} alt="Foto" style={{ maxWidth: "100%", maxHeight: "92vh", borderRadius: 12 }} />}
       <button onClick={onClose} style={{ position: "fixed", top: 18, right: 18, color: "#fff", background: "rgba(0,0,0,.5)", borderRadius: 999, padding: 8 }}><X size={20} /></button>
     </div>
   );
@@ -8945,7 +8965,7 @@ const ChatMedia = ({ id, onOpen, w = 180, h = 118 }) => {
       style={{ width: w, height: h, borderRadius: 14, overflow: "hidden", position: "relative", flexShrink: 0,
         background: "#1C1C1E", border: "none",
         display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {thumb ? <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      {thumb ? <img decoding="async" src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         : (isVideo && m.dataUrl ? <video src={`${m.dataUrl}#t=0.1`} preload="metadata" muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} /> : null)}
       {(isVideo || !thumb) && (
         <span style={{ position: "absolute", width: 34, height: 34, borderRadius: "50%", background: "rgba(0,0,0,.55)", WebkitBackdropFilter: "blur(10px)", backdropFilter: "blur(10px)",
@@ -9357,7 +9377,7 @@ const CatThumb = ({ ex, size = 34, radius = 10, style }) => {
     );
   }
   return (
-    <img src={src} alt="" loading="lazy" onLoad={() => setLista(true)}
+    <img decoding="async" src={src} alt="" loading="lazy" onLoad={() => setLista(true)}
       onError={() => setHost((h) => { catHostFalla(h); return h + 1; })}
       style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", flexShrink: 0,
         background: P.s3, border: `1px solid ${P.line}`, ...style }} />
@@ -9395,7 +9415,7 @@ const StopMotionImg = ({ frames, alt, onLoad, onError, style }) => {
   }, [frames, reducido]);
   if (!frames || !frames.length) return null;
   return (
-    <img src={frames[i]} alt={alt || ""} onLoad={onLoad} onError={onError}
+    <img decoding="async" src={frames[i]} alt={alt || ""} onLoad={onLoad} onError={onError}
       style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
   );
 };
@@ -9430,7 +9450,7 @@ const ExerciseIconTile = ({ iconAttachId, onChange, size = 30, editable = false 
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <div style={{ width: size, height: size, borderRadius: 8, overflow: "hidden", background: P.s3,
         border: `1px solid ${P.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {m ? <img src={m.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        {m ? <img decoding="async" src={m.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
            : editable ? <Camera size={Math.max(12, Math.round(size * 0.45))} color={P.faint} /> : null}
       </div>
       {editable && (
@@ -10480,8 +10500,8 @@ const CatalogDemo = ({ catId, alto = 150 }) => {
       <div role="img" aria-label={c.n} style={{ height: alto, width: alto, borderRadius: 16, overflow: "hidden", background: "#1C1C1E",
         border: `1px solid ${MONO.line}`, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
         {rotoImg && rotoGif && <Dumbbell size={30} color={MONO.inkFaint} />}
-        {!rotoImg && <img src={catImg(c, hostImg)} alt="" onError={() => setHostImg((h) => { catHostFalla(h); return h + 1; })} style={fill} />}
-        {!rotoGif && <img src={catGif(c, hostGif)} alt={c.n} onLoad={() => setGifOk(true)} onError={() => setHostGif((h) => { catHostFalla(h); return h + 1; })}
+        {!rotoImg && <img decoding="async" src={catImg(c, hostImg)} alt="" onError={() => setHostImg((h) => { catHostFalla(h); return h + 1; })} style={fill} />}
+        {!rotoGif && <img decoding="async" src={catGif(c, hostGif)} alt={c.n} onLoad={() => setGifOk(true)} onError={() => setHostGif((h) => { catHostFalla(h); return h + 1; })}
           style={{ ...fill, opacity: gifOk ? 1 : 0, transition: "opacity .25s ease" }} />}
         {!gifOk && !(rotoImg && rotoGif) && (
           <Loader2 size={16} color="#fff" style={{ position: "absolute", bottom: 8, right: 8, animation: "fjSpin 1s linear infinite", filter: "drop-shadow(0 0 3px rgba(0,0,0,.7))" }} />
@@ -15642,7 +15662,7 @@ const PosingPhotoSlot = ({ label, attachId, onChange, onError }) => {
         display: "flex", flexDirection: "column", alignItems: m ? "flex-start" : "center", justifyContent: m ? "flex-end" : "center" }}>
       {m ? (
         <>
-          <img src={m.dataUrl} alt={label} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+          <img decoding="async" src={m.dataUrl} alt={label} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           <div style={{ position: "relative", width: "100%", padding: "22px 10px 10px",
             background: "linear-gradient(transparent, rgba(0,0,0,.6))" }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: "#FFFFFF" }}>{label}</span>
@@ -20314,7 +20334,7 @@ const RegThumb = ({ id }) => {
   useEffect(() => { let on = true; sGet(`attach:${id}`).then((v) => on && setM(v || null)).catch(() => {}); return () => { on = false; }; }, [id]);
   return (
     <span style={{ width: 38, height: 38, borderRadius: 8, overflow: "hidden", background: P.s3, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {m && (m.poster || (m.kind !== "video" && m.dataUrl)) ? <img src={m.poster || m.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={16} color={P.faint} />}
+      {m && (m.poster || (m.kind !== "video" && m.dataUrl)) ? <img decoding="async" src={m.poster || m.dataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={16} color={P.faint} />}
     </span>
   );
 };
@@ -28447,7 +28467,7 @@ function fichaEsc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</
 function attachHtml(b) {
   if (!b.url) return `<div class="quote">${fichaEsc(b.text)}</div>`;
   if (b.kind === "image") {
-    return `<a href="${fichaEsc(b.url)}" download="${fichaEsc(b.text)}"><img src="${fichaEsc(b.url)}" alt="${fichaEsc(b.text)}" style="max-width:260px;max-height:260px;border-radius:10px;display:block;margin:6px 0;object-fit:cover;" /></a>`;
+    return `<a href="${fichaEsc(b.url)}" download="${fichaEsc(b.text)}"><img decoding="async" src="${fichaEsc(b.url)}" alt="${fichaEsc(b.text)}" style="max-width:260px;max-height:260px;border-radius:10px;display:block;margin:6px 0;object-fit:cover;" /></a>`;
   }
   if (b.kind === "video") {
     return `<div style="margin:6px 0;">🎬 ${fichaEsc(b.text)}<br/><video src="${fichaEsc(b.url)}" controls style="max-width:320px;border-radius:10px;display:block;margin-top:4px;"></video></div>`;
@@ -30793,11 +30813,13 @@ const ReminderScheduler = ({ plan }) => {
 const AchievementUnlockWatcher = ({ history, saveHistory }) => {
   const [nuevo, setNuevo] = useState(null);
   const cola = useRef([]);
-  const primeraCarga = useRef(true);
+  const sesPrevias = useRef(null);
   useEffect(() => {
     if (!history) return;
-    // Al abrir la app no sale ningún festejo: lo pendiente se marca como visto en silencio y solo se celebra lo que se gane con la app abierta.
-    const silencioso = primeraCarga.current; primeraCarga.current = false;
+    // Al abrir la app no sale ningún festejo: lo pendiente se marca como visto en silencio. Solo se celebra cuando,
+    // con la app ya cargada, el historial gana una sesión nueva (terminar un entrenamiento).
+    const nSes = (history.sessions || []).length, antes = sesPrevias.current; sesPrevias.current = nSes;
+    const silencioso = antes == null || antes === 0 || nSes <= antes;
     const yaAvisados = new Set(history.earnedAchievementIds || []);
     const logrosNuevos = computeAchievements(history).filter((a) => a.earned && !yaAvisados.has(a.id));
     const nivelActual = nivelInfo(computeXp(history)).nivel;
@@ -32968,7 +32990,7 @@ const SocImg = ({ id, style, ratio }) => {
   useEffect(() => { let on = true; if (!id) return; sGet(`soc-img:${id}`).then((v) => on && setSrc((v && v.dataUrl) || null)).catch(() => {}); return () => { on = false; }; }, [id]);
   return (
     <div style={{ background: P.s3, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", aspectRatio: ratio || "1 / 1", ...style }}>
-      {src ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <Camera size={22} color={P.faint2} />}
+      {src ? <img decoding="async" src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <Camera size={22} color={P.faint2} />}
     </div>
   );
 };
@@ -35132,7 +35154,7 @@ const FotoSlot = ({ label, value, onChange }) => {
   return (
     <button onClick={() => ref.current && ref.current.click()} aria-label={`Foto ${label}`}
       style={{ flex: 1, minWidth: 0, aspectRatio: "3/4", borderRadius: 14, overflow: "hidden", position: "relative", background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 4 }}>
-      {value ? <img src={value.preview} alt={label} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={22} color={P.faint} />}
+      {value ? <img decoding="async" src={value.preview} alt={label} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <Camera size={22} color={P.faint} />}
       <span style={{ position: "relative", marginTop: value ? "auto" : 0, width: "100%", padding: value ? "14px 6px 6px" : 0, fontSize: 12, fontWeight: 700, color: value ? "#fff" : P.faint, background: value ? "linear-gradient(transparent, rgba(0,0,0,.65))" : "none" }}>{label}</span>
       <input ref={ref} type="file" accept="image/*" style={{ display: "none" }}
         onChange={async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; try { const d = await compressImage(f, 1280, 0.8); onChange({ preview: d, data: d.slice(d.indexOf(",") + 1) }); } catch {} }} />
@@ -35592,7 +35614,7 @@ const CatalogExerciseSheet = ({ ex, open, onClose, onElegir, etiquetaElegir }) =
               ? <Dumbbell size={44} color={P.faint2} />
               : esFedb
                 ? <StopMotionImg frames={frames} alt={ex.n} onError={() => setHost((h) => { catHostFalla(h); return h + 1; })} />
-                : <img src={src} alt={ex.n} onError={() => setHost((h) => { catHostFalla(h); return h + 1; })} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                : <img decoding="async" src={src} alt={ex.n} onError={() => setHost((h) => { catHostFalla(h); return h + 1; })} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
           </div>
           {!esFedb && !falla && !animado && (
             <button onClick={() => { setAnimado(true); setHost(catHostInicial()); }} style={{ fontSize: 13.5, fontWeight: 650, color: P.text,
