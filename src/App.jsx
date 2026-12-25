@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v634";
+const BUILD = "v635";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -4604,6 +4604,23 @@ const ROUTINE_C_INTRO = {
   title: "RUTINA A_V4 · Antes de empezar",
   body: "Recomendable antes de iniciar, movilidad 3min de torso ó tren inferior (según sea la sesión) usando bandas elásticas si procede.\n\nSERIES DE APROXIMACIÓN OBLIGATORIAS: series destinadas a coger sensaciones con el movimiento, la maquina, compactación y calibraje del sistema nervioso, NO se apuran al limite, ve holgado pero que sean reps de calidad.\n\n2 sets aproximativas en primer ejercicio de un grupo en la sesion.\n1 set aproximativa en resto de ejercicios.",
 };
+
+// «Método Vist»: las tres sesiones del bloque semanas 5 a 9 (Pecho·Hombro·
+// Tríceps, Pull·Hombro, Brazos·Femoral) transcritas de los pantallazos de
+// Harbiz. Mismo contenido verificado de la Rutina C, pero como rutina propia
+// con nombre propio (clave "MV") para poder enviarla a quien sea.
+const ROUTINE_MV = "MV";
+const ROUTINE_MV_NAME = "Método Vist";
+const ROUTINE_MV_INTRO = {
+  title: "Método Vist · Antes de empezar",
+  body: ROUTINE_C_INTRO.body + "\n\nBloque semanas 5 a 9. Cada ejercicio trae en sus notas la progresión semana a semana; las series cargadas son la plantilla de la semana en curso. Las superseries (x3 rondas) se hacen una tras otra sin descanso entre ejercicios.",
+};
+function routineMVDays() {
+  const base = routineCDays().slice(0, 3);
+  const nombres = ["Pecho + Hombro + Tríceps", "Pull + Hombro", "Brazos + Femoral"];
+  return base.map((d, i) => ({ ...d, id: uid(), seedKey: "MV" + (i + 1), name: nombres[i], routine: ROUTINE_MV,
+    exs: d.exs.map((e) => ({ ...e, id: uid(), sets: (e.sets || []).map((x) => ({ ...x, id: uid() })) })) }));
+}
 
 /* Rutina C — «RUTINA A_V4»: transcripción de las capturas del bloque
    semanas 5 a 9 (Método Josema). Tres sesiones. Las indicaciones de cada
@@ -23746,6 +23763,8 @@ const DRAFT_SEEDS = [
   { key: "C", nombre: ROUTINE_C_NAME, dias: routineCDays, notas: () => [{ id: uid(), ...ROUTINE_C_INTRO }] },
   { key: "A3B", nombre: ROUTINE_A3B_NAME, dias: routineA3BorradorDays, notas: () => [{ id: uid(), ...ROUTINE_A3B_INTRO }],
     routineNames: { [ROUTINE_A3B]: ROUTINE_A3B_NAME } },
+  { key: "MV", nombre: ROUTINE_MV_NAME, dias: routineMVDays, notas: () => [{ id: uid(), ...ROUTINE_MV_INTRO }],
+    routineNames: { [ROUTINE_MV]: ROUTINE_MV_NAME } },
 ];
 const planDeBorrador = (semilla) => {
   const p = emptyPlan();
