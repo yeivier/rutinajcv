@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v635";
+const BUILD = "v636";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -4605,21 +4605,144 @@ const ROUTINE_C_INTRO = {
   body: "Recomendable antes de iniciar, movilidad 3min de torso ó tren inferior (según sea la sesión) usando bandas elásticas si procede.\n\nSERIES DE APROXIMACIÓN OBLIGATORIAS: series destinadas a coger sensaciones con el movimiento, la maquina, compactación y calibraje del sistema nervioso, NO se apuran al limite, ve holgado pero que sean reps de calidad.\n\n2 sets aproximativas en primer ejercicio de un grupo en la sesion.\n1 set aproximativa en resto de ejercicios.",
 };
 
-// «Método Vist»: las tres sesiones del bloque semanas 5 a 9 (Pecho·Hombro·
-// Tríceps, Pull·Hombro, Brazos·Femoral) transcritas de los pantallazos de
-// Harbiz. Mismo contenido verificado de la Rutina C, pero como rutina propia
-// con nombre propio (clave "MV") para poder enviarla a quien sea.
-const ROUTINE_MV = "MV";
-const ROUTINE_MV_NAME = "Método Vist";
-const ROUTINE_MV_INTRO = {
-  title: "Método Vist · Antes de empezar",
-  body: ROUTINE_C_INTRO.body + "\n\nBloque semanas 5 a 9. Cada ejercicio trae en sus notas la progresión semana a semana; las series cargadas son la plantilla de la semana en curso. Las superseries (x3 rondas) se hacen una tras otra sin descanso entre ejercicios.",
+// «Método Beast»: la rutina Split (W5–9) completa, tal cual sale en la
+// grabación de pantalla de Harbiz: 4 sesiones (Pull · Push A · Pull+Hombro ·
+// Brazos+Fem). Cada ejercicio trae su protocolo, progresión semanal, series
+// base y descanso; las series cargadas son la plantilla de la semana en curso.
+const ROUTINE_MB = "MB";
+const ROUTINE_MB_NAME = "Método Beast";
+const ROUTINE_MB_INTRO = {
+  title: "Método Beast · Rutina Split (W5–9)",
+  body:
+    "AGENDA: Lunes a Viernes sesiones · Sábado BRAZOS + FEM · Domingo descanso / actividad libre.\n" +
+    "Orden de las sesiones: 1 Pull (Espalda + Bíceps) · 2 Push A (Pecho + Hombro + Tríceps) · 3 Pull + Hombro (Espalda + Hombro) · 4 Brazos + Fem (sábado).\n\n" +
+    "ENTRADA: 3 min de movilidad (torso o tren inferior según la sesión, con bandas elásticas si procede).\n\n" +
+    "SERIES DE APROXIMACIÓN OBLIGATORIAS: series destinadas a coger sensaciones con el movimiento, la máquina, compactación y calibraje del sistema nervioso. NO se apuran al límite: ve holgado pero que sean reps de calidad. 2 sets de aproximación en el 1.er ejercicio de un grupo muscular en la sesión y 1 set de aproximación en el resto de ejercicios (sin quemarse).\n\n" +
+    "LEYENDA: S5 a S9 = semana 5 a 9 del bloque · RIR = repeticiones en reserva · RP = rest-pause · DP = drop set · Top Set / Back-off = serie pesada y serie de descarga · MPW = multipower · «desc. 10 s y fallo» = descansa 10 segundos y haz repeticiones hasta el fallo.\n\n" +
+    "Registro de referencia: peso ~92–96 kg.",
 };
-function routineMVDays() {
-  const base = routineCDays().slice(0, 3);
-  const nombres = ["Pecho + Hombro + Tríceps", "Pull + Hombro", "Brazos + Femoral"];
-  return base.map((d, i) => ({ ...d, id: uid(), seedKey: "MV" + (i + 1), name: nombres[i], routine: ROUTINE_MV,
-    exs: d.exs.map((e) => ({ ...e, id: uid(), sets: (e.sets || []).map((x) => ({ ...x, id: uid() })) })) }));
+function routineMBDays() {
+  const ex = (name, muscle, rest, notes, s, video) => ({ id: uid(), name, muscle, rest, superset: "", notes: notes || "", video: video || "", sets: s });
+  const n = (reps, rir) => ["normal", reps, rir];
+  const top = (reps, rir) => ["top", reps, rir];
+  const bo = (reps, rir) => ["backoff", reps, rir];
+  const rp = (reps, rir) => ["restpause", reps, rir];
+  const dr = (reps, rir) => ["drop", reps, rir];
+  const day = (clave, name, exs) => ({ id: uid(), seedKey: clave, name, routine: ROUTINE_MB, exs });
+  const ss = (rounds, ...exs) => { const g = uid(); exs.forEach((e) => { e.group = g; e.groupRounds = rounds; }); return exs; };
+  const SEP = "\n------------------------------------\n";
+  return [
+    day("MB1", "1 · Pull (Espalda + Bíceps)", [
+      ex("Jalón neutro", "Espalda", 60,
+        "3 series × 12\n· 1× 12–15 rep tempo dinámico\n· 1× 8 rep mismo peso (o más), negativa lenta 3 s\n· 1× más peso, 5 rep negativa 3 s + descanso 5 s y 3 rep extra más dinámicas\n(en la grabación el texto de descanso quedó cortado)",
+        sets([n("12-15", ""), n("8", ""), rp("5", "")])),
+      ex("Remo bajo discos / remo Dorian o similar", "Espalda", 90,
+        "2 series × 12–8. Aproximación: 2–3 series a 5–6 rep, cogemos posicionamiento y compactación. ¡No nos quememos!" + SEP +
+        "S5 (+PESO): Top Set 1×6 RIR2 · Back-off 1 serie × 8–10 reps @ −12%\n\n" +
+        "S6: Top Sets 2×5–6 RIR2 · Back-off 1 serie × 8–10 reps + RP (2–3 rep) @ −12%\n\n" +
+        "S7 (+PESO): Top Set 1×6 RIR1 · Back-off 1 serie × 8–10 reps + 2RP (2–3 rep) @ −12%\n\n" +
+        "S8: Top Sets 2×5–6 RIR1 · Back-off 1 serie × 8–10 reps @ −10%\n\n" +
+        "S9 (peso S1): Top Set 1× reps que logres a RIR1 · Back-off 1× tramo 12–15 @ −15%",
+        sets([top("6", "2"), bo("8-10", "")]), "https://youtu.be/jUKNrZoG0v4"),
+      ex("Curl bíceps barra Z", "Bíceps", 45,
+        "4 series × 12–10\n· 2× 8–10 rep tempo lento\n· 1× 8–10 rep tempo más dinámico\n· 1× menos peso a 14–16 rep",
+        sets([n("8-10", ""), n("8-10", ""), n("8-10", ""), n("14-16", "")])),
+      ex("Remo gironda neutro", "Espalda", 60,
+        "4 series × 10–12" + SEP +
+        "S6 (+POCO PESO): 1×6 rep RIR2–1 negativa 3 s" + SEP +
+        "S7–8 (mismo peso):\n· 1×6 rep RIR1 negativa 3 s + descansa 10 s y reps al fallo\n· 1× 8–10 rep RIR0 dinámicas + descansa 10 s y reps al fallo" + SEP +
+        "S9 (peso S1): 1× 6–8 rep RIR0 pausa en el estiramiento 3 s",
+        sets([n("10-12", ""), n("10-12", ""), n("10-12", ""), n("10-12", "")]), "https://youtu.be/5BYEIP_KBY8"),
+      ex("Remo unilateral polea baja", "Espalda", 30,
+        "2 series × 10–12\nS5–6: 2×12 rep RIR2–1\nS7–9: 1× 8–10 rep RIR1 · 1× 8–10 rep + bajar un poco el peso y hacer 4–5 rep apretando la contracción 2 s cada rep",
+        sets([n("12", "2-1"), n("12", "2-1")]), "https://youtu.be/uMO6qc4wyQw"),
+      ex("Curl bíceps martillo mancuerna", "Bíceps", 60,
+        "3 series (RP + DP)\n· 1× 10 rep + descansa 10 s y 3 rep + desc… (nota cortada en la grabación)\n\nHistórico: Jul 13 (35 kg) · Jul 6 (60 kg) · Jun 29 (50 kg: 16×30, 18×50, 16×20) · Jun 16 (30 kg) · Jun 9 (28 kg) · Jun 2 (28 kg)",
+        sets([rp("10", ""), rp("RP", ""), dr("DP", "")]), "https://youtu.be/5pEG7Cj0-0Y"),
+    ]),
+
+    day("MB2", "2 · Push A (Pecho + Hombro + Tríceps)", [
+      ex("Contractora pectoral", "Pecho", 45,
+        "4 series × 12–10\n· 2× 12–10 rep RIR2 ambas\n· 1× 9–10 rep RIR1\n· 1× 16–18 rep RIR1–0",
+        sets([n("12-10", "2"), n("12-10", "2"), n("9-10", "1"), n("16-18", "1-0")])),
+      ex("Press inclinado Smith (MPW)", "Pecho", 120,
+        "3 series × 6–8. Aproximación: 2–3 series a 5–6 rep, cogemos posicionamiento y compactación. ¡No nos quememos!" + SEP +
+        "S5 (+PESO): Top Sets 1×6 RIR2 · Back-off 1 serie × 8–10 reps @ −12%\n\n" +
+        "S6: Top Sets 2×5–6 RIR2 · Back-off 1 serie × 8–10 reps + RP (2–3 rep) @ −12%\n\n" +
+        "S7 (+PESO): Top Sets 1×6 RIR1 · Back-off 1 serie × 8–10 reps + 2RP (2–3 rep) @ −12%\n\n" +
+        "S8: Top Sets 2×5–6 RIR1 · Back-off 1 serie × 8–10 reps @ −10%\n\n" +
+        "S9 (PESOS S1): Top Set 1× reps que logres a RIR1 · Back-off 1× tramo 12–15 @ −15%",
+        sets([top("6", "2"), top("5-6", "2"), bo("8-10", "1")])),
+      ex("Elevación lateral hombro en máquina de placas (a elección)", "Hombro", 30,
+        "6 series × 12–8\n6× tramo 12–10 rep RIR1–0 en todas las series, con descansos mínimos de 25–30 s entre series (en el resumen del plan figura descanso base de 60\")",
+        sets([n("12-10", "1-0"), n("12-10", "1-0"), n("12-10", "1-0"), n("12-10", "1-0"), n("12-10", "1-0"), n("12-10", "1-0")])),
+      ex("Press pectoral máquina discos plano", "Pecho", 60,
+        "3 series × 12–10" + SEP +
+        "S6 (aumentamos UN POCO el peso):\n· 1×6 rep RIR2–1 negativa 3 s\n· 1×6 rep RIR2–1 negativa 2 s\n· 1× 8–10 rep RIR0 dinámicas y con ritmo + descansa 10 s y reps al fallo" + SEP +
+        "S7 y S8 (mismo peso):\n· 1× 6–8 rep RIR1 negativa en 3 s + descansa 10 s y reps al fallo\n· 1× 8–10 rep RIR0 dinámicas y con ritmo + baja el peso y reps al fallo\n· 1× 6–8 rep RIR0 pausa en estiramiento 3 s" + SEP +
+        "S9 (peso S1):\n· 1× 6 rep RIR3 negativa en 3 s\n· 1× 8–10 rep RIR3 tempo dinámico y con ritmo\n· 1× 8–10 rep RIR2 tempo dinámico y con ritmo",
+        sets([n("6", "2-1"), n("6", "2-1"), rp("8-10", "0")])),
+      ex("Aperturas poleas bajas", "Pecho", 45,
+        "4 series × 10–16\n· 2× tramo 14–16 rep\n· 2× más peso, tramo 10–12 rep",
+        sets([n("14-16", ""), n("14-16", ""), n("10-12", ""), n("10-12", "")])),
+      ex("Overhead tríceps polea", "Tríceps", 30,
+        "3 series × 12\n· 1× 10 rep + descansa 10 s y 5 rep + descansa 10 s y 5 rep… así hasta que no logres las 5 rep\n· 1× 8 rep + baja peso y 8 rep\n· 1× 18–20 rep dinámicas",
+        sets([rp("10", "0"), dr("8", "0"), n("18-20", "0")])),
+      ex("Extensión tríceps supino", "Tríceps", 30,
+        "3 series. SUPERSERIE: agarre supino + agarre prono, 8 rep en cada posición.",
+        sets([n("8+8", "0"), n("8+8", "0"), n("8+8", "0")])),
+    ]),
+
+    day("MB3", "3 · Pull + Hombro (Espalda + Hombro)", [
+      ex("Peck deck reversa", "Hombro", 45,
+        "4 series × 15–10 (hombro posterior)\n2× 12–15 rep",
+        sets([n("12-15", ""), n("12-15", ""), n("15-10", ""), n("15-10", "")]), "https://youtu.be/PkdWebUdlbE"),
+      ex("Elevación unilateral hombro polea", "Hombro", 30,
+        "3 series × 12–15 (trabajo unilateral en polea)\n· 2× 12–15 rep dinámicas subiendo un poco el peso\n· 1× un poco más de peso, 6–8 rep y con la negativa muy muy lenta",
+        sets([n("12-15", ""), n("12-15", ""), n("6-8", "")])),
+      ...ss(3,
+        ex("Hombro · Remo a mentón", "Hombro", 30, "Superserie × 3 rondas\n3 rondas × 8–10 rep RIR2–1",
+          sets([n("8-10", "2-1"), n("8-10", "2-1"), n("8-10", "2-1")])),
+        ex("Elevación lateral mancuerna", "Hombro", 60, "Superserie × 3 rondas\n3 rondas × 12–15\n· 1× 12 rep\n· 1× 8–10 rep más peso",
+          sets([n("12-15", ""), n("12-15", ""), n("12-15", "")])),
+      ),
+      ex("Dominadas", "Espalda", 60,
+        "3 series\nS5: 3×8 rep\nS6: 3×10–12\nS7: 4×8–10\nS8: 4×10–12\nS9: 2×10",
+        sets([n("8", ""), n("8", ""), n("8", "")])),
+      ex("Seal row", "Espalda", 90,
+        "3 series × 12–8\nS5 y S6: 2×12–15\nS7 y S8 (+PESO): 3×8–10\nS9 (MISMO PESO): 3×10–12\n(ref. Pbgcoach)",
+        sets([n("12-15", ""), n("12-15", ""), n("12-8", "")])),
+      ex("Pullover polea", "Espalda", 60,
+        "3 series × 6–8\n· 2× 8 rep negativa muy lenta en 4 s\n· 1× 6–8 rep aguantando estiramiento 3 s antes de subir",
+        sets([n("8", ""), n("8", ""), n("6-8", "")])),
+    ]),
+
+    day("MB4", "4 · Brazos + Fem (sábado)", [
+      ...ss(3,
+        ex("Overhead tríceps polea baja", "Tríceps", 30,
+          "Superserie × 3 rondas · 3 rondas × 12–10 rep\nSubiendo un poco el peso en cada serie, notando cómo la zona se va llenando.",
+          sets([n("12-10", ""), n("12-10", ""), n("12-10", "")])),
+        ex("Curl bíceps barra Z", "Bíceps", 30,
+          "Superserie × 3 rondas · 3 rondas × 12–10 rep\nSubiendo un poco el peso en cada serie, notando cómo la zona se va llenando.\n** Puedes hacerlo de pie, para combinarlo de forma más cómoda tras el de tríceps sin tener que desplazarte demasiado.",
+          sets([n("12-10", ""), n("12-10", ""), n("12-10", "")])),
+      ),
+      ex("Kazz Press MPW tríceps", "Tríceps", 60,
+        "3 series\n2× 10 rep RIR1–0\n(ref. C0130 · MÉTODO JOSEMA B)",
+        sets([n("10", "1-0"), n("10", "1-0"), n("10", "1-0")])),
+      ...ss(3,
+        ex("Curl bíceps polea baja", "Bíceps", 30, "Superserie × 3 rondas · 3 rondas × 8–10 rep\nCONTROLADAS.",
+          sets([n("8-10", ""), n("8-10", ""), n("8-10", "")])),
+        ex("Extensión tríceps supino", "Tríceps", 30, "Superserie × 3 rondas · 3 rondas × 12 rep\n8 rep agarre supino + 8 rep agarre prono.",
+          sets([n("12", ""), n("12", ""), n("12", "")])),
+      ),
+      ex("Femoral unilateral (máquina de pie)", "Femoral", 60,
+        "3 series\n· 1× 8–10 rep negativa super slow en 4 s\n· 1× 8–12 rep mismo peso, tempo más dinámico y explosivo\n· 1× mismo peso 8 rep + descansa 10 s y 4 rep extra",
+        sets([n("8-10", ""), n("8-12", ""), rp("8", "")])),
+      ex("Peso muerto piernas rígidas mancuernas", "Femoral", 120,
+        "4 series\n· 2× 12 rep\n· 2× más peso, 8 rep\n(ref. 28 nov 2025 · METODOJOSEMA3)",
+        sets([n("12", ""), n("12", ""), n("8", ""), n("8", "")])),
+    ]),
+  ];
 }
 
 /* Rutina C — «RUTINA A_V4»: transcripción de las capturas del bloque
@@ -23763,8 +23886,8 @@ const DRAFT_SEEDS = [
   { key: "C", nombre: ROUTINE_C_NAME, dias: routineCDays, notas: () => [{ id: uid(), ...ROUTINE_C_INTRO }] },
   { key: "A3B", nombre: ROUTINE_A3B_NAME, dias: routineA3BorradorDays, notas: () => [{ id: uid(), ...ROUTINE_A3B_INTRO }],
     routineNames: { [ROUTINE_A3B]: ROUTINE_A3B_NAME } },
-  { key: "MV", nombre: ROUTINE_MV_NAME, dias: routineMVDays, notas: () => [{ id: uid(), ...ROUTINE_MV_INTRO }],
-    routineNames: { [ROUTINE_MV]: ROUTINE_MV_NAME } },
+  { key: "MB", nombre: ROUTINE_MB_NAME, dias: routineMBDays, notas: () => [{ id: uid(), ...ROUTINE_MB_INTRO }],
+    routineNames: { [ROUTINE_MB]: ROUTINE_MB_NAME } },
 ];
 const planDeBorrador = (semilla) => {
   const p = emptyPlan();
@@ -23795,7 +23918,14 @@ const DraftsPanel = ({ toast, onInfo, roster }) => {
   useEffect(() => {
     (async () => {
       const idx = await sGet(DRAFTS_KEY);
-      const lista = idx && Array.isArray(idx.drafts) ? idx.drafts : [];
+      let lista = idx && Array.isArray(idx.drafts) ? idx.drafts : [];
+      // «Método Vist» se reemplazó por «Método Beast»: si ya se había sembrado, se borra.
+      const viejos = lista.filter((d) => d.seedKey === "MV");
+      if (viejos.length) {
+        for (const d of viejos) { try { await sDel(draftPlanKey(d.id)); } catch {} }
+        lista = lista.filter((d) => d.seedKey !== "MV");
+        await sSet(DRAFTS_KEY, { v: 1, drafts: lista, seedsDone: ((idx && idx.seedsDone) || []).filter((k) => k !== "MV") });
+      }
       // Lo ya entregado alguna vez. Los borradores creados antes de que
       // existiera el registro se reconocen por su `seedKey`, para no
       // duplicarlos en el primer arranque con esta versión.
