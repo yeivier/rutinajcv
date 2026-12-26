@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v642";
+const BUILD = "v643";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -41811,7 +41811,7 @@ const App = () => {
      forja-fx) y acá se aplica sola a la sesión en curso: cada 4 s con la app a la vista
      y al volver a ella. Lo ya aplicado se recuerda por marca de tiempo. */
   const fxCtxRef = useRef(null);
-  fxCtxRef.current = { applyActive, saveActive, finishSession, startRestExterno: (seg) => setFxRestSeg({ seg, n: Date.now() }) };
+  fxCtxRef.current = () => ({ applyActive, saveActive, finishSession, startRestExterno: (seg) => setFxRestSeg({ seg, n: Date.now() }) });
   useEffect(() => {
     if (!ready || !sid) return;
     let vivo = true, corriendo = false;
@@ -41828,7 +41828,7 @@ const App = () => {
         const items = (j.items || []).slice().sort((a, b) => a.n - b.n);
         for (const it of items) {
           try { localStorage.setItem(lsK, String(it.n)); } catch {}
-          setFxRes(ejecutarFx(it.args, { active: activeRef.current, ...fxCtxRef.current }));
+          setFxRes(ejecutarFx(it.args, { active: activeRef.current, ...fxCtxRef.current() }));
         }
       } catch { /* sin red: se reintenta en el próximo ciclo */ } finally { corriendo = false; }
     };
