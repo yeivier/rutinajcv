@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v640";
+const BUILD = "v641";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -32905,7 +32905,7 @@ const DevicesSheet = ({ open, onClose, toast, history, saveHistory, sid, onPubli
   }, [open, sid]);
   const conectarWhoop = async () => {
     setWhoopBusy(true);
-    const r = await whoopLlamar("start", { studentId: sid });
+    const r = await whoopLlamar("start", { studentId: sid, origin: window.location.origin });
     if (r && r.url) { window.location.href = r.url; return; }
     setWhoopBusy(false);
     toast && toast((r && r.error) || "No se pudo iniciar la conexión con WHOOP");
@@ -42096,7 +42096,7 @@ const App = () => {
     if (err) { limpiar(); toast(`WHOOP no se conectó (${u.searchParams.get("error_description") || err})`); return; }
     if (!code || !state) { limpiar(); return; }
     (async () => {
-      const r = await whoopLlamar("callback", { code, state });
+      const r = await whoopLlamar("callback", { code, state, origin: window.location.origin });
       limpiar();
       if (r && r.ok) {
         try { localStorage.setItem(whoopFlag(r.studentId), "1"); localStorage.setItem(`forja-whoop-sync:${r.studentId}`, "0"); } catch {}
