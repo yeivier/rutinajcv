@@ -5,7 +5,7 @@ import {
   Camera, Keyboard, MoreVertical, Gauge, Delete, Lightbulb, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
-  Undo2, Redo2, Calendar, Sparkles, SlidersHorizontal, Upload, ArrowRight, Zap, Send, Bell, Paperclip, GripVertical, Layers, Search, Library, Mic, MicOff,
+  Undo2, Redo2, CheckCircle2, Calendar, Sparkles, SlidersHorizontal, Upload, ArrowRight, Zap, Send, Bell, Paperclip, GripVertical, Layers, Search, Library, Mic, MicOff,
   Inbox, Trophy, Medal, Gift, Lock, Eye, EyeOff, Wallet, CreditCard, Sun, Moon, WifiOff, LayoutDashboard, Loader2, MoreHorizontal, Calculator,
   Ruler, HeartPulse, Footprints, Watch, Bluetooth, Smartphone, PersonStanding, Heart, FileText, Volume2,
   UserPlus, DollarSign, Droplet, Smile, Columns2, Square, LogIn, LogOut, ScanFace, ScanLine, Pill,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v636";
+const BUILD = "v637";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -16588,40 +16588,83 @@ const ClimaPronostico = ({ d, vista }) => {
     </div>
   );
 };
-// Ficha de Hoy: clima ahora mismo + pronóstico (hoy por hora, mañana, semana);
-// sin ubicación guardada ofrece activarla.
+// Nombre de la ciudad (geocodificación inversa gratuita), guardado en el teléfono.
+function useCiudad(pos) {
+  const [n, setN] = useState("");
+  const lat = pos && pos.lat, lon = pos && pos.lon;
+  useEffect(() => {
+    if (lat == null || lon == null) { setN(""); return; }
+    const k = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    try { const g = JSON.parse(localStorage.getItem("forja-ciudad") || "null"); if (g && g.k === k && g.n) { setN(g.n); return; } } catch {}
+    let vivo = true;
+    fetchWithTimeout(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&localityLanguage=es`, {}, 10000)
+      .then((r) => r.json()).then((j) => {
+        let c = (j && (j.city || j.locality)) || "";
+        c = c.replace(/^(Provincia|Región|Comuna) de /i, "");
+        if (vivo && c) { setN(c); try { localStorage.setItem("forja-ciudad", JSON.stringify({ k, n: c })); } catch {} }
+      }).catch(() => {});
+    return () => { vivo = false; };
+  }, [lat, lon]);
+  return n;
+}
+// Ficha de Hoy: idéntica al widget del Tiempo de iOS — ciudad, temperatura
+// grande, estado con máx./mín. y las próximas 6 horas. Un toque abre el mapa
+// de gimnasios; sin ubicación guardada ofrece activarla.
 const ClimaCard = ({ onAbrir }) => {
   const { pos, activar, msg, cargando } = usePosicion();
   const { d, err } = useClima(pos);
-  const [vista, setVista] = useState("hoy");
-  const vistas = [["hoy", "Hoy"], ["manana", "Mañana"], ["semana", "Semana"]];
-  return (
-    <Card style={{ padding: "14px 16px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, color: P.faint, marginBottom: 10 }}>
-        <MapPin size={14} /> Clima
-        <span style={{ flex: 1 }} />
-        {d && <span>{new Date(d.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</span>}
+  const ciudad = useCiudad(pos);
+  const dia = !d || d.c.is_day === 1;
+  const fondo = dia ? "linear-gradient(180deg, #3C6EB4 0%, #5C8CC8 100%)" : "linear-gradient(180deg, #1B2A4D 0%, #34497A 100%)";
+  const marco = { borderRadius: 34, background: fondo, color: "#fff", padding: "20px 22px 18px", boxShadow: `inset 0 0 0 1.2px ${dia ? "rgba(140,190,255,.75)" : "rgba(130,160,230,.45)"}`, textAlign: "left", width: "100%", display: "block" };
+  if (!d) {
+    return (
+      <div style={{ ...marco, display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
+        <div style={{ fontSize: 22, fontWeight: 650 }}>{ciudad || "Clima"}</div>
+        {(err || msg || pos) && <div style={{ fontSize: 15, opacity: 0.85 }}>{err || msg || "Cargando el clima…"}</div>}
+        {!pos && (
+          <button onClick={activar} disabled={cargando} style={{ height: 42, padding: "0 18px", borderRadius: 21, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 14.5, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {cargando ? <Loader2 size={16} className="fj-spin" /> : <Crosshair size={16} />} Activar ubicación
+          </button>
+        )}
       </div>
-      {d ? (
-        <>
-          <button onClick={onAbrir} aria-label="Ver mapa de gimnasios cerca" style={{ width: "100%", textAlign: "left", color: P.text }}><ClimaDetalle d={d} /></button>
-          <div style={{ display: "flex", gap: 6, margin: "14px 0 12px" }}>
-            {vistas.map(([id, l]) => <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id}
-              style={{ flex: 1, height: 34, borderRadius: 17, fontSize: 13.5, fontWeight: 700, background: vista === id ? PLATE_GRAD : P.s2, color: vista === id ? PLATE_FG : P.text }}>{l}</button>)}
-          </div>
-          <ClimaPronostico d={d} vista={vista} />
-        </>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
-          {(err || msg || pos) && <div style={{ fontSize: 14.5, color: P.dim }}>{err || msg || "Cargando el clima…"}</div>}
-          {!pos && (
-            <button onClick={activar} disabled={cargando} style={{ height: 42, padding: "0 18px", borderRadius: 21, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {cargando ? <Loader2 size={16} className="fj-spin" /> : <Crosshair size={16} />} Activar ubicación
-            </button>
-          )}
+    );
+  }
+  const cl = climaDe(d.c.weather_code, d.c.is_day === 1);
+  const txt = +d.c.weather_code === 0 && d.c.is_day === 1 ? "Soleado" : cl.txt;
+  const dd = d.dd || {}, h = d.h;
+  const ahora = (d.c.time || "").slice(0, 13);
+  const i0 = h && h.time ? h.time.findIndex((t) => t.slice(0, 13) === ahora) : -1;
+  const horas = i0 >= 0 ? [1, 2, 3, 4, 5, 6].map((k) => i0 + k).filter((i) => i < h.time.length) : [];
+  const claro = (c) => (c === "#64748B" ? "#E5E9F0" : c === "#FDCA17" ? "#FFD60A" : c);
+  return (
+    <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={marco}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 24, fontWeight: 650, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ciudad || "Mi ubicación"}</div>
+          <div className="num" style={{ fontSize: 68, fontWeight: 300, lineHeight: 1.02, marginTop: 2 }}>{Math.round(d.c.temperature_2m)}°</div>
+        </div>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <cl.Icon size={26} color={claro(cl.col)} strokeWidth={2} style={{ display: "block", marginLeft: "auto" }} />
+          <div style={{ fontSize: 20, fontWeight: 600, marginTop: 14 }}>{txt}</div>
+          {dd.temperature_2m_max && <div className="num" style={{ fontSize: 17, fontWeight: 500, marginTop: 1 }}>Máx. {Math.round(dd.temperature_2m_max[0])}° Mín. {Math.round(dd.temperature_2m_min[0])}°</div>}
+        </div>
+      </div>
+      {horas.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
+          {horas.map((i) => {
+            const c2 = climaDe(h.weather_code[i], h.is_day[i] === 1);
+            return (
+              <div key={h.time[i]} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
+                <span className="num" style={{ fontSize: 17, fontWeight: 500, opacity: 0.8 }}>{+h.time[i].slice(11, 13)}</span>
+                <c2.Icon size={26} color={claro(c2.col)} strokeWidth={2} />
+                <span className="num" style={{ fontSize: 22, fontWeight: 600 }}>{Math.round(h.temperature_2m[i])}°</span>
+              </div>
+            );
+          })}
         </div>
       )}
-    </Card>
+    </button>
   );
 };
 /* Gimnasios (v476). Overpass es un servicio público gratuito y a ratos se
@@ -17103,67 +17146,49 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
 /* Calendario del mes en Hoy (v471): cada día en su casillero, con color según
    cómo fue el entreno (verde completo, ámbar incompleto, rojo sin entrenar).
    Tocar un día abre su detalle en Hoy; el ícono abre el Calendario completo. */
-const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir }) => {
+const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, pendientes = 0, manana = [] }) => {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const [mes, setMes] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1));
-  const porDia = useMemo(() => {
-    const m = new Map();
-    ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
-    return m;
-  }, [history]);
-  const primera = useMemo(() => { let min = null; porDia.forEach((_, k) => { if (!min || k < min) min = k; }); return min; }, [porDia]);
-  const estadoDe = (d) => {
-    const k = isoDate(d), ses = porDia.get(k);
-    if (ses && ses.length) return ses.some((x) => (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0)) ? "ok" : "parcial";
-    if (k < isoDate(hoy) && primera && k >= primera && scheduledDayIdFor(plan, d)) return "falta";
-    return "libre";
-  };
-  const y = mes.getFullYear(), mi = mes.getMonth();
+  const y = hoy.getFullYear(), mi = hoy.getMonth();
   const dias = new Date(y, mi + 1, 0).getDate();
   const offset = (new Date(y, mi, 1).getDay() + 6) % 7;
-  const celdas = [...Array(offset).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(y, mi, i + 1))];
-  const cuenta = { ok: 0, parcial: 0, falta: 0 };
-  celdas.forEach((d) => { if (d) { const e = estadoDe(d); if (cuenta[e] != null) cuenta[e]++; } });
-  const t = mes.toLocaleDateString("es-CL", { month: "long" });
-  const nombre = `${t.charAt(0).toUpperCase()}${t.slice(1)} ${y}`;
-  const nav = { width: 36, height: 36, borderRadius: 18, background: pozo(), color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+  const semanas = Math.ceil((offset + dias) / 7);
+  const celdas = Array.from({ length: semanas * 7 }, (_, i) => new Date(y, mi, i - offset + 1));
+  const oscuro = _oscuro();
+  const tx = oscuro ? "#fff" : "#111", gris = oscuro ? "#98989F" : "#8A8A8E", tenue = oscuro ? "#55555B" : "#C4C4C8";
+  const pastilla = oscuro ? "rgba(255,255,255,.09)" : "rgba(0,0,0,.06)";
+  const mes = new Date(y, mi, 1).toLocaleDateString("es-CL", { month: "long" }).toUpperCase();
   return (
-    <Card style={{ padding: "14px 14px 12px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <button onClick={() => setMes(new Date(y, mi - 1, 1))} aria-label="Mes anterior" style={nav}><ChevronLeft size={18} /></button>
-        <div style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 700, }}>{nombre}</div>
-        <button onClick={() => setMes(new Date(y, mi + 1, 1))} aria-label="Mes siguiente" style={nav}><ChevronRight size={18} /></button>
-        <button onClick={onAbrir} aria-label="Abrir el calendario completo" title="Calendario completo" style={nav}><Maximize2 size={16} /></button>
+    <div style={{ borderRadius: 34, background: oscuro ? "linear-gradient(180deg, #3A3A3E 0%, #2B2B2E 100%)" : "linear-gradient(180deg, #FFFFFF 0%, #F0F0F3 100%)", boxShadow: `inset 0 0 0 1px ${oscuro ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.08)"}`, padding: "20px 18px 18px", display: "flex", gap: 14, color: tx }}>
+      <div style={{ flex: "0 0 45%", minWidth: 0 }}>
+        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 17, fontWeight: 600, letterSpacing: ".1em", color: gris, marginBottom: 12, textAlign: "left" }}>{mes}</button>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 6 }} role="grid" aria-label={`Calendario de ${mes.toLowerCase()}`}>
+          {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 14, fontWeight: 600, color: gris, paddingBottom: 6 }}>{l}</div>)}
+          {celdas.map((d) => {
+            const k = isoDate(d), fuera = d.getMonth() !== mi, esHoy = k === hoyKey;
+            return (
+              <button key={k} onClick={() => onDia(k)} aria-label={`${d.getDate()}`}
+                style={{ height: 32, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: esHoy ? 700 : 500,
+                  color: esHoy ? "#111" : fuera ? tenue : tx }}>
+                <span className="num" style={{ width: 30, height: 30, borderRadius: 15, display: "flex", alignItems: "center", justifyContent: "center", background: esHoy ? "#B8C8F7" : "transparent" }}>{d.getDate()}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, marginBottom: 5 }}>
-        {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 650, color: P.faint }}>{d}</div>)}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5 }} role="grid" aria-label={`Calendario de ${nombre}`}>
-        {celdas.map((d, i) => {
-          if (!d) return <span key={i} />;
-          const k = isoDate(d), e = estadoDe(d), esHoy = k === hoyKey, sel = k === (seleccionado || hoyKey);
-          const lleno = e === "ok" || e === "parcial";
-          return (
-            <button key={k} onClick={() => onDia(k)} aria-pressed={sel}
-              aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
-              style={{ aspectRatio: "1 / 1", borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: lleno || esHoy ? 800 : 500,
-                background: lleno ? CAL_COL[e] : e === "falta" ? (_oscuro() ? "#150B0B" : `${CAL_COL.falta}26`) : pozo(),
-                color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : (_oscuro() ? "#CFCFCF" : P.dim),
-                boxShadow: sel ? `0 0 0 2.5px ${P.text}` : esHoy ? `inset 0 0 0 2px ${P.text}` : "none" }}>
-              {d.getDate()}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ display: "flex", gap: 14, marginTop: 11, fontSize: 12, color: P.faint, flexWrap: "wrap" }}>
-        {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
-          <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 3, background: CAL_COL[k] }} />
-            <b className="num" style={{ color: P.text, fontWeight: 700 }}>{cuenta[k]}</b> {l}
+      <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12, textAlign: "left", color: tx }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: "6px 9px", borderRadius: 14, background: pastilla, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>
+          <CheckCircle2 size={20} color={gris} strokeWidth={2} style={{ flexShrink: 0 }} />
+          <span>{pendientes > 0 ? `${pendientes} tarea${pendientes !== 1 ? "s" : ""} pendiente${pendientes !== 1 ? "s" : ""}` : "Sin tareas pendientes"}</span>
+        </span>
+        {manana.length > 0 && <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: ".1em", color: gris, marginTop: 4 }}>MAÑANA</span>}
+        {manana.slice(0, 2).map((m, i) => (
+          <span key={i} style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 10px", borderRadius: 14, background: pastilla, fontSize: 16, fontWeight: 600 }}>
+            <i style={{ width: 16, height: 16, borderRadius: 8, background: m.color, flexShrink: 0 }} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.label}</span>
           </span>
         ))}
-      </div>
-    </Card>
+      </button>
+    </div>
   );
 };
 
@@ -17592,6 +17617,14 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     return tiles;
       })();
 
+  const diaManana = (() => {
+    const m = new Date(); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() + 1);
+    const out = [];
+    const sd = scheduledDayFor(plan, m);
+    if (sd) out.push({ label: sd.name, color: "#4DA3FF" });
+    ((plan && plan.events) || []).filter((e) => e.date === isoDate(m)).forEach((e) => out.push({ label: e.title, color: "#F5C84B" }));
+    return out;
+  })();
   const WID = {
     entreno: { Icon: Zap, label: "Entreno", desc: "Tu entreno de hoy y el botón para empezar", full: true, nodo: workout ? (
       <HeroCard Icon={active ? Play : Zap} eyebrow={workout.eyebrow} title={workout.title}
@@ -17601,7 +17634,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     ) : emptyCard },
     calendario: { Icon: Calendar, label: "Calendario", desc: "El mes con tus días entrenados", full: true, nodo: (
       <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
-        onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda} />
+        onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda}
+        pendientes={tareasHoy.filter((t) => !t.done).length} manana={diaManana} />
     ) },
     clima: { Icon: Cloud, label: "Clima", desc: "Clima y gimnasios cerca", full: true, nodo: <ClimaCard onAbrir={onOpenMapa} /> },
     checkin: { Icon: ClipboardList, label: "Check-in", desc: "Peso, medidas, recuperación y poses del día", flex: true,
