@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v639";
+const BUILD = "v640";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -32768,7 +32768,13 @@ function aplicarAthletedata(h0, w) {
     const nuevos = Array.isArray(w[store]) ? w[store] : [];
     if (!nuevos.length) return;
     const m = new Map((h[store] || []).map((x) => [(x.date || "").slice(0, 10), x]));
-    nuevos.forEach((x) => { const k = (x.date || "").slice(0, 10); const antes = m.get(k); if (!antes || JSON.stringify({ ...antes, ...x }) !== JSON.stringify(antes)) n++; m.set(k, { ...(antes || {}), ...x }); });
+    nuevos.forEach((x0) => {
+      // La «recuperación» de athletedata es su propio cálculo (no la de WHOOP ni la del reloj): no se mezcla.
+      const x = store === "physio" ? (({ recovery, ...r }) => r)(x0) : x0;
+      const k = (x.date || "").slice(0, 10); const antes = m.get(k);
+      if (!antes || JSON.stringify({ ...antes, ...x }) !== JSON.stringify(antes)) n++;
+      m.set(k, { ...(antes || {}), ...x });
+    });
     h[store] = [...m.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
   });
   h.adU = w.u;
