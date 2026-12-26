@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v638";
+const BUILD = "v639";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -32748,6 +32748,32 @@ function aplicarWhoop(h0, w) {
   h.whoopU = w.u;
   return { h, n };
 }
+/* ---------- athletedata (Garmin, Apple Health…) por su servidor MCP ----------
+   La conexión (inicio de sesión, solo lectura) y la sincronización cada minuto
+   las hace la Edge Function `athletedata`; deja lo traído en
+   `forja-athletedata:<id>` y acá se mezcla en el historial. */
+async function adLlamar(action, extra) {
+  try {
+    const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/athletedata`, { method: "POST", headers: fnHeaders(), body: JSON.stringify({ action, ...extra }) }, 50000);
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j : { error: j.error || `Error ${r.status}` };
+  } catch { return { error: "Sin conexión con el servidor." }; }
+}
+const adFlag = (id) => `forja-ad-on:${id}`;
+const adOn = (id) => { try { return localStorage.getItem(adFlag(id)) === "1"; } catch { return false; } };
+function aplicarAthletedata(h0, w) {
+  if (!w || !h0 || w.u === h0.adU) return { h: h0, n: 0 };
+  const h = structuredClone(h0); let n = 0;
+  ["physio", "sleep", "steps", "bodyweight"].forEach((store) => {
+    const nuevos = Array.isArray(w[store]) ? w[store] : [];
+    if (!nuevos.length) return;
+    const m = new Map((h[store] || []).map((x) => [(x.date || "").slice(0, 10), x]));
+    nuevos.forEach((x) => { const k = (x.date || "").slice(0, 10); const antes = m.get(k); if (!antes || JSON.stringify({ ...antes, ...x }) !== JSON.stringify(antes)) n++; m.set(k, { ...(antes || {}), ...x }); });
+    h[store] = [...m.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+  });
+  h.adU = w.u;
+  return { h, n };
+}
 // Mete al historial las sesiones que dejó el reloj. Cada una trae un id
 // propio (`w-…`): importar dos veces la misma no la duplica.
 function aplicarLogsReloj(h0, logs) {
@@ -32889,6 +32915,42 @@ const DevicesSheet = ({ open, onClose, toast, history, saveHistory, sid, onPubli
     const r = await whoopLlamar("disconnect", { studentId: sid });
     setWhoopBusy(false);
     if (r && r.ok) { try { localStorage.removeItem(whoopFlag(sid)); } catch {} setWhoop({ connected: false }); toast && toast("WHOOP desconectado"); }
+    else toast && toast((r && r.error) || "No se pudo desconectar");
+  };
+  // athletedata: igual que WHOOP, conexión por inicio de sesión.
+  const [ad, setAd] = useState(null);
+  const [adBusy, setAdBusy] = useState(false);
+  useEffect(() => {
+    if (!open || !sid) return;
+    let vivo = true;
+    setAd(null);
+    adLlamar("status", { studentId: sid }).then((r) => {
+      if (!vivo) return;
+      if (r && !r.error) { setAd({ connected: !!r.connected, lastSyncAt: r.lastSyncAt || null, lastError: r.lastError || null }); try { if (r.connected) localStorage.setItem(adFlag(sid), "1"); else localStorage.removeItem(adFlag(sid)); } catch {} }
+      else setAd({ connected: false, error: (r && r.error) || "" });
+    });
+    return () => { vivo = false; };
+  }, [open, sid]);
+  const conectarAd = async () => {
+    setAdBusy(true);
+    const r = await adLlamar("start", { studentId: sid, origin: window.location.origin });
+    if (r && r.url) { window.location.href = r.url; return; }
+    setAdBusy(false);
+    toast && toast((r && r.error) || "No se pudo iniciar la conexión con athletedata");
+  };
+  const sincronizarAd = async () => {
+    setAdBusy(true);
+    const r = await adLlamar("sync", { studentId: sid, days: 14 });
+    setAdBusy(false);
+    if (r && !r.error) { setAd((w) => ({ ...(w || {}), connected: true, lastSyncAt: new Date().toISOString(), lastError: null })); toast && toast("athletedata sincronizado"); }
+    else toast && toast((r && r.error) || "No se pudo sincronizar");
+  };
+  const desconectarAd = async () => {
+    if (!window.confirm("¿Desconectar athletedata? Lo ya importado se queda en tu historial.")) return;
+    setAdBusy(true);
+    const r = await adLlamar("disconnect", { studentId: sid });
+    setAdBusy(false);
+    if (r && r.ok) { try { localStorage.removeItem(adFlag(sid)); } catch {} setAd({ connected: false }); toast && toast("athletedata desconectado"); }
     else toast && toast((r && r.error) || "No se pudo desconectar");
   };
   const [pane, setPane] = useState(null);      // "import"
@@ -33043,6 +33105,37 @@ const DevicesSheet = ({ open, onClose, toast, history, saveHistory, sid, onPubli
                   ) : (
                     <button aria-label="Conectar WHOOP" title="Conectar WHOOP" disabled={whoopBusy || whoop == null} onClick={conectarWhoop}
                       style={{ width: 40, height: 40, borderRadius: 20, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: whoopBusy || whoop == null ? 0.6 : 1 }}>
+                      <Link2 size={17} /></button>
+                  )}
+                </div>
+              </Card>
+            )}
+            {sid && (
+              <Card style={{ padding: "14px 16px", marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 34, height: 34, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                    background: ad && ad.connected ? PLATE_GRAD : P.s3, color: ad && ad.connected ? PLATE_FG : P.text }}>
+                    <HeartPulse size={19} />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 15.5, fontWeight: 650, color: P.text }}>athletedata</div>
+                    <div style={{ fontSize: 13, color: P.faint2, marginTop: 1 }}>
+                      {ad == null ? "Consultando…"
+                        : ad.connected ? (ad.lastError ? "Conectado · reintentando" : ad.lastSyncAt ? `Conectado · ${haceDias(ad.lastSyncAt)}` : "Conectado")
+                        : ad.error ? "No disponible por ahora" : "Garmin y Salud · cada minuto"}
+                    </div>
+                  </div>
+                  {ad && ad.connected ? (
+                    <>
+                      <button aria-label="Sincronizar athletedata ahora" title="Sincronizar" disabled={adBusy} onClick={sincronizarAd}
+                        style={{ width: 40, height: 40, borderRadius: 20, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: adBusy ? 0.6 : 1 }}>
+                        <RefreshCw size={17} className={adBusy ? "fj-spin" : undefined} /></button>
+                      <button aria-label="Desconectar athletedata" title="Desconectar" disabled={adBusy} onClick={desconectarAd}
+                        style={{ width: 40, height: 40, borderRadius: 20, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Unlink size={17} /></button>
+                    </>
+                  ) : (
+                    <button aria-label="Conectar athletedata" title="Conectar athletedata" disabled={adBusy || ad == null} onClick={conectarAd}
+                      style={{ width: 40, height: 40, borderRadius: 20, background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: adBusy || ad == null ? 0.6 : 1 }}>
                       <Link2 size={17} /></button>
                   )}
                 </div>
@@ -41920,6 +42013,47 @@ const App = () => {
     const vivo = setInterval(() => { if (document.visibilityState === "visible") traerWhoop(false); }, 60000);
     return () => { clearTimeout(t); clearInterval(vivo); document.removeEventListener("visibilitychange", onVis); };
   }, [sid, traerWhoop, whoopTick]);
+  // athletedata: el servidor sincroniza solo cada minuto; con la app abierta se relee
+  // `forja-athletedata:<id>` cada minuto (lectura barata) y se mezcla en el historial.
+  const [adTick, setAdTick] = useState(0);
+  const traerAd = useCallback(async () => {
+    const id = sidRef.current;
+    if (!id || !adOn(id)) return;
+    const w = await sGetFresh(`forja-athletedata:${id}`);
+    if (!w || sidRef.current !== id) return;
+    const res = aplicarAthletedata(historyRef.current, w);
+    if (res.h !== historyRef.current) {
+      setHistory(res.h);
+      await sSet(`forja-history:${id}`, res.h);
+      if (res.n) toast(`✓ athletedata: ${res.n} ${res.n === 1 ? "dato nuevo" : "datos nuevos"}`);
+    }
+  }, []);
+  useEffect(() => {
+    if (!sid) return;
+    const t = setTimeout(traerAd, 4000);
+    const onVis = () => { if (document.visibilityState === "visible") traerAd(); };
+    document.addEventListener("visibilitychange", onVis);
+    const vivo = setInterval(() => { if (document.visibilityState === "visible") traerAd(); }, 60000);
+    return () => { clearTimeout(t); clearInterval(vivo); document.removeEventListener("visibilitychange", onVis); };
+  }, [sid, traerAd, adTick]);
+  // Regreso de athletedata tras autorizar: la app se abre en /athletedata?code=…&state=…
+  useEffect(() => {
+    let u; try { u = new URL(window.location.href); } catch { return; }
+    if (u.pathname.replace(/\/+$/, "") !== "/athletedata") return;
+    const limpiar = () => { try { window.history.replaceState({}, "", "/"); } catch {} };
+    const code = u.searchParams.get("code"), state = u.searchParams.get("state"), err = u.searchParams.get("error");
+    if (err) { limpiar(); toast(`athletedata no se conectó (${u.searchParams.get("error_description") || err})`); return; }
+    if (!code || !state) { limpiar(); return; }
+    (async () => {
+      const r = await adLlamar("callback", { code, state });
+      limpiar();
+      if (r && r.ok) {
+        try { localStorage.setItem(adFlag(r.studentId), "1"); } catch {}
+        toast(r.aviso ? "athletedata conectado (primera lectura pendiente)" : "✓ athletedata conectado");
+        setAdTick((n) => n + 1);
+      } else toast((r && r.error) || "No se pudo conectar athletedata");
+    })();
+  }, []);
   // Pull-to-refresh: tirar hacia abajo desde el tope de la página vuelve a traer plan e historial
   // (no pisa una sesión en curso) y los datos del reloj / WHOOP.
   const refrescarDatos = useCallback(async () => {
