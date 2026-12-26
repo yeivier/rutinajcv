@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v637";
+const BUILD = "v638";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6932,6 +6932,8 @@ const GlobalStyle = () => {
     .fj .num[style*="font-weight: 500"] { font-weight: 500 !important; }
     .fj .num[style*="font-weight: 400"] { font-weight: 400 !important; }
     .fj .num[style*="font-weight: 600"] { font-weight: 600 !important; }
+    .fj .num[style*="font-weight: 200"] { font-weight: 200 !important; }
+    .fj .num[style*="font-weight: 300"] { font-weight: 300 !important; }
     /* Calm (v458, 2.ª pasada): nada llama la atención solo. Se apagan las
        animaciones en bucle que "piden mirar", el arranque es un fundido
        simple y los títulos relajan su tracking. */
@@ -16607,23 +16609,124 @@ function useCiudad(pos) {
   }, [lat, lon]);
   return n;
 }
-// Ficha de Hoy: idéntica al widget del Tiempo de iOS — ciudad, temperatura
-// grande, estado con máx./mín. y las próximas 6 horas. Un toque abre el mapa
-// de gimnasios; sin ubicación guardada ofrece activarla.
+// Cielo según el tiempo (código WMO): paleta, nubes, lluvia, nieve, niebla, relámpagos, estrellas.
+const cieloDe = (code, dia) => {
+  const c = +code;
+  const base = { dia, nubes: 0, lluvia: 0, nieve: 0, niebla: false, rayo: false, sol: false, estrellas: false, borde: "rgba(150,195,255,.75)" };
+  const gr = (t, b2) => `linear-gradient(180deg, ${t} 0%, ${b2} 100%)`;
+  if (c === 0) return dia ? { ...base, sol: true, nubes: 2, tinte: "255,255,255", fondo: gr("#3A5F92", "#6C95CE") }
+    : { ...base, estrellas: true, nubes: 1, tinte: "150,165,215", fondo: gr("#0A1330", "#27396D"), borde: "rgba(120,150,230,.5)" };
+  if (c === 1 || c === 2) return dia ? { ...base, sol: c === 1, nubes: c === 1 ? 4 : 6, tinte: "255,255,255", fondo: gr("#47689A", "#7C9FCC") }
+    : { ...base, estrellas: c === 1, nubes: 5, tinte: "150,165,205", fondo: gr("#0E1A38", "#2D3F6E"), borde: "rgba(120,150,230,.5)" };
+  if (c === 3) return dia ? { ...base, nubes: 9, tinte: "225,230,238", fondo: gr("#566377", "#8794A6"), borde: "rgba(190,205,225,.6)" }
+    : { ...base, nubes: 9, tinte: "120,130,160", fondo: gr("#161D30", "#323C58"), borde: "rgba(120,140,190,.4)" };
+  if (c === 45 || c === 48) return { ...base, nubes: 3, niebla: true, tinte: "225,228,232", fondo: dia ? gr("#7D868F", "#B3B9BF") : gr("#2B3038", "#4B515B"), borde: "rgba(200,210,220,.5)" };
+  if (c >= 51 && c <= 57) return { ...base, nubes: 8, lluvia: 70, tinte: "190,200,214", fondo: dia ? gr("#4E5B6E", "#7E8B9C") : gr("#141B2B", "#2E3850"), borde: "rgba(170,190,215,.55)" };
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { ...base, nubes: 10, lluvia: c >= 65 || c === 82 ? 230 : 140, tinte: "160,172,190", fondo: dia ? gr("#3A4558", "#667386") : gr("#10172A", "#27304A"), borde: "rgba(150,170,200,.5)" };
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { ...base, nubes: 8, nieve: 110, tinte: "230,236,245", fondo: dia ? gr("#6F7F97", "#B2BFD0") : gr("#222C42", "#4A587A"), borde: "rgba(210,225,245,.6)" };
+  if (c >= 95) return { ...base, nubes: 11, lluvia: 260, rayo: true, tinte: "110,120,140", fondo: dia ? gr("#222836", "#454D61") : gr("#0A0E1A", "#1E2538"), borde: "rgba(130,145,185,.45)" };
+  return { ...base, nubes: 5, tinte: "225,230,238", fondo: gr("#566377", "#8794A6") };
+};
+// Capa animada del fondo: nubes que derivan, sol con brillo, lluvia/nieve en canvas, niebla, relámpagos y estrellas.
+const ClimaFondo = ({ cielo }) => {
+  const cv = useRef(null);
+  const nubes = useMemo(() => Array.from({ length: cielo.nubes }, (_, i) => {
+    const r = (n) => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    return { top: -14 + r(1) * 78, w: 110 + r(2) * 130, h: 34 + r(3) * 34, dur: 55 + r(4) * 70, del: -r(5) * 120, a: 0.34 + r(6) * 0.4, sc: 0.8 + r(7) * 0.7 };
+  }), [cielo.nubes]);
+  useEffect(() => {
+    const el = cv.current; if (!el) return;
+    const ctx = el.getContext("2d"); if (!ctx) return;
+    const reducir = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W = 0, H = 0, raf = 0, visible = true, last = 0;
+    const medir = () => { const r = el.getBoundingClientRect(); W = r.width; H = r.height; el.width = W * dpr; el.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    medir();
+    const N = cielo.lluvia || cielo.nieve || (cielo.estrellas ? 38 : 0);
+    const gotas = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.8, l: 0.5 + Math.random() * 0.9, ph: Math.random() * 6.28 }));
+    const viento = cielo.rayo ? 0.34 : 0.16;
+    const pintar = (t) => {
+      raf = requestAnimationFrame(pintar);
+      if (!visible || document.visibilityState !== "visible") return;
+      const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+      ctx.clearRect(0, 0, W, H);
+      if (cielo.lluvia) {
+        ctx.lineCap = "round";
+        for (const g of gotas) {
+          g.y += g.v * dt * (cielo.rayo ? 2.0 : 1.55); g.x += g.v * dt * viento;
+          if (g.y > 1.05) { g.y = -0.08; g.x = Math.random() * 1.2 - 0.1; }
+          const x = g.x * W, y = g.y * H, len = (10 + 16 * g.l) * (cielo.lluvia > 200 ? 1.2 : 1);
+          ctx.strokeStyle = `rgba(205,222,245,${0.18 + 0.32 * g.l})`; ctx.lineWidth = 0.7 + g.l * 0.7;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * viento, y - len); ctx.stroke();
+          if (g.y > 0.97) { ctx.strokeStyle = "rgba(220,235,255,.35)"; ctx.beginPath(); ctx.ellipse(x, H - 2, 3 + 3 * g.l, 1, 0, 0, 6.28); ctx.stroke(); }
+        }
+      } else if (cielo.nieve) {
+        for (const g of gotas) {
+          g.y += g.v * dt * 0.2; g.ph += dt * 1.4; g.x += Math.sin(g.ph) * dt * 0.03;
+          if (g.y > 1.04) { g.y = -0.04; g.x = Math.random(); }
+          ctx.fillStyle = `rgba(255,255,255,${0.55 + 0.4 * g.l * 0.5})`; ctx.beginPath(); ctx.arc(g.x * W, g.y * H, 1 + g.l * 1.7, 0, 6.28); ctx.fill();
+        }
+      } else if (cielo.estrellas) {
+        for (const g of gotas) {
+          g.ph += dt * (0.7 + g.v);
+          ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.6 * (0.5 + 0.5 * Math.sin(g.ph))})`;
+          ctx.beginPath(); ctx.arc(g.x * W, g.y * H * 0.7, 0.5 + g.l * 0.8, 0, 6.28); ctx.fill();
+        }
+      }
+    };
+    if (reducir || !N) { pintar(0); cancelAnimationFrame(raf); if (reducir && N) { /* un solo cuadro */ } }
+    else raf = requestAnimationFrame(pintar);
+    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; }) : null;
+    if (io) io.observe(el);
+    window.addEventListener("resize", medir);
+    return () => { cancelAnimationFrame(raf); if (io) io.disconnect(); window.removeEventListener("resize", medir); };
+  }, [cielo.lluvia, cielo.nieve, cielo.estrellas, cielo.rayo]);
+  const tinte = cielo.tinte || "255,255,255";
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "inherit", pointerEvents: "none" }}>
+      <style>{`
+        @keyframes fjNube{from{transform:translateX(-45vw)}to{transform:translateX(120vw)}}
+        @keyframes fjSol{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+        @keyframes fjRayo{0%,86%,100%{opacity:0}87%{opacity:.85}88.5%{opacity:.1}90%{opacity:.7}92%{opacity:0}}
+        @keyframes fjNiebla{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+        @media (prefers-reduced-motion: reduce){.fj-cielo *{animation:none!important}}
+      `}</style>
+      <div className="fj-cielo" style={{ position: "absolute", inset: 0 }}>
+        {cielo.sol && <div style={{ position: "absolute", right: -30, top: -50, width: 190, height: 190, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,243,200,.85) 0%, rgba(255,226,140,.38) 32%, rgba(255,226,140,0) 68%)", animation: "fjSol 7s ease-in-out infinite" }} />}
+        {cielo.estrellas && <div style={{ position: "absolute", right: 26, top: 14, width: 26, height: 26, borderRadius: "50%", background: "radial-gradient(circle at 35% 35%, #fff, #dfe6ff 60%, #b9c4ee)", boxShadow: "0 0 24px 8px rgba(190,205,255,.35)" }} />}
+        {nubes.map((n, i) => (
+          <div key={i} style={{ position: "absolute", top: `${n.top}%`, left: 0, width: n.w, height: n.h, animation: `fjNube ${n.dur}s linear ${n.del}s infinite`, transform: `translateX(-45vw)`, opacity: n.a }}>
+            <div style={{ position: "absolute", left: 0, top: n.h * 0.25, width: n.w * 0.62, height: n.h * 0.75, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(13px)" }} />
+            <div style={{ position: "absolute", left: n.w * 0.22, top: 0, width: n.w * 0.58, height: n.h * 0.95, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(14px)" }} />
+            <div style={{ position: "absolute", left: n.w * 0.45, top: n.h * 0.3, width: n.w * 0.55, height: n.h * 0.7, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(12px)" }} />
+          </div>
+        ))}
+        {cielo.niebla && [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: "-20%", right: "-20%", top: `${18 + i * 26}%`, height: 46, background: "linear-gradient(90deg, rgba(235,238,242,0), rgba(235,238,242,.42), rgba(235,238,242,0))", filter: "blur(10px)", animation: `fjNiebla ${14 + i * 5}s ease-in-out ${-i * 4}s infinite alternate` }} />)}
+        <canvas ref={cv} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        {cielo.rayo && <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 70% 20%, rgba(235,240,255,.95), rgba(190,205,255,.35) 55%, rgba(190,205,255,0) 80%)", animation: "fjRayo 8.5s linear infinite", mixBlendMode: "screen" }} />}
+      </div>
+    </div>
+  );
+};
+// Ficha de Hoy: calcada del widget del Tiempo de iOS (ciudad, temperatura, estado,
+// máx./mín. y las próximas 6 horas) con el cielo real animado de fondo.
+// Un toque abre el mapa de gimnasios; sin ubicación guardada ofrece activarla.
 const ClimaCard = ({ onAbrir }) => {
   const { pos, activar, msg, cargando } = usePosicion();
   const { d, err } = useClima(pos);
   const ciudad = useCiudad(pos);
   const dia = !d || d.c.is_day === 1;
-  const fondo = dia ? "linear-gradient(180deg, #3C6EB4 0%, #5C8CC8 100%)" : "linear-gradient(180deg, #1B2A4D 0%, #34497A 100%)";
-  const marco = { borderRadius: 34, background: fondo, color: "#fff", padding: "20px 22px 18px", boxShadow: `inset 0 0 0 1.2px ${dia ? "rgba(140,190,255,.75)" : "rgba(130,160,230,.45)"}`, textAlign: "left", width: "100%", display: "block" };
+  const cielo = cieloDe(d ? d.c.weather_code : 0, dia);
+  const sombra = "0 1px 4px rgba(0,0,0,.22)";
+  const marco = { position: "relative", overflow: "hidden", borderRadius: 26, background: cielo.fondo, color: "#fff", padding: "14px 18px 14px", boxShadow: `inset 0 0 0 1px ${cielo.borde}`, textAlign: "left", width: "100%", display: "block", minHeight: 167, textShadow: sombra };
   if (!d) {
     return (
       <div style={{ ...marco, display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
-        <div style={{ fontSize: 22, fontWeight: 650 }}>{ciudad || "Clima"}</div>
-        {(err || msg || pos) && <div style={{ fontSize: 15, opacity: 0.85 }}>{err || msg || "Cargando el clima…"}</div>}
+        <ClimaFondo cielo={cielo} />
+        <div style={{ position: "relative", fontSize: 17, fontWeight: 600 }}>{ciudad || "Clima"}</div>
+        {(err || msg || pos) && <div style={{ position: "relative", fontSize: 15, opacity: 0.85 }}>{err || msg || "Cargando el clima…"}</div>}
         {!pos && (
-          <button onClick={activar} disabled={cargando} style={{ height: 42, padding: "0 18px", borderRadius: 21, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 14.5, fontWeight: 650, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <button onClick={activar} disabled={cargando} style={{ position: "relative", height: 40, padding: "0 18px", borderRadius: 20, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 14.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}>
             {cargando ? <Loader2 size={16} className="fj-spin" /> : <Crosshair size={16} />} Activar ubicación
           </button>
         )}
@@ -16636,29 +16739,30 @@ const ClimaCard = ({ onAbrir }) => {
   const ahora = (d.c.time || "").slice(0, 13);
   const i0 = h && h.time ? h.time.findIndex((t) => t.slice(0, 13) === ahora) : -1;
   const horas = i0 >= 0 ? [1, 2, 3, 4, 5, 6].map((k) => i0 + k).filter((i) => i < h.time.length) : [];
-  const claro = (c) => (c === "#64748B" ? "#E5E9F0" : c === "#FDCA17" ? "#FFD60A" : c);
+  const claro = (c) => (c === "#64748B" ? "#E8ECF2" : c === "#FDCA17" ? "#FFD94A" : c);
   return (
-    <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={marco}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+    <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={{ ...marco, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+      <ClimaFondo cielo={cielo} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 24, fontWeight: 650, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ciudad || "Mi ubicación"}</div>
-          <div className="num" style={{ fontSize: 68, fontWeight: 300, lineHeight: 1.02, marginTop: 2 }}>{Math.round(d.c.temperature_2m)}°</div>
+          <div style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ciudad || "Mi ubicación"}</div>
+          <div className="num" style={{ fontSize: 54, fontWeight: 200, lineHeight: 1.05, marginTop: 1, letterSpacing: "-.01em" }}>{Math.round(d.c.temperature_2m)}°</div>
         </div>
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <cl.Icon size={26} color={claro(cl.col)} strokeWidth={2} style={{ display: "block", marginLeft: "auto" }} />
-          <div style={{ fontSize: 20, fontWeight: 600, marginTop: 14 }}>{txt}</div>
-          {dd.temperature_2m_max && <div className="num" style={{ fontSize: 17, fontWeight: 500, marginTop: 1 }}>Máx. {Math.round(dd.temperature_2m_max[0])}° Mín. {Math.round(dd.temperature_2m_min[0])}°</div>}
+        <div style={{ textAlign: "right", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+          <cl.Icon size={22} color={claro(cl.col)} strokeWidth={2.1} />
+          <div style={{ fontSize: 16, fontWeight: 600, marginTop: 14, lineHeight: 1.2 }}>{txt}</div>
+          {dd.temperature_2m_max && <div className="num" style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.25 }}>Máx. {Math.round(dd.temperature_2m_max[0])}° Mín. {Math.round(dd.temperature_2m_min[0])}°</div>}
         </div>
       </div>
       {horas.length > 0 && (
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
+        <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 8 }}>
           {horas.map((i) => {
             const c2 = climaDe(h.weather_code[i], h.is_day[i] === 1);
             return (
-              <div key={h.time[i]} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
-                <span className="num" style={{ fontSize: 17, fontWeight: 500, opacity: 0.8 }}>{+h.time[i].slice(11, 13)}</span>
-                <c2.Icon size={26} color={claro(c2.col)} strokeWidth={2} />
-                <span className="num" style={{ fontSize: 22, fontWeight: 600 }}>{Math.round(h.temperature_2m[i])}°</span>
+              <div key={h.time[i]} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 7 }}>
+                <span className="num" style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.68 }}>{+h.time[i].slice(11, 13)}</span>
+                <c2.Icon size={22} color={claro(c2.col)} strokeWidth={2.1} />
+                <span className="num" style={{ fontSize: 15.5, fontWeight: 600 }}>{Math.round(h.temperature_2m[i])}°</span>
               </div>
             );
           })}
@@ -17155,36 +17259,35 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, p
   const celdas = Array.from({ length: semanas * 7 }, (_, i) => new Date(y, mi, i - offset + 1));
   const oscuro = _oscuro();
   const tx = oscuro ? "#fff" : "#111", gris = oscuro ? "#98989F" : "#8A8A8E", tenue = oscuro ? "#55555B" : "#C4C4C8";
-  const pastilla = oscuro ? "rgba(255,255,255,.09)" : "rgba(0,0,0,.06)";
+  const pastilla = oscuro ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.06)";
   const mes = new Date(y, mi, 1).toLocaleDateString("es-CL", { month: "long" }).toUpperCase();
   return (
-    <div style={{ borderRadius: 34, background: oscuro ? "linear-gradient(180deg, #3A3A3E 0%, #2B2B2E 100%)" : "linear-gradient(180deg, #FFFFFF 0%, #F0F0F3 100%)", boxShadow: `inset 0 0 0 1px ${oscuro ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.08)"}`, padding: "20px 18px 18px", display: "flex", gap: 14, color: tx }}>
-      <div style={{ flex: "0 0 45%", minWidth: 0 }}>
-        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 17, fontWeight: 600, letterSpacing: ".1em", color: gris, marginBottom: 12, textAlign: "left" }}>{mes}</button>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 6 }} role="grid" aria-label={`Calendario de ${mes.toLowerCase()}`}>
-          {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 14, fontWeight: 600, color: gris, paddingBottom: 6 }}>{l}</div>)}
+    <div style={{ borderRadius: 26, background: oscuro ? "linear-gradient(180deg, #3A3A3E 0%, #2B2B2E 100%)" : "linear-gradient(180deg, #FFFFFF 0%, #F0F0F3 100%)", boxShadow: `inset 0 0 0 1px ${oscuro ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.08)"}`, padding: "16px 16px 14px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 22, color: tx, overflow: "hidden" }}>
+      <div style={{ minWidth: 0 }}>
+        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 13.5, fontWeight: 600, letterSpacing: ".1em", color: gris, marginBottom: 8, textAlign: "left", whiteSpace: "nowrap" }}>{mes}</button>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 3 }} role="grid" aria-label={`Calendario de ${mes.toLowerCase()}`}>
+          {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 600, color: gris, height: 18, lineHeight: "18px" }}>{l}</div>)}
           {celdas.map((d) => {
             const k = isoDate(d), fuera = d.getMonth() !== mi, esHoy = k === hoyKey;
             return (
               <button key={k} onClick={() => onDia(k)} aria-label={`${d.getDate()}`}
-                style={{ height: 32, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: esHoy ? 700 : 500,
-                  color: esHoy ? "#111" : fuera ? tenue : tx }}>
-                <span className="num" style={{ width: 30, height: 30, borderRadius: 15, display: "flex", alignItems: "center", justifyContent: "center", background: esHoy ? "#B8C8F7" : "transparent" }}>{d.getDate()}</span>
+                style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: esHoy ? "#111" : fuera ? tenue : tx }}>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: esHoy ? 700 : 500, background: esHoy ? "#B8C8F7" : "transparent" }}>{d.getDate()}</span>
               </button>
             );
           })}
         </div>
       </div>
-      <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12, textAlign: "left", color: tx }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: "6px 9px", borderRadius: 14, background: pastilla, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>
-          <CheckCircle2 size={20} color={gris} strokeWidth={2} style={{ flexShrink: 0 }} />
-          <span>{pendientes > 0 ? `${pendientes} tarea${pendientes !== 1 ? "s" : ""} pendiente${pendientes !== 1 ? "s" : ""}` : "Sin tareas pendientes"}</span>
+      <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 8, textAlign: "left", color: tx, alignSelf: "start" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 600, lineHeight: 1.15 }}>
+          <CheckCircle2 size={18} color={gris} strokeWidth={2} style={{ flexShrink: 0 }} />
+          <span style={{ minWidth: 0 }}>{pendientes > 0 ? `${pendientes} tarea${pendientes !== 1 ? "s" : ""} pendiente${pendientes !== 1 ? "s" : ""}` : "Sin tareas pendientes"}</span>
         </span>
-        {manana.length > 0 && <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: ".1em", color: gris, marginTop: 4 }}>MAÑANA</span>}
+        {manana.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 600, letterSpacing: ".1em", color: gris, marginTop: 4 }}>MAÑANA</span>}
         {manana.slice(0, 2).map((m, i) => (
-          <span key={i} style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 10px", borderRadius: 14, background: pastilla, fontSize: 16, fontWeight: 600 }}>
-            <i style={{ width: 16, height: 16, borderRadius: 8, background: m.color, flexShrink: 0 }} />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.label}</span>
+          <span key={i} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 600, minWidth: 0 }}>
+            <i style={{ width: 11, height: 11, borderRadius: 6, background: m.color, flexShrink: 0 }} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{m.label}</span>
           </span>
         ))}
       </button>
