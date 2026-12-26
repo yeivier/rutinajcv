@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v641";
+const BUILD = "v642";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -34863,13 +34863,20 @@ const SECTION_LABELS = {
    nativas), pero sí puede recibir la URL que arma un atajo hecho a mano.
    El gesto final es idéntico: ícono en la pantalla de inicio → teclado
    numérico nativo → registrado. */
-const AtajosTab = ({ toast }) => {
-  const base = (() => {
-    try { return `${window.location.origin}/`; } catch { return "https://fitnesselitetracker.com/"; }
-  })();
+const AtajosTab = ({ toast, sid }) => {
+  // El atajo llama directo al servidor (sin abrir el navegador); la clave es personal.
+  const [clave, setClave] = useState("");
+  useEffect(() => {
+    if (!sid) return;
+    let vivo = true;
+    fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-fx`, { method: "POST", headers: fnHeaders(), body: JSON.stringify({ action: "key", id: sid }) }, 15000)
+      .then((r) => r.json()).then((j) => { if (vivo && j && j.key) setClave(j.key); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [sid]);
+  const base = `${SB_PROJECT}/functions/v1/forja-fx`;
   const urlDe = (a) => {
     const ps = a.params.map((p) => `${p.k}=`).join("&");
-    return `${base}?${FX_PARAM}=${a.id}${ps ? "&" + ps : ""}`;
+    return `${base}?id=${sid || ""}&k=${clave || "…"}&${FX_PARAM}=${a.id}${ps ? "&" + ps : ""}`;
   };
   const copiar = async (txt) => {
     try { await navigator.clipboard.writeText(txt); toast && toast("✓ Copiado"); }
@@ -34885,12 +34892,11 @@ const AtajosTab = ({ toast }) => {
         <div style={{ ...TYPE.subhead, color: P.text, marginBottom: 12 }}>Crear el atajo (una sola vez)</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {[
-            <>Abre la app <b>Atajos</b>. Toca el botón <b>+</b> (Agregar) y elige <b>Nuevo atajo</b>.</>,
-            <>Toca <b>Agregar acción</b>, busca <b>Solicitar entrada</b> y tócala. En «Tipo de entrada» deja <b>Número</b> y en la pregunta escribe «¿Cuántas repeticiones?».</>,
-            <>Toca <b>+</b> bajo esa acción, busca <b>Abrir URL</b> y tócala.</>,
-            <>Copia abajo la URL de la acción que quieras y pégala en el campo de Abrir URL.</>,
-            <>Toca justo después del <b>=</b> de <b>reps=</b>. En la barra sobre el teclado toca la variable de <b>Solicitar entrada</b> para insertarla.</>,
-            <>Toca <b>Listo</b>. Para tenerlo en la pantalla de inicio: en la lista de atajos toca los <b>tres puntos</b> del atajo, luego el ícono de <b>información</b> (ⓘ) y <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</>,
+            <>Abre la app <b>Atajos</b>. Toca <b>+</b> y elige <b>Nuevo atajo</b>.</>,
+            <>Agrega una acción <b>Solicitar entrada</b> por cada dato que quieras escribir (peso, repeticiones, RIR). En «Tipo de entrada» deja <b>Número</b>.</>,
+            <>Agrega la acción <b>Texto</b>, pega la URL de abajo y, justo después de cada <b>=</b> de <b>kg</b>, <b>reps</b> y <b>rir</b>, toca el hueco e inserta la variable de su pregunta.</>,
+            <>Agrega <b>Obtener contenido de URL</b> (no «Abrir URL») y elige como URL la variable <b>Texto</b>. Así no se abre el navegador ni pide login: FORJA anota la serie sola.</>,
+            <>Toca <b>Listo</b>. Para la pantalla de inicio: ⓘ del atajo → <b>Agregar a pantalla de inicio</b>.</>,
           ].map((t, i) => (
             <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
               <span className="num" style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
@@ -34899,7 +34905,7 @@ const AtajosTab = ({ toast }) => {
           ))}
         </div>
         <div style={{ ...TYPE.caption, color: P.faint, lineHeight: 1.5, marginTop: 14 }}>
-          Al tocar el ícono se abre el teclado numérico, escribes el número y FORJA lo anota en tu sesión en curso.
+          Al tocar el ícono se abre el teclado numérico, escribes los números y FORJA los anota en tu sesión en curso (la app debe estar abierta o en segundo plano; se aplica en segundos).
         </div>
       </Card>
 
@@ -41801,6 +41807,38 @@ const App = () => {
     setFxRes(res);
   }, [ready]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Atajos de iPhone SIN navegador: el atajo manda la serie al servidor (función
+     forja-fx) y acá se aplica sola a la sesión en curso: cada 4 s con la app a la vista
+     y al volver a ella. Lo ya aplicado se recuerda por marca de tiempo. */
+  const fxCtxRef = useRef(null);
+  fxCtxRef.current = { applyActive, saveActive, finishSession, startRestExterno: (seg) => setFxRestSeg({ seg, n: Date.now() }) };
+  useEffect(() => {
+    if (!ready || !sid) return;
+    let vivo = true, corriendo = false;
+    const lsK = `forja-fxn:${sid}`;
+    const traer = async () => {
+      if (corriendo || document.visibilityState !== "visible" || !gwTok()) return;
+      corriendo = true;
+      try {
+        let since = 0; try { since = Number(localStorage.getItem(lsK)) || 0; } catch {}
+        if (!since) since = Date.now() - 10 * 60 * 1000;
+        const r = await fetchWithTimeout(`${SB_PROJECT}/functions/v1/forja-fx`, { method: "POST", headers: fnHeaders(), body: JSON.stringify({ action: "pull", id: sid, since }) }, 8000);
+        if (!r.ok || !vivo) return;
+        const j = await r.json();
+        const items = (j.items || []).slice().sort((a, b) => a.n - b.n);
+        for (const it of items) {
+          try { localStorage.setItem(lsK, String(it.n)); } catch {}
+          setFxRes(ejecutarFx(it.args, { active: activeRef.current, ...fxCtxRef.current }));
+        }
+      } catch { /* sin red: se reintenta en el próximo ciclo */ } finally { corriendo = false; }
+    };
+    const t0 = setTimeout(traer, 1500);
+    const iv = setInterval(traer, 4000);
+    const onVis = () => { if (document.visibilityState === "visible") traer(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { vivo = false; clearTimeout(t0); clearInterval(iv); document.removeEventListener("visibilitychange", onVis); };
+  }, [ready, sid]);
+
   const planHistoryRef = useRef({ past: [], future: [] });
   const savePlan = useCallback((p, opts = {}) => {
     setPlan((prev) => {
@@ -42541,7 +42579,7 @@ const App = () => {
         {utility && (
           <div className="sheetIn" {...utilitySwipe}>
             {utility !== "chat" && <PushHeader title={UTILITY_SCREENS[utility].label} onBack={() => setUtility(null)} />}
-            {utility === "atajos" && <AtajosTab toast={toast} />}
+            {utility === "atajos" && <AtajosTab toast={toast} sid={sid} />}
             {utility === "timer" && <TimerTab />}
             {utility === "guia" && (
               <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
