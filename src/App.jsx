@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v644";
+const BUILD = "v645";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -173,8 +173,8 @@ const DARK_THEME = {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
     // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #1C1C1E ·
     // pozos #2C2C2E · hojas #242426. Un negro cálido, no gris azulado.
-    bg: "#000000", s1: "#1C1C1E", s2: "#1C1C1E", s3: "#2C2C2E", s4: "#242426",
-    line: "#3A3A3C", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F5F5F7", faint2: "#E8E8ED",
+    bg: "#050506", s1: "#242427", s2: "#242427", s3: "#363639", s4: "#2D2D30",
+    line: "#48484B", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F5F5F7", faint2: "#E8E8ED",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -184,10 +184,10 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#E0E0E8", red: "#FF8A80",
     prog: "#FFFFFF",
     accent2: "#7DB2FF",
-    frame: "#1C1C1E", bgGrad: "#000000",
+    frame: "#242427", bgGrad: "#050506",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#2C2C2E", separatorStrong: "#545458",
+    fillTertiary: "#363639", separatorStrong: "#636367",
     textQuaternary: "#E5E5EA", chevron: "#E5E5EA", dotInactive: "#48484A",
   },
   // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
@@ -6652,7 +6652,9 @@ const GlobalStyle = () => {
     .fj button, .fj [role="button"], .fj label { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .fj img, .fj canvas { image-rendering: auto; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    .fj { -webkit-font-smoothing: antialiased; text-rendering: optimizeSpeed; }
+    .fj { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-kerning: normal; }
+    .fj img { image-rendering: -webkit-optimize-contrast; image-orientation: from-image; }
+    .fj img, .fj video, .fj canvas { backface-visibility: hidden; }
     /* Easy Mode: todo un punto más grande y con más aire. Se hace con una
        sola clase en la raíz (no tocando cada componente) para que valga
        en toda la app de una sola vez — texto más grande, casillas más
@@ -6977,15 +6979,19 @@ const GlobalStyle = () => {
     .fj .fj-pop { animation: fjPop 220ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
-    @keyframes fjTabIn2 { from { opacity: .72; } to { opacity: 1; } }
-    .fj .tabIn { animation: fjTabIn2 130ms ease-out; }
+    @keyframes fjTabIn2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+    .fj .tabIn { animation: fjTabIn2 300ms cubic-bezier(.22,1,.36,1) both; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .fj .sheetIn { animation: fjSheetUp2 360ms cubic-bezier(.32,.72,0,1); }
     .fj .sheetOut { animation-duration: 260ms; }
     .fj .scrimIn { animation-duration: 300ms; }
     .fj .scrimOut { animation-duration: 240ms; }
-    .fj .modalIn { animation-duration: 200ms; }
-    .fj .paneIn { animation-duration: 240ms; }
+    .fj .modalIn { animation-duration: 280ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+    .fj .paneIn { animation-duration: 340ms; animation-timing-function: cubic-bezier(.22,1,.36,1); will-change: transform, opacity; }
+    .fj { -webkit-tap-highlight-color: transparent; }
+    .fj button, .fj [role="button"], .fj a, .fj input, .fj .fj-card { transition-property: transform, opacity, background-color, border-color, box-shadow; transition-duration: 220ms; transition-timing-function: cubic-bezier(.22,1,.36,1); }
+    .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.96); transition-duration: 90ms; }
+    .fj * { scroll-behavior: auto; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
