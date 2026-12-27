@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v646";
+const BUILD = "v647";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -39104,37 +39104,22 @@ const LdEscena = ({ id }) => {
     </div>
   );
 };
-const LandingView = ({ onStart, onLogin }) => {
-  const [i, setI] = useState(0);
-  const toque = useRef(null);
-  const [dir, setDir] = useState(1);
-  const s = LD_SLIDES[i];
-  // Solo avanza el usuario: deslizar a la izquierda = siguiente, a la derecha = anterior. Sin vuelta al inicio.
-  const ir = (d) => setI((x) => { const n = Math.max(0, Math.min(LD_SLIDES.length - 1, x + d)); if (n !== x) setDir(d); return n; });
-  return (
-    <div className="fj ld-root" style={{ background: "#000", touchAction: "pan-y" }}
-      onTouchStart={(e) => { toque.current = e.touches[0].clientX; }}
-      onTouchEnd={(e) => { if (toque.current == null) return; const dx = e.changedTouches[0].clientX - toque.current; toque.current = null; if (Math.abs(dx) > 50) ir(dx < 0 ? 1 : -1); }}>
-      <GlobalStyle />
-      <style>{LD_CSS}</style>
-      <div className="ld-bg" />
-      <div className="ld-top"><span className="ld-brand">{BRAND.name}<i /></span></div>
-      <div className="ld-stage"><div className="ld-float" key={s.id} style={{ "--ld-from": `${dir * 60}px` }}><LdEscena id={s.id} /></div></div>
-      <div className="ld-text" key={"t" + s.id} style={{ "--ld-from": `${dir * 40}px` }}>
-        <h1 className="ld-h">{s.t[0]}<br />{s.t[1]}</h1>
-        <p className="ld-p">{s.d}</p>
-      </div>
-      <div className="ld-dots" role="tablist" aria-label="Escenas">
-        {LD_SLIDES.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Escena ${k + 1}`} className={"ld-dot" + (k === i ? " on" : "")} onClick={() => { setDir(k > i ? 1 : -1); setI(k); }} />)}
-      </div>
-      <div className="ld-cta">
-        <button className="ld-btn main" onClick={onStart}><UserPlus size={19} /> Crear cuenta</button>
-        <button className="ld-btn" onClick={onLogin}><Lock size={19} /> Iniciar sesión</button>
-        <div className="ld-legal">Al continuar aceptas nuestros términos y privacidad.</div>
-      </div>
+const LandingView = ({ onStart, onLogin }) => (
+  // Sin carrusel: primero solo la marca y las dos entradas (crear cuenta / iniciar sesión).
+  <div className="fj ld-root" style={{ background: "#000" }}>
+    <GlobalStyle />
+    <style>{LD_CSS}</style>
+    <div className="ld-bg" />
+    <div style={{ position: "relative", zIndex: 2, flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <span className="ld-brand" style={{ fontSize: 44 }}>{BRAND.name}<i style={{ width: 11, height: 11, marginTop: 18 }} /></span>
     </div>
-  );
-};
+    <div className="ld-cta">
+      <button className="ld-btn main" onClick={onStart}><UserPlus size={19} /> Crear cuenta</button>
+      <button className="ld-btn" onClick={onLogin}><Lock size={19} /> Iniciar sesión</button>
+      <div className="ld-legal">Al continuar aceptas nuestros términos y privacidad.</div>
+    </div>
+  </div>
+);
 
 /* ---------------- Registro + cuestionario de primera vez (8 pasos) + carga ----------------
    Un usuario nuevo crea su cuenta (nombre, usuario, clave) y recién entonces
