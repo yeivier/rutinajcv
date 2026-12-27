@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v647";
+const BUILD = "v648";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7107,7 +7107,7 @@ const cardRelief = () => (_oscuro()
   : "inset 0 0 0 1px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.12), 0 10px 22px -14px rgba(16,16,18,.34)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
-    style={{ background: cardFill(), border: "none", borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
+    style={{ background: cardFill(), border: `1px solid ${P.line}55`, borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
 );
 
 // Anillo cónico (logros de A6, cuenta atrás de Competition Prep): SVG en
@@ -7220,7 +7220,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
   const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
-    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || (grande ? sesCellFill() : SES.campo)), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : (grande ? "none" : `1px solid ${SES.line}`), borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
+    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || SES.campo), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
   // directo al tocarla — es la forma predeterminada de cargar el dato,
@@ -11789,10 +11789,7 @@ const AjusteCargaBanner = ({ history, active, ajusteHecho, onAplicar, onDeshacer
   return (
     <div style={{ padding: `12px ${SP.lg}px`, marginBottom: SP.stack,
       background: SES.campo, border: `1px solid ${SES.line}`, borderRadius: R_TILE }}>
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: SES.ink, marginBottom: 3 }}>Hoy venís sin recuperarte</div>
-      <div style={{ fontSize: 12.5, color: SES.faint, lineHeight: 1.45, marginBottom: 9 }}>
-        {pr.detalle}
-      </div>
+      <div style={{ fontSize: 13.5, fontWeight: 700, color: SES.ink, marginBottom: 9 }}>Recuperación baja</div>
       <button onClick={onAplicar}
         style={{ fontSize: 13, fontWeight: 700, color: SES.accInk, background: SES.acc,
           padding: "8px 13px", borderRadius: 999, border: "none" }}>
@@ -17983,7 +17980,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
               <button onClick={() => quitar(k)} aria-label={`Quitar ${w.label}`} title="Quitar"
                 style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: P.s2, color: P.text }}><Minus size={20} strokeWidth={2.6} /></button>
               <w.Icon size={18} color={P.faint} style={{ flexShrink: 0 }} />
-              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 16, fontWeight: 650 }}>{w.label}</div>{w.desc && <div style={{ fontSize: 13, color: P.faint, marginTop: 1 }}>{w.desc}</div>}</div>
+              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 16, fontWeight: 650 }}>{w.label}</div></div>
               <button onClick={() => mover(k, -1)} disabled={i === 0} aria-label="Subir" style={bt(i === 0)}><ChevronUp size={20} /></button>
               <button onClick={() => mover(k, 1)} disabled={i === idsVisibles.length - 1} aria-label="Bajar" style={bt(i === idsVisibles.length - 1)}><ChevronDown size={20} /></button>
             </div>
@@ -17998,7 +17995,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
               <button onClick={() => agregar(k)} aria-label={`Agregar ${w.label}`} title="Agregar"
                 style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: PLATE_GRAD, color: PLATE_FG }}><Plus size={20} strokeWidth={2.6} /></button>
               <w.Icon size={18} color={P.faint} style={{ flexShrink: 0 }} />
-              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 16, fontWeight: 650 }}>{w.label}</div>{w.desc && <div style={{ fontSize: 13, color: P.faint, marginTop: 1 }}>{w.desc}</div>}</div>
+              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 16, fontWeight: 650 }}>{w.label}</div></div>
             </div>
           );
         })}
@@ -42388,6 +42385,9 @@ const App = () => {
     const CURVA = "cubic-bezier(.32,.72,0,1)";
     const limpia = (s) => { s = s || g; if (s && s.quita) s.quita(); if (s && s.capa) s.capa.remove(); const n = pagina(); if (n) { n.style.transform = ""; n.style.transition = ""; n.style.animation = ""; n.style.willChange = ""; } if (g === s) g = null; };
     const ts = (e) => {
+      // Un gesto nuevo nunca espera al anterior: se cierra al instante, y se borran capas huérfanas.
+      if (g && g.fin && g.cierra) g.cierra();
+      if (!g) { document.querySelectorAll(".fj-navcapa").forEach((c) => c.remove()); const n0 = pagina(); if (n0 && n0.style.transform && n0.style.willChange === "transform") { n0.style.transform = ""; n0.style.transition = ""; n0.style.animation = ""; n0.style.willChange = ""; } }
       const t = e.touches[0];
       const W = window.innerWidth || 390, dir = t.clientX <= 28 ? 1 : t.clientX >= W - 28 ? -1 : 0;
       g = e.touches.length === 1 && dir && !document.querySelector(".sheetIn, .modalIn, .paneIn") && navPuede.current && navPuede.current()
@@ -42411,7 +42411,7 @@ const App = () => {
         const el = pagina(); if (!el) { if (g.quita) g.quita(); g = null; return; }
         const r = el.getBoundingClientRect(), ancho = window.innerWidth || 390;
         const capa = document.createElement("div");
-        capa.className = "fj";
+        capa.className = "fj fj-navcapa";
         capa.style.cssText = `position:fixed;top:0;bottom:0;left:${r.left}px;width:${r.width}px;overflow:hidden;z-index:44;pointer-events:none;background:#000;box-shadow:${g.dir * -10}px 0 30px rgba(0,0,0,.55);will-change:transform;min-height:0;padding:0`;
         const copia = el.cloneNode(true);
         copia.style.cssText += `;position:absolute;top:${r.top}px;left:0;width:${r.width}px;animation:none;transform:none`;
@@ -42436,16 +42436,18 @@ const App = () => {
         s.capa.style.transition = `transform 300ms ${CURVA}`; s.capa.style.transform = `translate3d(${s.ancho * s.dir}px,0,0)`;
         if (n) { n.style.transition = `transform 300ms ${CURVA}`; n.style.transform = "translate3d(0,0,0)"; }
         try { navigator.vibrate && navigator.vibrate(8); } catch {}
-        setTimeout(() => { limpia(s); }, 310);
+        s.cierra = () => { if (s.hecho) return; s.hecho = true; clearTimeout(s.timer); limpia(s); }; s.timer = setTimeout(s.cierra, 310);
       } else {
         s.capa.style.transition = `transform 320ms ${CURVA}`; s.capa.style.transform = "translate3d(0,0,0)";
         if (n) { n.style.transition = `transform 320ms ${CURVA}`; n.style.transform = `translate3d(${-s.ancho * 0.28 * s.dir}px,0,0)`; }
-        setTimeout(() => {
+        s.cierra = () => {
+          if (s.hecho) return; s.hecho = true; clearTimeout(s.timer);
           const gu = s.guardado;
           navPila.current = gu.pila; navVolviendo.current = true;
           setTab(gu.tab); if (gu.sub) setSection((o) => ({ ...o, [gu.tab]: gu.sub }));
           requestAnimationFrame(() => { try { window.scrollTo({ top: gu.scroll }); } catch {} limpia(s); });
-        }, 330);
+        };
+        s.timer = setTimeout(s.cierra, 330);
       }
     };
     const tc = () => { if (g && !g.fin) limpia(g); };
