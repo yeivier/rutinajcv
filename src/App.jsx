@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v648";
+const BUILD = "v649";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -122,7 +122,7 @@ const LIGHT_THEME = {
   P: {
     // Tokens del prototipo de rediseño: fondo blanco plano, tarjetas gris
     // muy claro con borde fino, tinta negra pura.
-    bg: "#FFFFFF", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#EAEAEE", s4: "#DCDCE2",
+    bg: "#E6E7EC", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#E9EAEF", s4: "#D9DAE0",
     line: "#A8A8B0", text: "#000000", dim: "#000000",
     // Secundario y terciario, un punto más oscuros que el gris de sistema
     // original (#5A5A63/#6B6B75): a pedido explícito, para que la
@@ -148,9 +148,9 @@ const LIGHT_THEME = {
     accent2: "#2E6FF2",
     // Borde de tarjeta: hairline, no marco. Las tarjetas se separan del
     // fondo gris por el blanco y la línea de 1px, no por elevación.
-    frame: "#C9C9CE",
+    frame: "#BDBEC6",
     // Fondo plano, blanco y negro: el color lo pone el acento que elija cada uno.
-    bgGrad: "#FFFFFF",
+    bgGrad: "#E6E7EC",
     // Tokens del handoff de rediseño (MVP): s3 ya cubre "fill-secondary"
     // del spec (botón secundario, − +, chip) y s4 ya cubre
     // "fill-quaternary" (pista del segmentado) — estos cuatro son los
@@ -6551,7 +6551,7 @@ const GlobalStyle = () => {
        peso, como en las apps de sistema. SF Mono queda solo para las
        micro-etiquetas en versalitas (.mono). */
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
     html, body, #root { min-height: 100%; min-height: 100dvh; }
     body { overflow-x: hidden; overscroll-behavior: none; }
     /* Ancho del "casco" de la app: en celular ocupa el viewport completo
@@ -6859,6 +6859,7 @@ const GlobalStyle = () => {
        queda marcado. El marcador es un atributo data-* para que un
        re-render de React no lo pise (React solo gobierna className/style
        que declara el JSX). */
+    .fj .ord-wrap.ord-merge { outline: 3px solid rgba(255,255,255,.85); outline-offset: -3px; border-radius: 26px; filter: brightness(1.18); transition: filter .15s ease; }
     .fj .ord-wrap[data-hueco] { transition: none !important; }
     .fj .ord-wrap[data-hueco] > * { animation: none !important; opacity: 0; }
     .fj .ord-wrap[data-hueco]::after {
@@ -6993,6 +6994,15 @@ const GlobalStyle = () => {
     .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.96); transition-duration: 90ms; }
     .fj * { scroll-behavior: auto; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+    /* Una sola tipografía (Inter) y más cuerpo en todo: texto normal en seminegrita, títulos en extranegrita. */
+    .fj, .fj *, .fj button, .fj input, .fj select, .fj textarea { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif !important; }
+    .fj { font-weight: 600; letter-spacing: -.012em; font-optical-sizing: auto; }
+    .fj h1, .fj h2, .fj h3 { font-weight: 850 !important; letter-spacing: -.025em; }
+    .fj [style*="font-weight: 300"], .fj [style*="font-weight: 400"], .fj [style*="font-weight: 500"], .fj [style*="font-weight: 550"] { font-weight: 600 !important; }
+    .fj [style*="font-weight: 600"], .fj [style*="font-weight: 650"] { font-weight: 700 !important; }
+    .fj [style*="font-weight: 700"] { font-weight: 800 !important; }
+    .fj [style*="font-weight: 800"] { font-weight: 850 !important; }
+    .fj .num, .fj input[inputmode] { font-variant-numeric: tabular-nums; }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
       background-image: url("data:image/svg+xml,${selectChevron}");
@@ -7097,7 +7107,7 @@ const _mezcla = (hex, t) => { const h = String(hex).replace("#", ""); if (!/^[0-
 const _oscuro = () => _lum(P.s1) < 0.35;
 const cardFill = () => {
   if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.025)} 0%, ${P.s1} 100%)`;
-  const base = /^#f{3}(f{3})?$/i.test(P.s1) ? "#F5F5F7" : P.s1;
+  const base = P.s1;
   return `linear-gradient(180deg, ${_mezcla(base, 0.35)} 0%, ${base} 100%)`;
 };
 // Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
@@ -7448,6 +7458,7 @@ const _ar = {
   activo: false, timer: null, clave: null, ids: null, i: null, alSoltar: null,
   el: null, ghost: null, offX: 0, offY: 0, sx: 0, sy: 0, moved: false,
   base: null, scrollY0: 0, scrollX0: 0, to: 0, suppress: false,
+  opts: null, merge: null, candU: -1, tU: null,
 };
 
 function _ordEls(clave) {
@@ -7481,6 +7492,23 @@ function _arSeguir(x, y) {
   _ar.ghost.style.left = (x - _ar.offX) + "px";
   _ar.ghost.style.top = (y - _ar.offY) + "px";
   autoScrollNearEdge(y);
+  // Carpeta: si el dedo se queda sobre el centro de otra ficha, esa ficha se resalta y al soltar se juntan.
+  if (_ar.opts && _ar.opts.onUnir) {
+    const ddx = window.scrollX - _ar.scrollX0, ddy = window.scrollY - _ar.scrollY0;
+    let cand = -1;
+    for (let k = 0; k < _ar.base.length; k++) {
+      if (k === _ar.i) continue;
+      const b = _ar.base[k], L = b.left - ddx, T = b.top - ddy, mx = b.w * 0.26, my = b.h * 0.26;
+      if (x >= L + mx && x <= L + b.w - mx && y >= T + my && y <= T + b.h - my) { cand = k; break; }
+    }
+    if (cand !== _ar.candU) {
+      clearTimeout(_ar.tU); _arMergeOff(); _ar.candU = cand;
+      if (cand >= 0 && _ar.opts.puedeUnir && _ar.opts.puedeUnir(_ar.ids[_ar.i], _ar.ids[cand])) {
+        _ar.tU = setTimeout(() => { const e = _ordEls(_ar.clave)[cand]; if (e && _ar.activo) { _ar.merge = cand; e.classList.add("ord-merge"); try { navigator.vibrate && navigator.vibrate(10); } catch {} } }, 450);
+      }
+    }
+    if (cand >= 0) return;
+  }
   const to = _arDebajo(x, y);
   if (to < 0) return;
   _ar.to = to;
@@ -7499,6 +7527,8 @@ function _arSeguir(x, y) {
     els[p].style.transform = "translate(" + tx + "px," + ty + "px)";
   }
 }
+
+function _arMergeOff() { _ar.merge = null; if (_ar.clave) for (const e of _ordEls(_ar.clave)) e.classList.remove("ord-merge"); }
 
 function _arActivar(opts) {
   _ar.activo = true;
@@ -7534,7 +7564,12 @@ function _arActivar(opts) {
 
 function _arSoltar() {
   const clave = _ar.clave, ids = _ar.ids, from = _ar.i, to = _ar.to, alSoltar = _ar.alSoltar, moved = _ar.activo && _ar.moved;
+  const unir = _ar.merge != null && _ar.opts && _ar.opts.onUnir ? _ar.opts.onUnir : null, destino = _ar.merge != null && ids ? ids[_ar.merge] : null;
   _arLimpiar();
+  if (moved && unir && ids && from != null && destino) {
+    _ar.suppress = true; setTimeout(() => { _ar.suppress = false; }, 400);
+    unir(ids[from], destino); return;
+  }
   if (moved && ids && from != null && to != null && to !== from) {
     const nuevo = moveOrdIdx(ids, from, to);
     // suprime el click que viene tras soltar, para no navegar.
@@ -7547,6 +7582,7 @@ function _arSoltar() {
 // Deshace todo lo imperativo: quita transforms, el hueco y el fantasma.
 function _arLimpiar() {
   if (_ar.timer) { clearTimeout(_ar.timer); _ar.timer = null; }
+  clearTimeout(_ar.tU); _arMergeOff(); _ar.candU = -1; _ar.opts = null;
   window.removeEventListener("touchmove", _wTouchMove, { passive: false });
   window.removeEventListener("touchend", _wUp);
   window.removeEventListener("touchcancel", _wUp);
@@ -7599,6 +7635,7 @@ function arrastrable(clave, ids, i, alSoltar, opts) {
     if (_ar.activo || _ar.timer) _arLimpiar();
     _ar.clave = clave; _ar.ids = ids.slice(); _ar.i = i; _ar.alSoltar = alSoltar;
     _ar.el = el; _ar.sx = x; _ar.sy = y; _ar.to = i; _ar.moved = false; _ar.activo = false;
+    _ar.opts = opts || null; _ar.merge = null; _ar.candU = -1;
     window.addEventListener("touchmove", _wTouchMove, { passive: false });
     window.addEventListener("touchend", _wUp);
     window.addEventListener("touchcancel", _wUp);
@@ -7628,7 +7665,23 @@ function arrastrable(clave, ids, i, alSoltar, opts) {
 // con lo guardado. Solo la grilla cuya `clave === modoOrden` está en
 // edición (tiembla); la pestaña controla `modoOrden`/`setModoOrden` y
 // comparte un único botón "Listo".
-const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modoOrden, setModoOrden, render, orden: ordenProp, onOrden }) => {
+// Ficha de carpeta estilo iOS: mini-cuadrícula 2×2 con los íconos de lo que guarda y el nombre debajo.
+const CarpetaFicha = ({ nombre, iconos, onAbrir }) => (
+  <button onClick={onAbrir} aria-label={`Carpeta ${nombre}`} style={{ width: "100%", height: "100%", textAlign: "center" }}>
+    <Card style={{ height: "100%", minHeight: 150, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: 92 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} style={{ width: 42, height: 42, borderRadius: 12, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {iconos[i] ? React.createElement(iconos[i], { size: 22, color: P.text }) : null}
+          </span>
+        ))}
+      </div>
+      <span style={{ fontSize: 15, fontWeight: 800, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nombre}</span>
+    </Card>
+  </button>
+);
+
+const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modoOrden, setModoOrden, render, orden: ordenProp, onOrden, onUnir, puedeUnir }) => {
   const keys = items.map((i) => i.key);
   const ctrl = Array.isArray(ordenProp);
   const [order, setOrder] = useState(() => (ctrl ? reconcileOrd(ordenProp, keys) : loadOrdIds(clave, keys)));
@@ -7649,7 +7702,7 @@ const OrderableGrid = ({ clave, items, cols = 3, gap = 9, orderable = true, modo
         <div key={it.key} className="ord-wrap" data-ord-clave={clave}
           style={it.span === "full" ? { gridColumn: "1 / -1" } : it.span ? { gridColumn: `span ${it.span}` } : undefined}
           {...(orderable ? arrastrable(clave, idsPresentes, i, guardarNuevoOrden,
-            { delay: editando ? 130 : 430, editando, onActivar: () => setModoOrden(clave) }) : {})}>
+            { delay: editando ? 130 : 430, editando, onActivar: () => setModoOrden(clave), ...(onUnir ? { onUnir, puedeUnir } : {}) }) : {})}>
           {render(it, editando, i, ordered.length, ordered)}
         </div>
       ))}
@@ -17299,7 +17352,7 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, p
 };
 
 const WIDGETS_KEY = "forja-home-widgets";
-const leerWidgets = () => { try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [] } : { orden: [], ocultos: [], extra: ["descanso"] }; } catch { return { orden: [], ocultos: [], extra: ["descanso"] }; } };
+const leerWidgets = () => { const vacio = { orden: [], ocultos: [], extra: ["descanso"], carpetas: [] }; try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [], carpetas: Array.isArray(j.carpetas) ? j.carpetas.filter((c) => c && c.id && Array.isArray(c.items)) : [] } : vacio; } catch { return vacio; } };
 const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
 /* ═══ HOY — diseño de referencia (iPhone): cabecera con fecha y clima, tira semanal, entreno, estado corporal y cuatro fichas ═══ */
 // Arriba quedan fijos el entreno, el check-in y el último entreno; todo lo demás vuelve a ser ficha (anillos, clima, calendario…). calsueno/esfuerzo ya se ven en «Estado corporal».
@@ -17389,6 +17442,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const [fechaVista, setFechaVista] = useState(null);
   const [wCfg, setWCfg] = useState(leerWidgets);
   const [wOpen, setWOpen] = useState(false);
+  const [carpetaAb, setCarpetaAb] = useState(null);
   const [foodHoy, setFoodHoy] = useState(false);
   const [diaSheet, setDiaSheet] = useState(null);   // "plan" | "sesion" | null
   const [diaIso, setDiaIso] = useState(null);        // día abierto en el detalle completo del calendario
@@ -17937,31 +17991,83 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     }
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
+  const carpetas = wCfg.carpetas || [];
+  const enCarpeta = new Set(carpetas.flatMap((c) => c.items));
+  carpetas.forEach((c) => { WID["f:" + c.id] = { Icon: FolderOpen, label: c.nombre || "Carpeta", carpeta: c }; });
   const esOpc = (k) => !!(WID[k] && WID[k].opcional);
-  const habilitado = (k) => !!WID[k] && k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && (!esOpc(k) || wCfg.extra.includes(k));
+  const habilitado = (k) => !!WID[k] && k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && !enCarpeta.has(k) && (!esOpc(k) || wCfg.extra.includes(k));
   const idsTodos = Object.keys(WID);
   const ordenBase = wCfg.orden.length ? wCfg.orden : ORDEN_FICHAS;
   const idsOrden = [...ordenBase.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !ordenBase.includes(k))];
   const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
-  const setW = (orden, ocultos, extra) => { const n = { orden, ocultos, extra: extra || wCfg.extra }; setWCfg(n); guardarWidgets(n); };
+  const setW = (orden, ocultos, extra, car) => { const n = { orden, ocultos, extra: extra || wCfg.extra, carpetas: car || wCfg.carpetas || [] }; setWCfg(n); guardarWidgets(n); };
   const mover = (k, dlt) => { const o = [...idsOrden], i = o.indexOf(k), j = i + dlt; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setW(o, wCfg.ocultos); };
   const alternar = (k) => setW(idsOrden, wCfg.ocultos.includes(k) ? wCfg.ocultos.filter((x) => x !== k) : [...wCfg.ocultos, k]);
-  const quitar = (k) => { if (esOpc(k)) setW(idsOrden.filter((x) => x !== k), wCfg.ocultos, wCfg.extra.filter((x) => x !== k)); else setW(idsOrden, [...wCfg.ocultos.filter((x) => x !== k), k]); };
+  const quitar = (k) => { if (k.startsWith("f:")) return disolver(k.slice(2)); if (esOpc(k)) setW(idsOrden.filter((x) => x !== k), wCfg.ocultos, wCfg.extra.filter((x) => x !== k)); else setW(idsOrden, [...wCfg.ocultos.filter((x) => x !== k), k]); };
   const agregar = (k) => { if (esOpc(k)) setW([...idsOrden, k], wCfg.ocultos, [...wCfg.extra.filter((x) => x !== k), k]); else setW(idsOrden, wCfg.ocultos.filter((x) => x !== k)); };
-  const disponibles = idsTodos.filter((k) => k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && ((esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k))));
+  const disponibles = idsTodos.filter((k) => k !== "semana" && k !== "records" && !k.startsWith("f:") && !enCarpeta.has(k) && !HOY_FIJOS.includes(k) && ((esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k))));
+  // Carpetas: soltar una ficha sobre otra las junta; en la carpeta se renombra y se saca lo que sobre.
+  const puedeUnir = (a, b) => !a.startsWith("f:") && !!WID[a] && !!WID[b] && !WID[a].full && !WID[b].full && !!(WID[a].tile) && (b.startsWith("f:") || !!(WID[b].tile));
+  const unir = (a, b) => {
+    if (!puedeUnir(a, b)) return;
+    if (b.startsWith("f:")) {
+      const cid = b.slice(2);
+      setW(idsOrden.filter((k) => k !== a), wCfg.ocultos, wCfg.extra, carpetas.map((c) => c.id === cid ? { ...c, items: [...c.items, a] } : c));
+    } else {
+      const id = uid();
+      setW(idsOrden.filter((k) => k !== a).map((k) => k === b ? "f:" + id : k), wCfg.ocultos, wCfg.extra, [...carpetas, { id, nombre: "Carpeta", items: [b, a] }]);
+      setCarpetaAb(id);
+    }
+  };
+  const disolver = (cid) => {
+    const c = carpetas.find((x) => x.id === cid); if (!c) return;
+    const o = [...idsOrden], p = o.indexOf("f:" + cid);
+    if (p < 0) o.push(...c.items); else o.splice(p, 1, ...c.items);
+    setW(o, wCfg.ocultos, wCfg.extra, carpetas.filter((x) => x.id !== cid)); setCarpetaAb(null);
+  };
+  const sacar = (cid, k) => {
+    const c = carpetas.find((x) => x.id === cid); if (!c) return;
+    const resto = c.items.filter((x) => x !== k);
+    if (resto.length <= 1) { const o = [...idsOrden], p = o.indexOf("f:" + cid); o.splice(p < 0 ? o.length : p, p < 0 ? 0 : 1, ...resto, k); setW(o, wCfg.ocultos, wCfg.extra, carpetas.filter((x) => x.id !== cid)); setCarpetaAb(null); return; }
+    const o = [...idsOrden], p = o.indexOf("f:" + cid); o.splice(p + 1, 0, k);
+    setW(o, wCfg.ocultos, wCfg.extra, carpetas.map((x) => x.id === cid ? { ...x, items: resto } : x));
+  };
+  const renombrar = (cid, nombre) => setW(idsOrden, wCfg.ocultos, wCfg.extra, carpetas.map((c) => c.id === cid ? { ...c, nombre } : c));
+  const carpetaSel = carpetas.find((c) => c.id === carpetaAb);
+  const carpetaSheet = (
+    <Sheet open={!!carpetaSel} onClose={() => setCarpetaAb(null)} title="" tall>
+      {carpetaSel && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <input value={carpetaSel.nombre} maxLength={24} aria-label="Nombre de la carpeta" onChange={(e) => renombrar(carpetaSel.id, e.target.value)}
+            onBlur={(e) => { if (!e.target.value.trim()) renombrar(carpetaSel.id, "Carpeta"); }}
+            style={{ textAlign: "center", fontSize: 24, fontWeight: 850, background: "transparent", border: "none", outline: "none", color: P.text, width: "100%", padding: "4px 0" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+            {carpetaSel.items.filter((k) => WID[k] && WID[k].tile).map((k) => (
+              <div key={k} style={{ position: "relative", minWidth: 0 }}>
+                <MetricCard {...WID[k].tile} onClick={WID[k].tile.on} />
+                <button onClick={() => sacar(carpetaSel.id, k)} aria-label="Sacar de la carpeta"
+                  style={{ position: "absolute", top: -8, left: -8, width: 28, height: 28, borderRadius: 14, background: P.text, color: P.s1, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={15} strokeWidth={3} /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
   const widgetsNodo = (
     <div className="ord-group">
       <OrderableGrid clave={claveHome + "-w"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
-        orden={idsVisibles} onOrden={(nuevo) => setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos)}
+        orden={idsVisibles} onUnir={unir} puedeUnir={puedeUnir} onOrden={(nuevo) => setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos)}
         items={idsVisibles.map((k, i) => {
           if (WID[k].full) return { key: k, span: "full" };
-          const mediaW = (x) => !!(WID[x] && (WID[x].tile || WID[x].flex));
+          const mediaW = (x) => !!(WID[x] && (WID[x].tile || WID[x].flex || WID[x].carpeta));
           let ini = i; while (ini > 0 && mediaW(idsVisibles[ini - 1])) ini--;
           let fin = i; while (fin < idsVisibles.length - 1 && mediaW(idsVisibles[fin + 1])) fin++;
           return { key: k, span: (fin - ini + 1) % 2 === 1 && i === fin ? "full" : undefined };
         })}
         render={(it) => {
           const w = WID[it.key];
+          if (w.carpeta) return <CarpetaFicha nombre={w.label} iconos={w.carpeta.items.map((m) => WID[m] && WID[m].Icon).filter(Boolean).slice(0, 4)} onAbrir={() => setCarpetaAb(w.carpeta.id)} />;
           if (w.full) return <div style={{ minWidth: 0 }}>{w.nodo}</div>;
           if (w.flex) return <div style={{ minWidth: 0, height: "100%" }}>{it.span === "full" ? w.nodo : w.nodoMedio}</div>;
           return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
@@ -17999,7 +18105,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             </div>
           );
         })}
-        <button onClick={() => setW([], [], [])} aria-label="Restablecer" title="Restablecer"
+        <button onClick={() => setW([], [], [], [])} aria-label="Restablecer" title="Restablecer"
           style={{ alignSelf: "flex-start", marginTop: 18, height: 42, padding: "0 16px", borderRadius: 21, background: P.s2, color: P.text, display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 650 }}><RotateCcw size={16} /> Restablecer</button>
       </div>
     </Sheet>
@@ -18149,6 +18255,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       <OrderDoneBar show={modoOrden === claveHome + "-w" || modoOrden === claveHome + "-fijos"} onDone={() => setModoOrden(null)} />
       {instrSheet}
       {widgetsSheet}
+      {carpetaSheet}
       <FoodLookupSheet open={foodHoy} onClose={() => setFoodHoy(false)} toast={toast}
         meals={savePlan ? ((plan.nutrition && plan.nutrition.meals) || []) : null}
         onAdd={savePlan ? (mealId, it) => {
