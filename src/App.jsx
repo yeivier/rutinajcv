@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v645";
+const BUILD = "v646";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17882,6 +17882,62 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     const cd = plan && plan.athlete && plan.athlete.compDate ? Math.ceil((new Date(plan.athlete.compDate + "T12:00:00") - new Date(todayKey + "T12:00:00")) / 864e5) : null;
     WID.competencia = { Icon: Award, label: "Competencia", desc: "Cuenta atrás a tu competencia", opcional: true, tile: { k: "competencia", Icon: Award, label: "Competencia", value: cd != null && cd >= 0 ? String(cd) : "—", unit: "días",
       meta: cd != null && cd >= 0 ? { pct: Math.max(0, Math.min(100, 100 * (1 - cd / 112))), l1: "Cuenta regresiva", l2: cd > 112 ? "Falta para tu prep de 16 sem" : "Prep de 16 semanas" } : { pct: 0, l1: "Sin fecha definida", l2: "Fíjala en tu perfil" }, on: () => setStatDetail("racha") } };
+    // ── 10 widgets de entrenamiento calculados con tu propio historial (opcionales) ──
+    {
+      const ses = (history.sessions || []).map((x) => ({ t: new Date(x.date).getTime(), vol: +x.volume || 0, min: +x.durationMin || 0, ser: +x.setsDone || 0, prs: (x.prs || []).length, d: diaCL(new Date(x.date).getTime()) })).filter((x) => isFinite(x.t));
+      const ahora = Date.now(), D = 864e5;
+      const en = (desde, hasta) => ses.filter((x) => x.t >= ahora - desde * D && x.t < ahora - hasta * D);
+      const sum = (a, k) => a.reduce((n, x) => n + x[k], 0);
+      const sem0 = en(7, 0), sem1 = en(14, 7);
+      const pct = (v, m) => Math.max(0, Math.min(100, (v / m) * 100));
+      const verde = "#34D85D", amar = "#FDCA17", rojo = "#FF3533";
+      const mk = (k, Icon, label, desc, value, unit, meta) => { WID[k] = { Icon, label, desc, opcional: true, tile: { k, Icon, label, value: String(value), unit, meta, on: () => setStatDetail("racha") } }; };
+      // 1 · Sesiones de los últimos 7 días
+      mk("w_ses7", Activity, "Sesiones 7 días", "Cuántas veces entrenaste esta semana móvil", sem0.length, sem0.length === 1 ? "sesión" : "sesiones",
+        { pct: pct(sem0.length, 4), color: sem0.length >= 3 ? verde : sem0.length >= 2 ? amar : rojo, l1: `Semana anterior: ${sem1.length}`, l2: sem0.length >= sem1.length ? "Mantienes o subes el ritmo" : "Vas por debajo de la semana pasada" });
+      // 2 · Tiempo entrenado
+      const min0 = sum(sem0, "min"), min1 = sum(sem1, "min");
+      mk("w_tiempo", Timer, "Tiempo entrenado", "Minutos totales en los últimos 7 días", min0 >= 90 ? (min0 / 60).toFixed(1).replace(".", ",") : min0, min0 >= 90 ? "h" : "min",
+        { pct: pct(min0, 240), l1: `Semana anterior: ${min1 >= 90 ? (min1 / 60).toFixed(1).replace(".", ",") + " h" : min1 + " min"}`, l2: "Meta sugerida: 4 h" });
+      // 3 · Series totales
+      const ser0 = sum(sem0, "ser"), ser1 = sum(sem1, "ser");
+      mk("w_series", Layers, "Series totales", "Series completadas en los últimos 7 días", ser0, "series",
+        { pct: pct(ser0, 80), l1: `Semana anterior: ${ser1}`, l2: ser0 >= ser1 ? "Volumen estable o al alza" : "Menos series que la semana pasada" });
+      // 4 · Duración media
+      const ult10 = [...ses].sort((a, b) => b.t - a.t).slice(0, 10).filter((x) => x.min > 0);
+      const durM = ult10.length ? Math.round(sum(ult10, "min") / ult10.length) : null;
+      mk("w_durmedia", Gauge, "Duración media", "Minutos por sesión en tus últimos 10 entrenos", durM == null ? "—" : durM, "min",
+        durM == null ? { pct: 0, l1: "Aún sin datos", l2: "Registra tus entrenos" } : { pct: pct(durM, 90), color: durM <= 75 ? verde : durM <= 90 ? amar : rojo, l1: "Ideal: 45–75 min", l2: durM <= 75 ? "Sesiones eficientes" : "Sesiones largas: cuida el descanso" });
+      // 5 · Día más fuerte
+      const por = [0, 0, 0, 0, 0, 0, 0];
+      en(56, 0).forEach((x) => { por[new Date(x.d + "T12:00:00").getDay()] += 1; });
+      const nomD = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const mxD = Math.max(...por), iD = por.indexOf(mxD);
+      mk("w_diafuerte", Flame, "Día más fuerte", "El día de la semana que más entrenas (8 semanas)", mxD > 0 ? nomD[iD].slice(0, 3) : "—", mxD > 0 ? "" : "",
+        mxD > 0 ? { pct: pct(mxD, 8), l1: `${mxD} sesiones en 8 semanas`, l2: `Tu día de ${nomD[iD].toLowerCase()} es el más constante` } : { pct: 0, l1: "Aún sin datos", l2: "Entrena unas semanas" });
+      // 6 · Mejor sesión (volumen)
+      const mejor = ses.length ? Math.max(...ses.map((x) => x.vol)) : 0;
+      const ultS2 = [...ses].sort((a, b) => b.t - a.t)[0];
+      mk("w_mejorsesion", Trophy, "Mejor sesión", "Mayor volumen (kg) que has movido en un entreno", mejor ? Math.round(mejor).toLocaleString("es-CL") : "—", mejor ? "kg" : "",
+        mejor && ultS2 ? { pct: pct(ultS2.vol, mejor), l1: `Última: ${Math.round(ultS2.vol).toLocaleString("es-CL")} kg`, l2: ultS2.vol >= mejor ? "¡Nuevo máximo!" : `Al ${Math.round(pct(ultS2.vol, mejor))}% de tu récord` } : { pct: 0, l1: "Aún sin sesiones", l2: "Registra tu primer entreno" });
+      // 7 · Récords 30 días
+      const rec30 = sum(en(30, 0), "prs");
+      mk("w_prs30", Medal, "Récords 30 días", "Marcas personales rotas en el último mes", rec30, rec30 === 1 ? "récord" : "récords",
+        { pct: pct(rec30, 6), color: rec30 >= 3 ? verde : rec30 >= 1 ? amar : undefined, l1: "Meta: 1 por semana", l2: rec30 ? "Estás progresando" : "El próximo puede ser hoy" });
+      // 8 · Constancia (4 semanas con ≥3 sesiones)
+      const semOk = [0, 1, 2, 3].filter((i) => en((i + 1) * 7, i * 7).length >= 3).length;
+      mk("w_constancia", Award, "Constancia", "Semanas con 3 o más entrenos, de las últimas 4", semOk, "/ 4",
+        { pct: pct(semOk, 4), color: semOk >= 3 ? verde : semOk >= 2 ? amar : rojo, l1: "Meta: 3 entrenos por semana", l2: semOk === 4 ? "Mes perfecto" : semOk >= 2 ? "Buen ritmo, sigue" : "Súbele frecuencia" });
+      // 9 · Semanas seguidas entrenando
+      let seg = 0; while (seg < 52 && en((seg + 1) * 7, seg * 7).length > 0) seg++;
+      mk("w_semseguidas", TrendingUp, "Semanas seguidas", "Semanas consecutivas con al menos un entreno", seg, seg === 1 ? "semana" : "semanas",
+        { pct: pct(seg, 12), color: seg >= 4 ? verde : undefined, l1: "Meta: 12 semanas", l2: seg >= 12 ? "Hábito consolidado" : seg === 0 ? "Entrena hoy y arranca la racha" : "No cortes la cadena" });
+      // 10 · Carga aguda vs crónica
+      const aguda = sum(sem0, "vol"), cron = sum(en(28, 0), "vol") / 4;
+      const rel = cron > 0 ? aguda / cron : null;
+      mk("w_carga", Zap, "Carga de entreno", "Volumen de esta semana vs tu promedio de 4 semanas", rel == null ? "—" : rel.toFixed(2).replace(".", ","), rel == null ? "" : "×",
+        rel == null ? { pct: 0, l1: "Aún sin datos", l2: "Necesita unas semanas" } : { pct: pct(rel, 2), color: rel >= 0.8 && rel <= 1.3 ? verde : rel <= 1.5 ? amar : rojo, l1: "Zona óptima: 0,8–1,3", l2: rel > 1.5 ? "Carga alta: riesgo de lesión" : rel > 1.3 ? "Subiste mucho el volumen" : rel < 0.8 ? "Carga baja: puedes subir" : "Carga bien dosificada" });
+    }
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
   const esOpc = (k) => !!(WID[k] && WID[k].opcional);
