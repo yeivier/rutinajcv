@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v643";
+const BUILD = "v644";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -34866,6 +34866,7 @@ const SECTION_LABELS = {
 const AtajosTab = ({ toast, sid }) => {
   // El atajo llama directo al servidor (sin abrir el navegador); la clave es personal.
   const [clave, setClave] = useState("");
+  const [pasos, setPasos] = useState(false);
   useEffect(() => {
     if (!sid) return;
     let vivo = true;
@@ -34887,8 +34888,35 @@ const AtajosTab = ({ toast, sid }) => {
       <ScreenTitle title="Atajos de iPhone"
         sub="Anota una serie desde un ícono de tu pantalla de inicio." />
 
-      {/* El paso a paso, con los nombres que muestra la app Atajos (guía oficial de Apple, es). */}
-      <Card style={{ padding: "16px 16px", marginBottom: SP.section }}>
+      {/* Los atajos como en la app Atajos de iOS: fichas de color con ícono y nombre.
+          Un toque copia la URL de esa acción (lista para pegar en el paso «Texto»). */}
+      <div style={{ background: "rgba(0,0,0,.55)", border: `1px solid ${P.line || "rgba(255,255,255,.08)"}`, borderRadius: 30, padding: 8,
+        display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
+        {FX_ACCIONES.map((a) => {
+          const [c1, c2] = FX_COLORES[a.id] || ["#8e8e93", "#636366"];
+          const url = urlDe(a);
+          return (
+            <button key={a.id} onClick={() => copiar(url)} aria-label={`Copiar URL: ${a.label}`}
+              style={{ all: "unset", boxSizing: "border-box", cursor: "pointer", minHeight: 96, borderRadius: 22, padding: "14px 14px 13px",
+                background: `linear-gradient(145deg, ${c1}, ${c2})`, color: "#fff", display: "flex", flexDirection: "column",
+                justifyContent: "space-between", WebkitTapHighlightColor: "transparent" }}>
+              <a.icono size={26} strokeWidth={2.1} />
+              <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-.01em" }}>{a.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ ...TYPE.caption, color: P.faint, textAlign: "center", lineHeight: 1.5, marginTop: 10 }}>
+        Toca un atajo para copiar su URL.
+      </div>
+
+      <button onClick={() => setPasos((v) => !v)} aria-expanded={pasos}
+        style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%",
+          marginTop: 14, padding: "10px 0", ...TYPE.footnote, color: P.dim, WebkitTapHighlightColor: "transparent" }}>
+        <Info size={15} /> Cómo crear el atajo <ChevronDown size={15} style={{ transform: pasos ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+      </button>
+      {pasos && (
+      <Card style={{ padding: "16px 16px", marginTop: 12 }}>
         <div style={{ ...TYPE.subhead, color: P.text, marginBottom: 12 }}>Crear el atajo (una sola vez)</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {[
@@ -34896,6 +34924,7 @@ const AtajosTab = ({ toast, sid }) => {
             <>Agrega una acción <b>Solicitar entrada</b> por cada dato que quieras escribir (peso, repeticiones, RIR). En «Tipo de entrada» deja <b>Número</b>.</>,
             <>Agrega la acción <b>Texto</b>, pega la URL de abajo y, justo después de cada <b>=</b> de <b>kg</b>, <b>reps</b> y <b>rir</b>, toca el hueco e inserta la variable de su pregunta.</>,
             <>Agrega <b>Obtener contenido de URL</b> (no «Abrir URL») y elige como URL la variable <b>Texto</b>. Así no se abre el navegador ni pide login: FORJA anota la serie sola.</>,
+            <>Agrega <b>Mostrar notificación</b> y elige <b>Contenido de la URL</b>: al terminar te dice, por ejemplo, «✓ Serie 2/4 · Pull down».</>,
             <>Toca <b>Listo</b>. Para la pantalla de inicio: ⓘ del atajo → <b>Agregar a pantalla de inicio</b>.</>,
           ].map((t, i) => (
             <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -34907,46 +34936,7 @@ const AtajosTab = ({ toast, sid }) => {
         <div style={{ ...TYPE.caption, color: P.faint, lineHeight: 1.5, marginTop: 14 }}>
           Al tocar el ícono se abre el teclado numérico, escribes los números y FORJA los anota en tu sesión en curso (la app debe estar abierta o en segundo plano; se aplica en segundos).
         </div>
-      </Card>
-
-      <div className="mono" style={{ margin: "0 4px 8px", letterSpacing: ".08em" }}>Acciones disponibles</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.stack }}>
-        {FX_ACCIONES.map((a) => {
-          const url = urlDe(a);
-          return (
-            <Card key={a.id} style={{ padding: "14px 15px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-                <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, background: P.s3,
-                  display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
-                  <a.icono size={15} strokeWidth={2.2} />
-                </span>
-                <div style={{ ...TYPE.headline, color: P.text, flex: 1, minWidth: 0 }}>{a.label}</div>
-              </div>
-              <div style={{ ...TYPE.footnote, color: P.faint, lineHeight: 1.45, marginBottom: 9 }}>{a.desc}</div>
-              {a.params.length > 0 && (
-                <div style={{ marginBottom: 9 }}>
-                  {a.params.map((p) => (
-                    <div key={p.k} style={{ display: "flex", gap: 8, padding: "3px 0", ...TYPE.caption, color: P.faint }}>
-                      <span style={{ fontFamily: "inherit",
-                        fontWeight: 700, color: P.dim, minWidth: 62 }}>{p.k}</span>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        {p.label} · {p.tipo}{p.req ? " · obligatorio" : ""}{p.nota ? ` — ${p.nota}` : ""}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div style={{ fontFamily: "inherit",
-                fontSize: 11.5, color: P.dim, background: P.s3, borderRadius: 8,
-                padding: "9px 10px", marginBottom: 8, wordBreak: "break-all", lineHeight: 1.5,
-                userSelect: "all", WebkitUserSelect: "all" }}>{url}</div>
-              <Btn kind="line" small onClick={() => copiar(url)} style={{ width: "100%" }}>
-                <Copy size={14} /> Copiar URL
-              </Btn>
-            </Card>
-          );
-        })}
-      </div>
+      </Card>)}
 
       <div style={{ ...TYPE.caption, color: P.faint, textAlign: "center", lineHeight: 1.5, marginTop: SP.section }}>
         El atajo registra sobre la sesión que tengas en curso. Si no hay
@@ -43006,6 +42996,11 @@ class ErrorBoundary extends React.Component {
    pestaña cualquiera.
    ═══════════════════════════════════════════════════════════════════════ */
 const FX_PARAM = "fx";
+// Colores de las fichas de Atajos (mismo aire que la app Atajos de iOS).
+const FX_COLORES = {
+  serie: ["#f58a66", "#e8694a"], reps: ["#5a6fd6", "#3e4fb5"], peso: ["#c99358", "#a8763f"],
+  ejercicio: ["#8b95a6", "#6b7587"], descanso: ["#4fb3a9", "#2f8f87"], terminar: ["#8a62d6", "#6a45b5"],
+};
 
 // Catálogo de acciones. Es la única fuente de verdad: de acá salen tanto
 // el ejecutor como la pantalla de ayuda que muestra las URLs.
