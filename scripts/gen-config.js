@@ -35,7 +35,7 @@ process.on("exit", (code) => {
     "oauth-authorize.html", "_headers", "_redirects"];
   for (const f of fs.readdirSync(raiz)) if (/^chunk-.*\.js$/.test(f)) archivos.push(f);
   for (const f of archivos) if (fs.existsSync(path.join(raiz, f))) fs.copyFileSync(path.join(raiz, f), path.join(salida, f));
-  for (const d of ["icons", "privacy"]) if (fs.existsSync(path.join(raiz, d))) fs.cpSync(path.join(raiz, d), path.join(salida, d), { recursive: true });
+  for (const d of ["icons", "privacy", "fonts"]) if (fs.existsSync(path.join(raiz, d))) fs.cpSync(path.join(raiz, d), path.join(salida, d), { recursive: true });
   console.log("[forja] dist/ listo para Cloudflare");
 });
 
