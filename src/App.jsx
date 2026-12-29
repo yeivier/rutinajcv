@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v649";
+const BUILD = "v650";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6981,14 +6981,14 @@ const GlobalStyle = () => {
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjTabIn2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-    .fj .tabIn { animation: fjTabIn2 300ms cubic-bezier(.22,1,.36,1) both; }
+    .fj .tabIn { animation: fjTabIn2 300ms cubic-bezier(.22,1,.36,1) backwards; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .fj .sheetIn { animation: fjSheetUp2 360ms cubic-bezier(.32,.72,0,1); }
     .fj .sheetOut { animation-duration: 260ms; }
     .fj .scrimIn { animation-duration: 300ms; }
     .fj .scrimOut { animation-duration: 240ms; }
     .fj .modalIn { animation-duration: 280ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
-    .fj .paneIn { animation-duration: 340ms; animation-timing-function: cubic-bezier(.22,1,.36,1); will-change: transform, opacity; }
+    .fj .paneIn { animation-duration: 340ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
     .fj { -webkit-tap-highlight-color: transparent; }
     .fj button, .fj [role="button"], .fj a, .fj input, .fj .fj-card { transition-property: transform, opacity, background-color, border-color, box-shadow; transition-duration: 220ms; transition-timing-function: cubic-bezier(.22,1,.36,1); }
     .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.96); transition-duration: 90ms; }
