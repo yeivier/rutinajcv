@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import {
-  Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare,
+  Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare, MessageSquarePlus,
   Camera, Keyboard, MoreVertical, Gauge, Delete, Lightbulb, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v654";
+const BUILD = "v655";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -13465,6 +13465,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
+              {!st.comment && cmtKey !== restKey(r.ei, r.si) && puedeEditar && (
+                <button onClick={(e) => { e.stopPropagation(); openCmt(restKey(r.ei, r.si)); }} aria-label={`Agregar nota a la ${dónde}`}
+                  style={{ position: "absolute", right: -5, top: -5, width: 22, height: 22, borderRadius: 11, background: SES.bg, color: SES.faint, boxShadow: `0 0 0 1px ${SES.line}`, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+                  <MessageSquarePlus size={12} strokeWidth={2.2} />
+                </button>
+              )}
               </span>
               {antesDe(r, st)}
               <NumCell {...celda} hecha={!!st.done} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
@@ -14566,6 +14572,9 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <RuedaTipo key={`${tipoEn.ei}-${tipoEn.si}`} items={items} valor={st.type || "normal"} onChange={(k) => patchSet(tipoEn.ei, tipoEn.si, { type: k })} />
               {MULTI_LEG_TYPES[st.type] && <div style={{ fontSize: 13, color: SES.faint, lineHeight: 1.4, marginTop: 10 }}>{MULTI_LEG_TYPES[st.type].hint}</div>}
               {(st.type || "normal") === "warmup" && <div style={{ fontSize: 13, color: SES.faint, marginTop: 10 }}>El calentamiento no cuenta en el volumen.</div>}
+              <div style={{ marginTop: 14 }}>
+                <NotaSerieInput key={`n-${tipoEn.ei}-${tipoEn.si}`} valor={st.comment || ""} onGuardar={(v) => setVal(tipoEn.ei, tipoEn.si, "comment", v)} onEnter={() => setTipoEn(null)} />
+              </div>
             </>
           );
         })()}
