@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v653";
+const BUILD = "v654";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -477,6 +477,8 @@ let TAB_ACTIVO = "#C8F000"; // pestaña activa de la barra inferior
 let LIMA = "#C8F000";      // acento vivo de FORJA (lima de fábrica; sigue al acento elegido)
 let ACC_ALL = false;       // acento rosa / tema rosa: anillos, barras y gráficos toman el acento
 const tinte = (c) => (ACC_ALL ? LIMA : c);
+// Para varias series en el modo rosa: el mismo rosa con distinta intensidad (se distinguen sin salirse de la paleta).
+const tinteN = (c, a) => (ACC_ALL ? hexRgba(LIMA, a) : c);
 let ACCENT = "tema";
 try {
   ACCENT = window.localStorage.getItem("forja-accent") || "tema";
@@ -17417,8 +17419,8 @@ const EstadoCorporal = ({ history, onAbrir }) => {
   const rec = g("recup"), sue = g("sueno"), esf = g("esfuerzo");
   const items = [
     rec && { foco: "rec", label: "Recuperación", txt: `${Math.round(rec.ultimo.v)}%`, pct: rec.ultimo.v, color: recZona(rec.ultimo.v) },
-    sue && { foco: "horas", label: "Sueño", txt: hm(sue.ultimo.v), pct: (sue.ultimo.v / 8) * 100, color: "#9369FB" },
-    esf && { foco: "esfuerzo", label: "Esfuerzo", txt: String(Math.round(esf.ultimo.v * 10) / 10).replace(".", ","), pct: (esf.ultimo.v / 21) * 100, color: "#FDCA17" },
+    sue && { foco: "horas", label: "Sueño", txt: hm(sue.ultimo.v), pct: (sue.ultimo.v / 8) * 100, color: tinte("#9369FB") },
+    esf && { foco: "esfuerzo", label: "Esfuerzo", txt: String(Math.round(esf.ultimo.v * 10) / 10).replace(".", ","), pct: (esf.ultimo.v / 21) * 100, color: tinte("#FDCA17") },
   ].filter(Boolean);
   if (!items.length) return null;
   return (
@@ -18640,7 +18642,8 @@ const chartTooltipStyle = { background: P.s2, border: `1px solid ${P.line}`, bor
    sobre la curva y arriba aparece el valor exacto con su fecha y el cambio
    contra el punto anterior. Debajo, mínimo · promedio · máximo del tramo.
    Sirve para línea (evolución) y barras (valores día a día). */
-const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec = 1, meta, badge, pctVsFirst }) => {
+const ScrubChart = ({ data, unit = "", color: colorProp, height = 190, kind = "line", dec = 1, meta, badge, pctVsFirst }) => {
+  const color = tinte(colorProp);
   const pts = (data || []).filter((x) => x && isFinite(+x.v));
   const boxRef = useRef(null);
   const [w, setW] = useState(320);
@@ -18741,8 +18744,9 @@ const ScrubChart = ({ data, unit = "", color, height = 190, kind = "line", dec =
 };
 // Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
 // ficha, su gráfico y su detalle, para reconocerla de un vistazo.
-const COL_M = { peso: "#6CB8FF", sueno: "#A583FF", pasos: "#2DFFA8", recup: "#3DFFE8", volumen: "#FFD60A", racha: "#2DC8FF",
+const COL_M_BASE = { peso: "#6CB8FF", sueno: "#A583FF", pasos: "#2DFFA8", recup: "#3DFFE8", volumen: "#FFD60A", racha: "#2DC8FF",
   calsueno: "#A583FF", esfuerzo: "#FFD60A", comidas: "#2DFFA8", fuerza: "#2DC8FF", rhr: "#FF6B6B", hrv: "#5CEBFF", strain: "#FFD60A", series: "#A583FF", sesiones: "#6CB8FF" };
+const COL_M = new Proxy(COL_M_BASE, { get: (t, k) => tinte(t[k]) });
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={tinte(accent)} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={ACC_ALL ? LIMA : (color || P.text)} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -19969,7 +19973,7 @@ const DashStat = ({ label, value, unit }) => (
 const REC_DIA = 86400000;
 const recKey = (iso) => String(iso || "").slice(0, 10);
 const recAddDias = (key, n) => new Date(new Date(key + "T12:00:00Z").getTime() + n * REC_DIA).toISOString().slice(0, 10);
-const recZona = (v) => (v >= 67 ? "#34D85D" : v >= 34 ? "#FDCA17" : "#FF3533");
+const recZona = (v) => tinte(v >= 67 ? "#34D85D" : v >= 34 ? "#FDCA17" : "#FF3533");
 const REC_AZUL = "#6FA3E0", REC_SUENO = "#7C9DBA";
 const recDiaTxt = (key) => { const d = new Date(key + "T12:00:00Z"); return { w: d.toLocaleDateString("es-CL", { weekday: "short", timeZone: "UTC" }).replace(".", ""), n: d.getUTCDate() }; };
 const recFechaCorta = (key) => { const d = new Date(key + "T12:00:00Z"); return `${d.getUTCDate()} ${d.toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase()}.`; };
@@ -19994,17 +19998,17 @@ const REC_METRICAS = {
       "Considera la duración, la eficiencia y la consistencia. Dormir de forma regular es de lo que más pesa en la recuperación del día siguiente."] },
 };
 Object.assign(REC_METRICAS, {
-  horas: { n: "Horas de sueño", etq: "HORAS SUEÑO", art: "las Horas de sueño", nomCorto: "horas de sueño", unit: "h", dec: 1, bar: true, mejorAlto: true, Icon: Moon, meta: 8, ringMax: 8, color: "#9369FB", lbl: (v) => `${recNum(v, 1)} h`,
+  horas: { n: "Horas de sueño", etq: "HORAS SUEÑO", art: "las Horas de sueño", nomCorto: "horas de sueño", unit: "h", dec: 1, bar: true, mejorAlto: true, Icon: Moon, meta: 8, ringMax: 8, get color() { return tinte("#9369FB"); }, lbl: (v) => `${recNum(v, 1)} h`,
     que: ["Cuántas horas dormiste de verdad cada noche, frente a la meta de 8 h.", "Dormir menos de lo que tu cuerpo necesita acumula deuda de sueño y baja la recuperación, el rendimiento y la síntesis muscular."] },
-  esfuerzo: { n: "Esfuerzo", etq: "ESFUERZO", art: "el Esfuerzo", nomCorto: "esfuerzo", unit: "", dec: 1, bar: true, mejorAlto: null, Icon: Zap, meta: 14, ringMax: 21, color: "#FDCA17", lbl: (v) => recNum(v, 1),
+  esfuerzo: { n: "Esfuerzo", etq: "ESFUERZO", art: "el Esfuerzo", nomCorto: "esfuerzo", unit: "", dec: 1, bar: true, mejorAlto: null, Icon: Zap, meta: 14, ringMax: 21, get color() { return tinte("#FDCA17"); }, lbl: (v) => recNum(v, 1),
     que: ["Cuánta carga cardiovascular acumulaste en el día, en una escala de 0 a 21.", "Entre 10 y 14 es una carga moderada-alta; sobre 14 es un día muy exigente. Compáralo con tu recuperación para decidir cuánto empujar."] },
-  pasos: { n: "Pasos", etq: "PASOS", art: "los Pasos", nomCorto: "pasos", unit: "pasos", dec: 0, bar: true, mejorAlto: true, Icon: Footprints, meta: 12000, ringMax: 12000, color: "#4DFFB4", lbl: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : String(Math.round(v))),
+  pasos: { n: "Pasos", etq: "PASOS", art: "los Pasos", nomCorto: "pasos", unit: "pasos", dec: 0, bar: true, mejorAlto: true, Icon: Footprints, meta: 12000, ringMax: 12000, get color() { return tinte("#4DFFB4"); }, lbl: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : String(Math.round(v))),
     que: ["Los pasos que das cada día, contra tu meta diaria.", "Moverte a diario mejora la salud cardiovascular, el gasto de energía y la recuperación entre sesiones."] },
   peso: { n: "Peso corporal", etq: "PESO", art: "el Peso corporal", nomCorto: "peso", unit: "kg", dec: 1, bar: false, mejorAlto: null, Icon: Scale,
     que: ["Tu peso registrado en el Check-in o importado desde tu balanza o reloj.", "Mira la tendencia de varias semanas, no un día suelto: el agua, la sal y la digestión mueven el peso a diario."] },
 });
 REC_METRICAS.rec.etq = "RECUPERACIÓN"; REC_METRICAS.rec.art = "la Recuperación"; REC_METRICAS.rec.ringMax = 100; REC_METRICAS.rec.lbl = (v) => `${Math.round(v)} %`;
-REC_METRICAS.sueno.etq = "CALIF. SUEÑO"; REC_METRICAS.sueno.art = "la Calificación del sueño"; REC_METRICAS.sueno.ringMax = 100; REC_METRICAS.sueno.color = "#9369FB"; REC_METRICAS.sueno.lbl = (v) => `${Math.round(v)} %`;
+REC_METRICAS.sueno.etq = "CALIF. SUEÑO"; REC_METRICAS.sueno.art = "la Calificación del sueño"; REC_METRICAS.sueno.ringMax = 100; Object.defineProperty(REC_METRICAS.sueno, "color", { get: () => tinte("#9369FB") }); REC_METRICAS.sueno.lbl = (v) => `${Math.round(v)} %`;
 REC_METRICAS.hrv.art = "la Variabilidad de la frecuencia cardíaca"; REC_METRICAS.rhr.art = "la Frecuencia cardíaca en reposo"; REC_METRICAS.resp.art = "la Frecuencia respiratoria";
 const REC_ORDEN = ["rec", "sueno", "horas", "esfuerzo", "pasos", "hrv", "rhr", "resp", "peso"];
 const REC_ANILLOS = ["rec", "sueno", "horas", "esfuerzo", "pasos"];
@@ -22394,7 +22398,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
   useExitEditOnOutside(!!modoOrden, () => setModoOrden(null));
   const COL_COMIDAS = ["#82BFFF", "#4DFFB4", "#FDCA17", "#9369FB", "#3DC8FF", "#55FFEA", "#8DE04B", "#6EEBFF"];
   const macrosHoy = n.meals.reduce((a, m) => { if (!mealChecks[m.id]) return a; const r = kcalComida(m); return { p: a.p + r.p, c: a.c + r.c, f: a.f + r.f }; }, { p: 0, c: 0, f: 0 });
-  const colPct = (p) => (p >= 80 ? "#4DFFB4" : p >= 50 ? "#FDCA17" : p > 0 ? "#3DC8FF" : P.s4);
+  const colPct = (p) => tinte(p >= 80 ? "#4DFFB4" : p >= 50 ? "#FDCA17" : p > 0 ? "#3DC8FF" : P.s4);
   const kcalPlanned = n.meals.reduce((a, m) => a + mealKcal(m), 0);
   const kcalEaten = n.meals.reduce((a, m) => a + (mealChecks[m.id] ? mealKcal(m) : 0), 0);
   const hasMealKcal = kcalPlanned > 0;
@@ -22523,7 +22527,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         </div>
         {((+v.p || 0) > 0 || (+v.c || 0) > 0 || (+v.f || 0) > 0) && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, paddingTop: 14, borderTop: `1px solid ${P.line}` }}>
-            {[["Proteína", v.p, "#82BFFF", macrosHoy.p], ["Carbos", v.c, "#FDCA17", macrosHoy.c], ["Grasas", v.f, "#FF6B6B", macrosHoy.f]].map(([l, val, col, comido]) => (
+            {[["Proteína", v.p, tinteN("#82BFFF",.5), macrosHoy.p], ["Carbos", v.c, tinteN("#FDCA17",.78), macrosHoy.c], ["Grasas", v.f, tinteN("#FF6B6B",1), macrosHoy.f]].map(([l, val, col, comido]) => (
               <div key={l}>
                 <div style={{ fontSize: 17, fontWeight: 700 }}>{l}</div>
                 <div className="num" style={{ fontSize: 14, color: P.faint, marginTop: 2 }}>{Math.round(comido)} / {val ? Math.round(val) : "—"} g</div>
@@ -22583,7 +22587,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         const fmt = (x) => Math.round(x).toLocaleString("es-CL");
         const macroRow = (r, big) => (
           <div style={{ display: "flex", gap: 10, fontSize: big ? 14 : 11.5, color: P.faint, flexWrap: "wrap" }}>
-            {[["P", r.p, "#82BFFF"], ["C", r.c, "#FDCA17"], ["G", r.f, "#FF6B6B"]].map(([l, x, col]) => (
+            {[["P", r.p, tinteN("#82BFFF",.5)], ["C", r.c, tinteN("#FDCA17",.78)], ["G", r.f, tinteN("#FF6B6B",1)]].map(([l, x, col]) => (
               <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}><i style={{ width: 7, height: 7, borderRadius: 4, background: col, display: "inline-block" }} /><span className="num" style={{ color: P.dim, fontWeight: 800 }}>{Math.round(x * 10) / 10} g</span> {l}</span>
             ))}
           </div>
@@ -22599,7 +22603,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                   <span className="num" style={{ fontSize: 44, fontWeight: 800, }}>{fmt(kcalEaten)}</span>
                   <span style={{ fontSize: 15, color: P.faint }}>/ {kcalGoal ? fmt(kcalGoal) : fmt(kcalPlanned)} kcal</span>
                 </div>
-                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, "#82BFFF"], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, "#FDCA17"], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, "#FF6B6B"]].map(([l, eaten, plan_, meta, col]) => {
+                {[["Proteína", eatenMacros.p, plannedMacros.p, v.p, tinteN("#82BFFF",.5)], ["Carbos", eatenMacros.c, plannedMacros.c, v.c, tinteN("#FDCA17",.78)], ["Grasas", eatenMacros.f, plannedMacros.f, v.f, tinteN("#FF6B6B",1)]].map(([l, eaten, plan_, meta, col]) => {
                   const tope = +meta || plan_ || 1;
                   return (
                     <div key={l}>
@@ -25548,8 +25552,8 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
         </div>
         <div>
           <div style={{ display: "flex", height: 10, gap: 3 }} role="img" aria-label="Proporción de macronutrientes">
-            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: "#82BFFF" }} />
-            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: "#FDCA17" }} />
+            <div style={{ flex: Math.max(v.pctP, 1), borderRadius: 5, background: tinteN("#82BFFF",.5) }} />
+            <div style={{ flex: Math.max(v.pctC, 1), borderRadius: 5, background: tinteN("#FDCA17",.78) }} />
             <div style={{ flex: Math.max(v.pctF, 1), borderRadius: 5, background: "#FF6B6B" }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: P.faint }}>
@@ -25563,7 +25567,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
           const meta = +v.tot || +n.kcal || 0;
           if (!suma && !(sp + sc + sf)) return null;
           const dif = meta ? suma - meta : 0;
-          const macros = [["P", sp, +v.p || 0, "#82BFFF"], ["C", sc, +v.c || 0, "#FDCA17"], ["G", sf, +v.f || 0, "#FF6B6B"]];
+          const macros = [["P", sp, +v.p || 0, tinteN("#82BFFF",.5)], ["C", sc, +v.c || 0, tinteN("#FDCA17",.78)], ["G", sf, +v.f || 0, tinteN("#FF6B6B",1)]];
           return (
             <div>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
@@ -25637,7 +25641,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                 </div>
                 {ab && (
                   <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 8, padding: "4px 0 8px" }}>
-                    {[["kcal", "kcal", r ? r.kcal : "", "#9369FB"], ["p", "P g", r ? r.p : "", "#82BFFF"], ["c", "C g", r ? r.c : "", "#FDCA17"], ["f", "G g", r ? r.f : "", "#FF6B6B"]].map(([campo, lab, val, col]) => (
+                    {[["kcal", "kcal", r ? r.kcal : "", "#9369FB"], ["p", "P g", r ? r.p : "", tinteN("#82BFFF",.5)], ["c", "C g", r ? r.c : "", tinteN("#FDCA17",.78)], ["f", "G g", r ? r.f : "", tinteN("#FF6B6B",1)]].map(([campo, lab, val, col]) => (
                       <label key={campo} style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11, color: col, fontWeight: 800 }}>
                         {lab}
                         <Inp type="number" inputMode="decimal" value={val === "" ? "" : val} placeholder="—" onChange={(e) => setIt(campo, e.target.value)} style={{ ...bare, padding: "8px 6px", borderRadius: 10, background: P.s3, textAlign: "center", fontSize: 15, fontWeight: 800, color: P.text }} />
@@ -38470,7 +38474,8 @@ const MasAcordeon = ({ groups, onOpenSearch }) => {
    `TOOLS` lo llena App en cada render con los mismos manejadores que usaba «Más»;
    así cualquier pantalla abre una herramienta sin recibir 20 props. */
 const TOOLS = {};
-const IOS_COL = { naranja: "#FF9F0A", azul: "#0A84FF", rojo: "#FF453A", oro: "#E0A800", teal: "#2FA8C4", verde: "#30D158", violeta: "#8E6CF0", gris: "#7C7C84", celeste: "#32ADE6" };
+const IOS_COL_BASE = { naranja: "#FF9F0A", azul: "#0A84FF", rojo: "#FF453A", oro: "#E0A800", teal: "#2FA8C4", verde: "#30D158", violeta: "#8E6CF0", gris: "#7C7C84", celeste: "#32ADE6" };
+const IOS_COL = new Proxy(IOS_COL_BASE, { get: (t, k) => tinte(t[k]) });
 // Lista agrupada estilo Ajustes/Salud de iPhone: título de grupo en mayúsculas chicas, tarjeta con filas
 // de ícono de color + título + subtítulo + chevron, y separador fino que parte después del ícono.
 const FilasIOS = ({ grupos }) => (
@@ -38661,7 +38666,7 @@ const SectionSwitch = ({ items, value, onChange, style, compact, icons }) => {
           <button key={id} onClick={() => onChange(id)} title={label} aria-label={label} aria-pressed={on}
             style={{ minWidth: 0, textAlign: "center", padding: iconOnly ? "7px 0" : "7px 2px", borderRadius: 8,
               display: "flex", alignItems: "center", justifyContent: "center",
-              background: on ? (oscuro ? "#636366" : "#FFFFFF") : "transparent", color: on ? P.text : (iconOnly ? P.faint : P.text),
+              background: on ? (ACC_ALL ? LIMA : (oscuro ? "#636366" : "#FFFFFF")) : "transparent", color: on ? (ACC_ALL ? PLATE_FG : P.text) : (iconOnly ? P.faint : P.text),
               boxShadow: "none",
               fontSize: tight ? 11.5 : many ? 13 : 13.5, fontWeight: on ? 600 : 500,
               transition: `background ${DUR_ROW}ms ${EASE_STD}, color ${DUR_ROW}ms ${EASE_STD}`,
