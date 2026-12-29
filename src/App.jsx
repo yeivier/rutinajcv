@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v651";
+const BUILD = "v652";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7500,7 +7500,7 @@ function _arSeguir(x, y) {
     if (cand !== _ar.candU) {
       clearTimeout(_ar.tU); _arMergeOff(); _ar.candU = cand;
       if (cand >= 0 && _ar.opts.puedeUnir && _ar.opts.puedeUnir(_ar.ids[_ar.i], _ar.ids[cand])) {
-        _ar.tU = setTimeout(() => { const e = _ordEls(_ar.clave)[cand]; if (e && _ar.activo) { _ar.merge = cand; e.classList.add("ord-merge"); try { navigator.vibrate && navigator.vibrate(10); } catch {} } }, 300);
+        _ar.tU = setTimeout(() => { const e = _ordEls(_ar.clave)[cand]; if (e && _ar.activo) { _ar.merge = cand; e.classList.add("ord-merge"); try { navigator.vibrate && navigator.vibrate(10); } catch {} } }, 140);
       }
     }
     if (cand >= 0) return;
@@ -18003,7 +18003,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const agregar = (k) => { if (esOpc(k)) setW([...idsOrden, k], wCfg.ocultos, [...wCfg.extra.filter((x) => x !== k), k]); else setW(idsOrden, wCfg.ocultos.filter((x) => x !== k)); };
   const disponibles = idsTodos.filter((k) => k !== "semana" && k !== "records" && !k.startsWith("f:") && !enCarpeta.has(k) && !HOY_FIJOS.includes(k) && ((esOpc(k) && !wCfg.extra.includes(k)) || (!esOpc(k) && wCfg.ocultos.includes(k))));
   // Carpetas: soltar una ficha sobre otra las junta; en la carpeta se renombra y se saca lo que sobre.
-  const puedeUnir = (a, b) => !a.startsWith("f:") && !!WID[a] && !!WID[b] && !WID[a].full && !WID[b].full && !!(WID[a].tile) && (b.startsWith("f:") || !!(WID[b].tile));
+  const puedeUnir = (a, b) => !a.startsWith("f:") && !!WID[a] && !!WID[b] && !!(WID[a].tile || WID[a].flex || WID[a].full) && (b.startsWith("f:") || !!(WID[b].tile || WID[b].flex || WID[b].full));
   const unir = (a, b) => {
     if (!puedeUnir(a, b)) return;
     if (b.startsWith("f:")) {
@@ -18038,11 +18038,11 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             onBlur={(e) => { if (!e.target.value.trim()) renombrar(carpetaSel.id, "Carpeta"); }}
             style={{ textAlign: "center", fontSize: 24, fontWeight: 850, background: "transparent", border: "none", outline: "none", color: P.text, width: "100%", padding: "4px 0" }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
-            {carpetaSel.items.filter((k) => WID[k] && WID[k].tile).map((k) => (
-              <div key={k} style={{ position: "relative", minWidth: 0 }}>
-                <MetricCard {...WID[k].tile} onClick={WID[k].tile.on} />
+            {carpetaSel.items.filter((k) => WID[k] && (WID[k].tile || WID[k].flex || WID[k].full)).map((k) => (
+              <div key={k} style={{ position: "relative", minWidth: 0, gridColumn: WID[k].tile ? undefined : "1 / -1" }}>
+                {WID[k].tile ? <MetricCard {...WID[k].tile} onClick={WID[k].tile.on} /> : <div style={{ minWidth: 0 }}>{WID[k].nodo}</div>}
                 <button onClick={() => sacar(carpetaSel.id, k)} aria-label="Sacar de la carpeta"
-                  style={{ position: "absolute", top: -8, left: -8, width: 28, height: 28, borderRadius: 14, background: P.text, color: P.s1, display: "flex", alignItems: "center", justifyContent: "center" }}><X size={15} strokeWidth={3} /></button>
+                  style={{ position: "absolute", top: -8, left: -8, width: 28, height: 28, borderRadius: 14, background: P.text, color: P.s1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}><X size={15} strokeWidth={3} /></button>
               </div>
             ))}
           </div>
