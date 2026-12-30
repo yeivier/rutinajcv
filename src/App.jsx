@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v676";
+const BUILD = "v677";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6536,8 +6536,8 @@ const NavTituloCompacto = ({ clave }) => {
       opacity: on ? 1 : 0, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
       <div style={{ maxWidth: "var(--fj-w)", margin: "0 auto", height: "calc(44px + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: P.bg,
-        borderBottom: `0.5px solid ${P.separatorStrong || P.line}` }}>
+        background: _oscuro() ? "rgba(0,0,0,.66)" : "rgba(255,255,255,.72)",
+        WebkitBackdropFilter: "saturate(180%) blur(22px)", backdropFilter: "saturate(180%) blur(22px)" }}>
         <span style={{ fontSize: 17, fontWeight: 700, color: P.text, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
       </div>
     </div>
@@ -14612,6 +14612,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <RuedaTipo key={`${tipoEn.ei}-${tipoEn.si}`} items={items} valor={st.type || "normal"} onChange={(k) => patchSet(tipoEn.ei, tipoEn.si, { type: k })} />
               {MULTI_LEG_TYPES[st.type] && <div style={{ fontSize: 13, color: SES.faint, lineHeight: 1.4, marginTop: 10 }}>{MULTI_LEG_TYPES[st.type].hint}</div>}
               {(st.type || "normal") === "warmup" && <div style={{ fontSize: 13, color: SES.faint, marginTop: 10 }}>El calentamiento no cuenta en el volumen.</div>}
+              <button onClick={() => { const k = restKey(tipoEn.ei, tipoEn.si); setTipoEn(null); setTimeout(() => openCmt(k), 260); }}
+                style={{ width: "100%", marginTop: 16, minHeight: 52, padding: "12px 18px", borderRadius: 999, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 16, fontWeight: 700 }}>
+                <MessageSquare size={19} style={{ flexShrink: 0 }} />
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{st.comment || "Agregar nota a esta serie"}</span>
+              </button>
             </>
           );
         })()}
@@ -14864,7 +14869,7 @@ const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) =
       {meta ? <span style={{ display: "block", fontSize: 14, color: P.faint }}>{meta}</span> : null}
     </span>
     {play && (
-      <span style={{ height: 52, borderRadius: 14, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700,
+      <span style={{ height: 52, borderRadius: 26, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
         <Play size={18} fill="currentColor" strokeWidth={0} /> {label}
       </span>
@@ -15308,7 +15313,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               {proximo.exs.length} ejercicios · {proximo.exs.reduce((t, e) => t + e.sets.length, 0)} series · {estimateSessionMin(proximo.exs.reduce((t, e) => t + e.sets.length, 0))} min
             </div>
             <button onClick={() => empezarDia(proximo)} aria-label={`Empezar ${proximo.name}`}
-              style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+              style={{ width: "100%", height: 54, marginTop: 16, borderRadius: 27, display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
                 fontSize: 18, fontWeight: 700, background: PLATE_GRAD, color: PLATE_FG }}>
               <Play size={18} fill="currentColor" /> Empezar entrenamiento
             </button>
@@ -15760,11 +15765,11 @@ const WeekStrip = ({ plan, history, weekNum, weekTotal, onSelectDay }) => {
 // Fila de "También hoy": ícono en pastilla, título, detalle en una línea y
 // o bien un punto (algo sin leer) o bien la acción en texto. Misma forma
 // que las filas de ajustes, distinta densidad.
-const TodayRow = ({ Icon, title, detail, actionLabel, dot, onClick }) => (
+const TodayRow = ({ Icon, title, detail, actionLabel, dot, color, onClick }) => (
   <button onClick={onClick} disabled={!onClick}
     style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left",
       background: P.s1, border: `1px solid ${P.line}`, borderRadius: R_ROW, padding: "15px 16px" }}>
-    <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 11, background: P.s3, color: P.faint, flexShrink: 0 }}>
+    <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 11, background: color || P.s3, color: color ? "#fff" : P.faint, flexShrink: 0 }}>
       <Icon size={17} strokeWidth={2} />
     </span>
     <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flex: 1 }}>
@@ -17442,6 +17447,44 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
   );
 };
 
+// Calendario anual estilo Symmetry: un punto por día, semanas en columnas (lunes arriba).
+const VERDE_ANIO = "#34C759";
+const CalendarioAnual = ({ history }) => {
+  const dias = new Set(((history && history.sessions) || []).map((x) => sesIso(x)).filter(Boolean));
+  const hoy = new Date(), actual = hoy.getFullYear();
+  const primero = Math.min(actual, ...[...dias].map((k) => +k.slice(0, 4)));
+  const anios = []; for (let y = actual; y >= primero; y--) anios.push(y);
+  const P_X = 7, R = 2.7, ARRIBA = 11, vacio = _oscuro() ? "#2F2F33" : "#E5E5EA";
+  return (
+    <Card style={{ padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 14, fontSize: 11.5, color: P.faint, marginBottom: -8 }}>
+        {[["Descanso", vacio], ["Entrenamiento", VERDE_ANIO]].map(([l, c]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: 5, background: c }} />{l}</span>)}
+      </div>
+      {anios.map((y) => {
+        const offset = (new Date(y, 0, 1).getDay() + 6) % 7;
+        const total = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 864e5);
+        const cols = Math.ceil((offset + total) / 7);
+        const puntos = [], meses = []; let n = 0;
+        for (let i = 0; i < total; i++) {
+          const d = new Date(y, 0, i + 1), c = Math.floor((offset + i) / 7), f = (offset + i) % 7, hecho = dias.has(isoDate(d));
+          if (hecho) n++;
+          if (d.getDate() === 1) meses.push(<text key={"m" + d.getMonth()} x={c * P_X} y={7} fontSize="7.5" fontWeight="600" fill={P.faint}>{["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][d.getMonth()]}</text>);
+          puntos.push(<circle key={i} cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R} fill={hecho ? VERDE_ANIO : vacio} />);
+        }
+        return (
+          <div key={y}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
+              <span className="num" style={{ fontSize: 19, fontWeight: 800 }}>{y}</span>
+              <span className="num" style={{ fontSize: 12.5, color: P.faint }}>{n} día{n !== 1 ? "s" : ""}</span>
+            </div>
+            <svg viewBox={`0 0 ${cols * P_X} ${ARRIBA + 7 * P_X}`} width="100%" role="img" aria-label={`${y}: ${n} días entrenados`} style={{ display: "block" }}>{meses}{puntos}</svg>
+          </div>
+        );
+      })}
+    </Card>
+  );
+};
+
 const WIDGETS_KEY = "forja-home-widgets";
 const leerWidgets = () => { const vacio = { orden: [], ocultos: [], extra: ["descanso"], carpetas: [] }; try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.orden, ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [], carpetas: Array.isArray(j.carpetas) ? j.carpetas.filter((c) => c && c.id && Array.isArray(c.items)) : [] } : vacio; } catch { return vacio; } };
 const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
@@ -17449,7 +17492,7 @@ const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.str
 // Arriba quedan fijos el entreno, el check-in y el último entreno; todo lo demás vuelve a ser ficha (anillos, clima, calendario…). calsueno/esfuerzo ya se ven en «Estado corporal».
 const HOY_FIJOS = ["calsueno", "esfuerzo", "reto", "competencia"];
 const HOY_CABEZA = ["entreno", "checkin", "estado", "ultimo"];
-const ORDEN_FICHAS = ["clima", "calendario", "peso", "sueno", "pasos", "volumen", "alimentos", "dispositivos", "racha", "comidas", "recup", "descanso"];
+const ORDEN_FICHAS = ["clima", "calendario", "anual", "peso", "sueno", "pasos", "volumen", "alimentos", "dispositivos", "racha", "comidas", "recup", "descanso"];
 const HoyEncabezado = ({ onAbrir }) => {
   const { pos } = usePosicion();
   const { d } = useClima(pos);
@@ -17884,6 +17927,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
         onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
     ) : emptyCard },
+    anual: { Icon: Calendar, label: "Año", desc: "Todo el año, un punto por día", full: true, nodo: <CalendarioAnual history={history} /> },
     calendario: { Icon: Calendar, label: "Calendario", desc: "El mes con tus días entrenados", full: true, nodo: (
       <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda}
@@ -17908,29 +17952,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       </button>
     ) },
     dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Sube el export de WHOOP, Garmin, Apple Salud u otros", flex: true,
-      nodoMedio: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />, nodo: (
-      <button onClick={() => onOpenDevices && onOpenDevices()} aria-label="Abrir dispositivos y subir datos"
-        style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
-        <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.recup}2E`, color: COL_M.recup, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Watch size={28} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 17, fontWeight: 800, }}>Dispositivos</span>
-          <span style={{ fontSize: 13, color: P.faint, lineHeight: 1.3 }}>Subir datos de WHOOP, Garmin o Salud</span>
-        </span>
-        <Upload size={20} color={COL_M.recup} />
-      </button>
-    ) },
+      nodoMedio: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />, nodo: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} /> },
     alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Busca o escanea un alimento y súmalo a tus comidas", flex: true,
-      nodoMedio: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />, nodo: (
-      <button onClick={() => setFoodHoy(true)} aria-label="Escanear o buscar un alimento"
-        style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
-        <span style={{ width: 62, height: 62, borderRadius: 20, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ScanLine size={36} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 18, fontWeight: 800, }}>Escanear alimento</span>
-          <span style={{ fontSize: 13.5, color: P.faint }}>Código de barras o buscador</span>
-        </span>
-        <ChevronRight size={18} color={P.faint} />
-      </button>
-    ) },
+      nodoMedio: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />, nodo: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} /> },
     // ---- Widgets opcionales: no aparecen hasta que los agregas desde «Editar widgets» ----
     semana: { Icon: Calendar, label: "Tu semana", desc: "Los 7 días: qué entrenaste y qué toca", opcional: true, full: true, nodo: (() => {
       const sem = computeWeekStrip(plan, history, 0);
@@ -18339,7 +18363,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
 
       {/* Solo la nota del coach: el check-in ya está arriba. */}
       {instrCount > 0 && (
-        <TodayRow Icon={MessageSquare} title="Nota del coach"
+        <TodayRow Icon={MessageSquare} color={IOS_COL.celeste} title="Nota del coach"
           detail={plan.instructions[0].title || `${instrCount} indicaciones`} dot onClick={() => setShowInstr(true)} />
       )}
       <OrderDoneBar show={modoOrden === claveHome + "-w" || modoOrden === claveHome + "-fijos"} onDone={() => setModoOrden(null)} />
@@ -18853,19 +18877,21 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
   );
 };
 // Ficha de acción a media anchura (misma talla que las demás fichas del inicio): rótulo, ícono grande y una línea de apoyo.
-const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) => (
-  <button onClick={onClick} aria-label={aria || label}
-    style={{ textAlign: "left", width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8, padding: "18px 18px 16px", borderRadius: R_CARD,
-      background: `linear-gradient(150deg, ${color}2E, ${color}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
-    <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: P.faint }}>
-      <Icon size={15} strokeWidth={2} color={color} />{label}<span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
+const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) => { const col = tinte(color); return (
+  <button onClick={onClick} aria-label={aria || label} title={titulo}
+    style={{ width: "100%", height: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+      padding: "16px 12px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text, minHeight: 176 }}>
+    <span style={{ alignSelf: "stretch", display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: P.faint, textAlign: "left" }}>
+      <Icon size={15} strokeWidth={2} color={col} />{label}<span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
     </span>
-    <span style={{ width: 46, height: 46, borderRadius: 15, background: `${color}33`, color, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={26} strokeWidth={1.9} /></span>
-    <span style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ fontSize: 16, fontWeight: 800, }}>{titulo}</span>
-    </span>
+    <Anillo pct={100} size={108} stroke={11} color={col}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, lineHeight: 1 }}>
+        <Icon size={30} strokeWidth={1.9} color={col} />
+        <span style={{ fontSize: 11, fontWeight: 700, color: P.faint2 }}>{String(titulo).split(" ")[0]}</span>
+      </span>
+    </Anillo>
   </button>
-);
+); };
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
 const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color, meta }) => { const col = tinte(color || COL_M[k]);
   // Modo «meta»: anillo grande con el avance hacia el objetivo (o lo óptimo) y, debajo, la meta y lo que falta — igual que la tarjeta de Nutrición.
@@ -26246,7 +26272,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar, verReg
                     { id: "ex", label: "Por ejercicio", Icon: Dumbbell }, ...(puedeLog ? [{ id: "log", label: "Registro", Icon: FileText }] : [])]} />
         </div>
       )}
-      {sub === "resumen" && <ProgressSummaryPanel history={history} />}
+      {sub === "resumen" && <><div style={{ marginBottom: 14 }}><CalendarioAnual history={history} /></div><ProgressSummaryPanel history={history} /></>}
       {sub === "ses" && (history.sessions.length === 0 ? (
         <Empty icon={Users} title="Aún no hay sesiones" body="Cuando el alumno termine su primera sesión, acá verás todo el detalle: series, comentarios y adjuntos." />
       ) : (<>
@@ -32162,8 +32188,7 @@ const StorageBanner = () => {
 };
 
 const Toast = ({ msg }) => !msg ? null : (
-  <div style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 86, zIndex: 80,
-    width: "calc(100% - 32px)", maxWidth: 488 }}>
+  <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(var(--fj-tabbar-h) + 8px)", zIndex: 80, display: "flex", justifyContent: "center", padding: "0 20px", pointerEvents: "none" }}>
     {/* Fondo sólido y opaco (antes rgba(30,10,13,.92) con blur detrás: un
         tinte rojizo heredado de la paleta previa a v53, translúcido) y borde
         en tinta — nada de blur ni canal alpha en el acento. El texto era
@@ -32172,10 +32197,10 @@ const Toast = ({ msg }) => !msg ? null : (
         pasó a blanco pero el texto se quedó blanco fijo — mensaje invisible
         sobre fondo blanco, solo se veía el borde. color: P.text sí sigue al
         tema, como el resto de este cuadro. */}
-    <div className="sheetIn" style={{ background: P.s2,
-      border: `1px solid ${P.ember}`, color: P.text,
-      borderRadius: 14, padding: "12px 15px", fontSize: 15.5, lineHeight: 1.4,
-      boxShadow: "none" }}>{msg}</div>
+    <div className="sheetIn" style={{ background: _oscuro() ? "rgba(44,44,46,.82)" : "rgba(255,255,255,.85)",
+      WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", color: P.text,
+      borderRadius: 999, padding: "12px 20px", fontSize: 14.5, lineHeight: 1.35, textAlign: "center", maxWidth: 440,
+      boxShadow: "0 8px 28px rgba(0,0,0,.22), inset 0 0 0 .5px rgba(128,128,128,.35)" }}>{msg}</div>
   </div>
 );
 
