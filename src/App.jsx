@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import {
+import { CheckCheck,
   Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare, MessageSquarePlus,
   Camera, Keyboard, MoreVertical, Gauge, Delete, Lightbulb, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v659";
+const BUILD = "v660";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -823,7 +823,7 @@ const RuedaTipo = ({ items, valor, onChange }) => {
   };
   return (
     <div style={{ position: "relative", height: H * 5 }}>
-      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: H * 2, height: H, borderRadius: 14, background: P.s3 }} />
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: H * 2, height: H, borderRadius: 14, border: `1px solid ${P.separatorStrong}`, boxSizing: "border-box" }} />
       <div ref={ref} onScroll={onScroll} role="listbox" aria-label="Tipo de serie"
         style={{ position: "relative", height: "100%", overflowY: "auto", scrollSnapType: "y mandatory", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", paddingTop: H * 2, paddingBottom: H * 2, boxSizing: "border-box", scrollbarWidth: "none" }}>
         {items.map((it, i) => {
@@ -831,7 +831,7 @@ const RuedaTipo = ({ items, valor, onChange }) => {
           return (
             <button key={it.key} role="option" aria-selected={i === idx} onClick={() => ref.current && ref.current.scrollTo({ top: i * H, behavior: "smooth" })}
               style={{ height: H, width: "100%", scrollSnapAlign: "center", display: "flex", alignItems: "center", gap: 20, padding: "0 28px", textAlign: "left",
-                color: i === idx ? "#fff" : "#8E8E93", opacity: Math.max(0.18, 1 - d * 0.3), transform: `scale(${Math.max(0.86, 1 - d * 0.05)})`, transformOrigin: "left center", transition: "opacity .12s ease, transform .12s ease" }}>
+                color: i === idx ? P.text : P.faint, opacity: Math.max(0.18, 1 - d * 0.3), transform: `scale(${Math.max(0.86, 1 - d * 0.05)})`, transformOrigin: "left center", transition: "opacity .12s ease, transform .12s ease" }}>
               <span style={{ width: 28, textAlign: "center", fontSize: 19, fontWeight: 800 }}>{it.letra}</span>
               <span style={{ fontSize: 18, fontWeight: i === idx ? 650 : 500 }}>{it.label}</span>
             </button>
@@ -2361,7 +2361,7 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           <span style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 11, fontWeight: 800, background: on ? P.text : P.s3, color: on ? PLATE_FG : P.faint }}>{tag}</span>
+            fontSize: 11, fontWeight: 800, background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.faint }}>{tag}</span>
           <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 15, fontWeight: 700, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {entry ? fmtDate(entry.date) : "—"}
@@ -2447,7 +2447,7 @@ const PhotoCompareSheet = ({ open, onClose, photos, bodyweight }) => {
                 return (
                   <button key={k} onClick={() => setFiltro(k)} role="tab" aria-selected={on}
                     style={{ flexShrink: 0, height: 36, padding: "0 14px", borderRadius: 18, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 6,
-                      background: on ? P.text : P.s3, color: on ? PLATE_FG : P.dim, transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>
+                      background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.dim, transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>
                     {l}<span style={{ fontSize: 12, fontWeight: 700, opacity: .7 }}>{c}</span>
                   </button>
                 );
@@ -6148,7 +6148,7 @@ const NavTituloCompacto = ({ clave }) => {
   useEffect(() => {
     let io = null;
     const t = setTimeout(() => {
-      const h = document.querySelector(".fj h1");
+      const h = [...document.querySelectorAll(".fj h1")].find((x) => x.getClientRects().length);
       if (!h) { setOn(false); return; }
       setTxt((h.textContent || "").trim());
       const p = document.createElement("div");
@@ -6883,7 +6883,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
   const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 3 ? 12.5 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
-    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || SES.campo), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
+    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || "transparent"), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
   // directo al tocarla — es la forma predeterminada de cargar el dato,
@@ -7001,7 +7001,7 @@ const Toggle = ({ on, onChange, disabled, label }) => (
     style={{ width: 44, height: 27, borderRadius: 14, padding: 2.5, flexShrink: 0,
       background: on ? P.ember : P.separatorStrong, opacity: disabled ? .5 : 1,
       transition: `background ${DUR_MICRO}ms ${EASE_STD}`, display: "flex", alignItems: "center" }}>
-    <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#FFFFFF",
+    <span style={{ width: 22, height: 22, borderRadius: "50%", background: on ? LIMA_FG : "#FFFFFF",
       boxShadow: "none", transform: on ? "translateX(17px)" : "translateX(0)",
       transition: `transform ${DUR_MICRO}ms ${EASE_STD}` }} />
   </button>
@@ -7684,7 +7684,7 @@ const NotaSerieInput = React.forwardRef(({ valor, onGuardar, onToque, onEnter },
       onChange={(e) => { const v = e.target.value; setTxt(v); ultTxt.current = v; pend.current = true; onToque && onToque(); clearTimeout(t.current); t.current = setTimeout(() => guarda(v), 450); }}
       onBlur={() => guarda(txt)} onFocus={onToque}
       onKeyDown={(e) => { onToque && onToque(); if (e.key === "Enter") { guarda(txt); onEnter && onEnter(); } }}
-      style={{ flex: 1, minWidth: 0, height: 40, padding: "0 12px", fontSize: 16, borderRadius: 12, background: P.s1, border: `1px solid ${P.s3}`, color: P.text, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+      style={{ flex: 1, width: "100%", minWidth: 0, height: 44, padding: "0 14px", fontSize: 16, borderRadius: 14, background: P.s1, border: `1px solid ${P.line}`, color: P.text, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
   );
 });
 const CURVA_IOS = "cubic-bezier(.32,.72,0,1)";   // curva de empuje de iOS: arranca suave y frena largo
@@ -7759,10 +7759,10 @@ const SheetPortal = ({ children }) => createPortal(
   <div className="fj" style={{ minHeight: 0, padding: 0, background: "none" }}>{children}</div>,
   portalHost()
 );
-const Sheet = ({ open, onClose, title, children, tall }) => {
+const Sheet = ({ open, onClose, title, children, tall, atras }) => {
   const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
   const hojaRef = useRef(null);
-  const swipe = useSwipeBack(onClose, () => hojaRef.current);
+  const swipe = useSwipeBack(atras || onClose, () => hojaRef.current);
   const arr = useRef(null);
   const yaCerro = useRef(false);
   useEffect(() => { if (open) yaCerro.current = false; }, [open]);
@@ -7819,7 +7819,8 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
           <span style={{ width: 36, height: 5, borderRadius: 3, background: P.separatorStrong }} />
         </div>
         <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 20px 14px", flexShrink: 0, touchAction: "none" }}>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.12 }}>{title}</h2>
+          {atras && <button onClick={atras} aria-label="Volver" style={{ width: 34, height: 34, borderRadius: 17, marginLeft: -6, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ChevronLeft size={19} strokeWidth={2} /></button>}
+          <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.12 }}>{title}</h2>
           <button onClick={onClose} aria-label="Cerrar"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 17, background: P.s3, color: P.text, flexShrink: 0 }}>
             <X size={17} strokeWidth={2.2} />
@@ -8653,13 +8654,13 @@ const AtletasMensajesTab = ({ roster, toast }) => {
               <button key={r.id} onClick={() => setOpenStudent({ id: r.id, name: r.name })}
                 style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12, padding: "0 2px 0 0", background: "transparent", WebkitTapHighlightColor: "transparent" }}>
                 <span style={{ width: 52, height: 52, borderRadius: 26, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18, flexShrink: 0, margin: "8px 0" }}>{ini}</span>
-                <div style={{ flex: 1, minWidth: 0, padding: "11px 0", borderBottom: i === filtered.length - 1 ? "none" : "0.5px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ flex: 1, minWidth: 0, padding: "11px 0", borderBottom: i === filtered.length - 1 ? "none" : `1px solid ${P.line}`, display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
                       <span style={{ fontSize: 17, fontWeight: r.unread > 0 ? 650 : 600, color: P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
                       <span style={{ fontSize: 14, color: r.unread > 0 ? P.text : P.faint, flexShrink: 0 }}>{r.lastTs ? fmtChatDay(r.lastTs) : ""}</span>
                     </div>
-                    <div style={{ fontSize: 15, lineHeight: 1.3, color: r.unread > 0 ? "#D0D0D4" : P.faint, marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.lastText}</div>
+                    <div style={{ fontSize: 15, lineHeight: 1.3, color: r.unread > 0 ? P.text : P.faint, marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.lastText}</div>
                   </div>
                   {r.unread > 0 && <span aria-label={`${r.unread} sin leer`} style={{ width: 11, height: 11, borderRadius: 6, background: LIMA, flexShrink: 0 }} />}
                 </div>
@@ -10785,7 +10786,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
   const etiqueta = warm ? "C" : set.type === "drop" ? "D" : set.type === "amrap" ? "F" : (set.type && set.type !== "normal" ? t.short.slice(0, 1) : String(idx + 1));
   const prevTxt = last ? `${last.weight !== "" ? (unit === "kg" ? kg(+last.weight) : fmtUnit(kgToLb(+last.weight))) : "—"}×${last.reps || "—"}` : "—";
   return (
-    <div className={done ? "quench" : ""} style={{ padding: "7px 0", borderTop: `1px solid #2C2C2E` }}>
+    <div className={done ? "quench" : ""} style={{ padding: "7px 0", borderTop: `1px solid ${SES.line}` }}>
       {(coachNote || coachAttachIds.length > 0 || set.coachVideo) && (
         <div style={{ marginBottom: 7, padding: "7px 9px", background: P.s3, borderRadius: 10 }}>
           {coachNote && <div style={{ fontSize: 13.5, color: P.ember2, lineHeight: 1.4 }}>{coachNote}</div>}
@@ -10806,7 +10807,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
         <button onClick={cicla} aria-label={`Serie ${idx + 1}: ${t.label}. Toca para cambiar el tipo`} style={{ width: 38, height: 38, borderRadius: 9, fontWeight: 800, fontSize: 17,
           background: warm ? SES.accSoft : SES.campo, color: SES.ink }}>{etiqueta}</button>
         <button onClick={() => last && onPatch({ weight: last.weight, reps: last.reps, rir: last.rir })} aria-label="Copiar la serie anterior"
-          style={{ fontSize: 16, color: "#8E8E93", textAlign: "center" }}>{prevTxt}</button>
+          style={{ fontSize: 16, color: P.faint, textAlign: "center" }}>{prevTxt}</button>
         <WeightInput valueKg={set.weight} onChangeKg={(v) => onPatch({ weight: v })} placeholder={unit} style={fieldStyle("100%")} />
         {inp("reps", set.repsT || "reps")}
         {inp("rir", set.rirT !== "" ? `${set.rirT}` : "RIR")}
@@ -10817,7 +10818,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
         </button>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2, paddingLeft: 2 }}>
-        <button onClick={() => setMas((v) => !v)} aria-label="Más opciones de la serie" aria-expanded={mas} style={{ padding: "2px 6px", color: set.comment || (set.attachIds || []).length ? P.ember2 : "#6E6E73" }}>
+        <button onClick={() => setMas((v) => !v)} aria-label="Más opciones de la serie" aria-expanded={mas} style={{ padding: "2px 6px", color: set.comment || (set.attachIds || []).length ? P.ember2 : P.faint }}>
           <MoreHorizontal size={18} />
         </button>
         {suggest != null && set.weight === "" && (
@@ -10829,7 +10830,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
       </div>
       {mas && (
         <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 13, color: "#8E8E93" }}>Meta: {set.repsT || "—"} reps{set.rirT !== "" ? ` @ RIR ${set.rirT}` : ""} · {t.label} <button onClick={() => onInfo(SET_TYPES[set.type]?.g)} style={{ color: P.blue, fontWeight: 700 }}>¿qué es?</button></div>
+          <div style={{ fontSize: 13, color: P.faint }}>Meta: {set.repsT || "—"} reps{set.rirT !== "" ? ` @ RIR ${set.rirT}` : ""} · {t.label} <button onClick={() => onInfo(SET_TYPES[set.type]?.g)} style={{ color: P.blue, fontWeight: 700 }}>¿qué es?</button></div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button onClick={() => onStartRest && onStartRest()} aria-label={`Iniciar descanso de ${restSec}s`} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 12, background: P.s3, color: timer ? P.ember : P.text, fontSize: 14 }}><Timer size={16} /> {restSec}s</button>
             <AttachButton iconOnly mode="photo" onError={onAttachError} onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
@@ -10889,10 +10890,10 @@ const SessionExercise = ({ ex, exIdx, gr, history, onPatchEx, onPatchSet, onSetD
   const lastNote = lastEntry && (lastEntry.comment || (lastEntry.sets || []).some((s) => s.comment));
 
   return (
-    <Card style={{ marginBottom: 12, overflow: "hidden", borderColor: complete ? "rgba(255,255,255,.35)" : P.line }}>
+    <Card style={{ marginBottom: 12, overflow: "hidden", borderColor: complete ? P.separatorStrong : P.line }}>
       <button onClick={() => setOpen((v) => !v)} style={{ width: "100%", textAlign: "left", padding: "13px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-          background: complete ? "rgba(255,255,255,.15)" : P.s2, color: complete ? P.green : P.dim, border: `1px solid ${complete ? "rgba(255,255,255,.4)" : P.line}`, fontWeight: 800, fontSize: 15 }}>
+          background: complete ? P.s3 : P.s2, color: complete ? P.green : P.dim, border: `1px solid ${complete ? P.separatorStrong : P.line}`, fontWeight: 800, fontSize: 15 }}>
           {complete ? <Check size={17} strokeWidth={3} /> : exIdx + 1}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -10945,7 +10946,7 @@ const SessionExercise = ({ ex, exIdx, gr, history, onPatchEx, onPatchSet, onSetD
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", gap: 6, padding: "6px 0", fontSize: 14, color: "#8E8E93", textAlign: "center" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", gap: 6, padding: "6px 0", fontSize: 14, color: P.faint, textAlign: "center" }}>
             <span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span>RIR</span><Check size={16} style={{ margin: "0 auto" }} />
           </div>
           {ex.sets.map((s, si) => (
@@ -10997,11 +10998,11 @@ const SessionGroupBlock = ({ exsAll, members, kind, rounds, history, onPatchEx, 
   const posLabel = (k) => `${String.fromCharCode(65 + (blockIndexAt(exsAll, members[0]) % 26))}${k + 1}`;
 
   return (
-    <Card style={{ marginBottom: 12, overflow: "hidden", borderColor: complete ? "rgba(255,255,255,.35)" : `${col}55`,
+    <Card style={{ marginBottom: 12, overflow: "hidden", borderColor: complete ? P.separatorStrong : `${col}55`,
       borderLeft: `3px solid ${col}` }}>
       <button onClick={() => setOpen((v) => !v)} style={{ width: "100%", textAlign: "left", padding: "13px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-          background: complete ? "rgba(255,255,255,.15)" : `${col}1E`, color: complete ? P.green : col, border: `1px solid ${complete ? "rgba(255,255,255,.4)" : `${col}55`}` }}>
+          background: complete ? P.s3 : `${col}1E`, color: complete ? P.green : col, border: `1px solid ${complete ? P.separatorStrong : `${col}55`}` }}>
           {complete ? <Check size={17} strokeWidth={3} /> : <Layers size={16} />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -11337,7 +11338,7 @@ const AsignarGimnasioSheet = ({ open, onClose, sesiones, gymActual, onAsignar })
                   style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "11px 13px",
                     minHeight: HIT, borderBottom: i < todas.length - 1 ? `1px solid ${P.line}` : "none" }}>
                   <span style={{ width: 21, height: 21, borderRadius: 6, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                    background: marcada(s.id) ? P.text : "transparent", border: `1px solid ${marcada(s.id) ? P.text : P.separatorStrong}` }}>
+                    background: marcada(s.id) ? LIMA : "transparent", border: `1px solid ${marcada(s.id) ? LIMA : P.separatorStrong}` }}>
                     {marcada(s.id) && <Check size={13} strokeWidth={3} color={P.s1} />}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -12751,7 +12752,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </div>
         {st.comment && !abierto && (
           <button data-keep onClick={() => openCmt(ck)}
-            style={{ display: "block", width: "100%", textAlign: "left", marginTop: 6, fontSize: 13.5, color: "#BDBDC2", lineHeight: 1.4,
+            style={{ display: "block", width: "100%", textAlign: "left", marginTop: 6, fontSize: 13.5, color: SES.faint, lineHeight: 1.4,
               background: P.s1, border: "none", borderRadius: 12, padding: "8px 12px", boxSizing: "border-box" }}>{st.comment}</button>
         )}
       </>
@@ -13057,7 +13058,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </div>
         <Plegable abierto={abiertoB} montar={montado}>
         {(indicaciones || tempo || primeraVez) && (
-          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "18px 20px", borderRadius: 18, background: SES.campo }}>
+          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "14px 16px", borderRadius: 16, border: `1px solid ${SES.line}` }}>
             {indicaciones || tempo ? <Sparkles size={24} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: SES.ink }} /> : <Lightbulb size={24} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 3, color: SES.faint }} />}
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
               {!indicaciones && primeraVez && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45 }}>{primeraVez}</div>}
@@ -13207,15 +13208,9 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label={block.group || !puedeEditar ? `Opciones de la ${dónde}` : `Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
-                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? SES.accSoft : SES.campo, flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? SES.faint : SES.ink, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: "transparent", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 700, color: isWarm ? SES.faint : SES.ink, padding: 0, border: abierta2 ? `1.5px solid ${SES.ink}` : `1px solid ${SES.line}` }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
-              {!st.comment && cmtKey !== restKey(r.ei, r.si) && puedeEditar && (
-                <button onClick={(e) => { e.stopPropagation(); openCmt(restKey(r.ei, r.si)); }} aria-label={`Agregar nota a la ${dónde}`}
-                  style={{ position: "absolute", right: -5, top: -5, width: 22, height: 22, borderRadius: 11, background: SES.card, color: SES.faint, boxShadow: `0 0 0 1px ${SES.line}`, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-                  <MessageSquarePlus size={12} strokeWidth={2.2} />
-                </button>
-              )}
               </span>
               {antesDe(r, st)}
               <NumCell {...celda} hecha={!!st.done} aria={`Peso de la ${dónde} (${unitDeSerie(st, r.ei)})`} placeholder={unitDeSerie(st, r.ei)} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
@@ -13226,7 +13221,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 valor={st.reps == null ? "" : String(st.reps)}
                 onCommit={(v) => setVal(r.ei, r.si, "reps", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "reps" })} />
-              <NumCell {...celda} hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="" icono={Gauge} activo={enFoco("rir")} fondo={st.rir !== "" && st.rir != null ? "rgba(255,255,255,.14)" : undefined}
+              <NumCell {...celda} hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="" icono={Gauge} activo={enFoco("rir")} 
                 valor={st.rir == null ? "" : String(st.rir)}
                 onCommit={(v) => setVal(r.ei, r.si, "rir", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "rir" })} />
@@ -13234,7 +13229,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? LIMA : SES.campo, color: st.done ? LIMA_FG : SES.faint, border: "none",
+                  background: st.done ? LIMA : "transparent", color: st.done ? LIMA_FG : SES.faint, border: `1px solid ${st.done ? LIMA : SES.line}`,
                   boxShadow: "none",
                   transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
                 <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={22} strokeWidth={st.done ? 3 : 2.2} />
@@ -13281,7 +13276,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {puedeEditar && !block.group && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 2 }}>
             <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" title="Agregar serie"
-              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 50, borderRadius: 25, background: SES.campo, color: SES.ink, fontSize: 16, fontWeight: 700 }}>
+              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 50, borderRadius: 25, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 16, fontWeight: 700 }}>
               <Plus size={24} strokeWidth={1.6} /> Agregar serie
             </button>
           </div>
@@ -13918,12 +13913,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: LIMA, transition: "width 1s linear" }} /></div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.campo, color: SES.ink, fontSize: 15, fontWeight: 650 }}>−15s</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>−15s</button>
                   <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 34, fontWeight: 800, color: LIMA, fontVariantNumeric: "tabular-nums", }}>{fmtClock(tiempo)}</span>
                   <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.campo, color: SES.ink, fontSize: 15, fontWeight: 650 }}>+15s</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>+15s</button>
                   <button aria-label="Saltar el descanso" onClick={onDismissRest}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.campo, color: SES.ink, fontSize: 15, fontWeight: 650 }}>Omitir</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>Omitir</button>
                 </div>
               </div>
             ); }}</ConReloj>
@@ -14301,7 +14296,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           );
         })()}
       </Sheet>
-      <Sheet open={!!tipoEn} onClose={() => setTipoEn(null)} title="Tipo de serie">
+      <Sheet open={!!tipoEn} onClose={() => setTipoEn(null)} title="Serie">
         {tipoEn && (() => {
           const st = ((exs[tipoEn.ei] || {}).sets || [])[tipoEn.si] || {};
           const items = Object.entries(SET_TYPES).map(([key, m]) => ({ key, letra: TIPO_LETRA[key] || "#", label: m.label.replace(/ \(.*\)$/, "") }));
@@ -14546,19 +14541,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
 /* Tarjeta héroe: la acción principal de la pantalla (empezar el entreno que
    toca) en el degradado de la marca, con anillos que flotan, un destello que
    la cruza y un botón de play que late. Es la misma en Inicio y en Entrenar. */
-const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) => (
+const HeroCard = ({ eyebrow, title, meta, label, onClick }) => (
   <button data-fjkeep onClick={onClick} aria-label={label} title={label} className="fj-hero"
-    style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 16, borderRadius: R_CARD, padding: "20px 18px 20px 20px",
-      background: PLATE_GRAD, color: PLATE_FG }}>
-    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }}>
-      <span style={{ display: "block", fontSize: 25, fontWeight: 700, lineHeight: 1.1, overflowWrap: "anywhere" }}>{title}</span>
-      {meta ? <span className="num" style={{ display: "block", fontSize: 12.5, opacity: .7 }}>{meta}</span> : <span style={{ display: "block", fontSize: 13, opacity: .7 }}>{eyebrow}</span>}
+    style={{ width: "100%", textAlign: "left", display: "block", borderRadius: R_CARD, padding: "22px 20px 20px", background: P.s1, color: P.text }}>
+    <span className="mono" style={{ display: "block", color: LIMA, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{eyebrow}</span>
+    <span style={{ display: "block", fontSize: 22, fontWeight: 700, letterSpacing: "-.03em", lineHeight: 1.15, marginTop: 14, overflowWrap: "anywhere" }}>{title}</span>
+    {meta && <span className="mono" style={{ display: "block", fontSize: 11.5, letterSpacing: ".04em", marginTop: 9 }}>{meta}</span>}
+    <span aria-hidden className="num" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, height: 48, borderRadius: 24, marginTop: 18, background: PLATE_GRAD, color: PLATE_FG, fontSize: 14, fontWeight: 500, letterSpacing: ".02em" }}>
+      <Play size={10} fill="currentColor" strokeWidth={0} />{label}
     </span>
-    {play && (
-      <span aria-hidden style={{ width: 50, height: 50, borderRadius: 25, background: PLATE_FG, color: PLATE_GRAD, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
-      </span>
-    )}
   </button>
 );
 
@@ -14585,7 +14576,7 @@ const EntrenarCabecera = ({ seg, onSeg, canRutinas, plus, mas, children }) => {
           <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 41, minWidth: 250, ...vidrio(), background: P.s1, borderRadius: R_CARD, padding: 8, animation: "tabIn .18s ease both" }}>
             {lista.filter(Boolean).map((it, i) => (
               <button key={it.label} role="menuitem" onClick={() => { setMenu(null); it.onClick(); }}
-                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 12px", borderRadius: 10, fontSize: 17, color: it.danger ? P.red : P.text, borderTop: it.danger && i ? "1px solid rgba(255,255,255,.08)" : "none" }}>
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 12px", borderRadius: 10, fontSize: 17, color: it.danger ? P.red : P.text, borderTop: it.danger && i ? `1px solid ${P.line}` : "none" }}>
                 <it.Icon size={19} strokeWidth={1.9} style={{ flexShrink: 0 }} /><span>{it.label}</span>
               </button>
             ))}
@@ -17133,10 +17124,10 @@ const HoyEncabezado = ({ onAbrir }) => {
   const cl = d && d.c ? climaDe(d.c.weather_code, d.c.is_day === 1) : null;
   return (
     <div>
-      <h1 style={{ margin: 0, ...TYPE.large }}>Hoy</h1>
-      <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 17, color: P.faint, marginTop: 2 }}>
-        {f}{d && d.c ? ` · ${Math.round(d.c.temperature_2m)}°` : ""}{cl && <cl.Icon size={19} strokeWidth={1.8} color={cl.col} />}
+      <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" className="mono" style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11, padding: "4px 0" }}>
+        {f}{d && d.c ? ` · ${Math.round(d.c.temperature_2m)}°` : ""}{cl && <cl.Icon size={14} strokeWidth={1.75} color={P.faint} />}
       </button>
+      <h1 style={{ margin: 0, ...TYPE.large }}>Hoy</h1>
     </div>
   );
 };
@@ -17970,10 +17961,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       {!fechaVista && WID.entreno.nodo}
       {!fechaVista && (
         <button onClick={() => setCheckinOpen(true)} aria-label={`Check-in de hoy: ${ciDoneCount} de 4`} style={ficha({ display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "0 16px", borderRadius: R_TILE })}>
-          <ClipboardList size={18} strokeWidth={1.75} color={LIMA} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: "-.02em" }}>Check-in</span>
-          <span aria-hidden style={{ display: "flex", gap: 4 }}>{[0, 1, 2, 3].map((i) => <i key={i} style={{ width: 14, height: 4, borderRadius: 2, background: i < ciDoneCount ? "var(--ring-active)" : "var(--ring-track)" }} />)}</span>
-          <Dato value={`${ciDoneCount}/4`} unit="" size={14} />
+          <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: ciDoneCount ? LIMA : P.chevron }} />
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: "-.02em" }}>Check-in de hoy</span>
+          <span className="num" style={{ fontSize: 11.5, fontWeight: 500, color: ciDoneCount === 4 ? LIMA_FG : P.faint, background: ciDoneCount === 4 ? LIMA : P.s3, borderRadius: 999, padding: "4px 10px" }}>{ciDoneCount}/4</span>
           <ChevronDown size={17} color={P.chevron} />
         </button>
       )}
@@ -18485,7 +18475,7 @@ const Anillo = ({ pct, size = 44, stroke = 5, color, pista, children }) => {
     <span style={{ position: "relative", width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
       <svg width={size} height={size} style={{ position: "absolute", transform: "rotate(-90deg)", overflow: "visible" }} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={pista || "var(--ring-track)"} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} style={{ transition: "stroke-dasharray .6s ease" }} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} style={{ opacity: f > 0 ? 1 : 0, transition: "stroke-dasharray .6s ease" }} />
       </svg>
       {children}
     </span>
@@ -18514,18 +18504,30 @@ const FichaAccionAncha = ({ Icon, titulo, valor, onClick, aria }) => (
     <ChevronRight size={18} color={P.chevron} />
   </button>
 );
-// Ficha del tablero: rótulo, dato y anillo o mini-gráfico. Entera es un botón.
-const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide, meta }) => {
-  const pct = meta ? meta.pct : ring, conSpark = !meta && spark && spark.length > 1;
+// El anillo de FORJA: el dato va adentro. Es la misma pieza en Hoy, Salud, el panel del coach y «Último dato».
+const AnilloDato = ({ value, unit, pct, size = 104, stroke = 7 }) => {
+  const v = String(value), pegada = unit === "%" || unit === "h", hay = v !== "—";
+  const fs = Math.round(size * (v.length + (pegada ? 1 : 0) >= 7 ? .155 : v.length + (pegada ? 1 : 0) >= 5 ? .18 : .215));
   return (
-    <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}${meta ? `. ${meta.l1}. ${meta.l2}` : ""}. Ver detalle`}
-      style={ficha({ gridColumn: wide ? "1 / -1" : undefined, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14, minHeight: wide && !conSpark ? 88 : 112 })}>
-      <span style={{ alignSelf: "stretch", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 26 }}>
-        <Rotulo>{label}</Rotulo>
-        {pct != null && <Anillo pct={pct} size={26} stroke={3} />}
+    <Anillo pct={pct || 0} size={size} stroke={stroke}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+        <span className="num" style={{ fontSize: fs, fontWeight: 700, lineHeight: 1, letterSpacing: "-.04em", whiteSpace: "nowrap", color: P.text, opacity: hay ? 1 : .4 }}>{v}{hay && pegada ? unit : ""}</span>
+        {hay && unit && !pegada && <span className="num" style={{ fontSize: 10, fontWeight: 500, lineHeight: 1, color: P.faint }}>{unit}</span>}
       </span>
-      <Dato value={value} unit={unit} />
-      {conSpark && <span style={{ alignSelf: "stretch" }}><Spark values={spark} kind={sparkKind} height={26} /></span>}
+    </Anillo>
+  );
+};
+const fichaAnillo = () => ficha({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "18px 8px 14px" });
+// Ficha del tablero. Entera es un botón.
+const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide, meta }) => {
+  const pct = meta ? meta.pct : ring, conSpark = pct == null && spark && spark.length > 1;
+  const aria = `${label}: ${value}${unit ? " " + unit : ""}${meta ? `. ${meta.l1}. ${meta.l2}` : ""}. Ver detalle`;
+  return (
+    <button onClick={onClick} aria-label={aria} style={{ ...fichaAnillo(), gridColumn: wide ? "1 / -1" : undefined }}>
+      {conSpark
+        ? <span style={{ height: 104, alignSelf: "stretch", padding: "0 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}><Dato value={value} unit={unit} size={26} /><span style={{ alignSelf: "stretch" }}><Spark values={spark} kind={sparkKind} height={30} /></span></span>
+        : <AnilloDato value={value} unit={unit} pct={pct} />}
+      <Rotulo style={{ maxWidth: "100%" }}>{label}</Rotulo>
     </button>
   );
 };
@@ -18607,14 +18609,12 @@ const SaludAnillos = ({ history, titulo, onAbrir }) => {
     <div>
       {titulo && <button onClick={() => onAbrir(items[0].m)} aria-label="Abrir salud y recuperación" style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", fontSize: 13, fontWeight: 700, color: P.faint, margin: "0 2px 10px", textAlign: "left" }}>{titulo}<span style={{ flex: 1 }} /><ChevronRight size={15} color={P.faint} /></button>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 10 }}>
-        {items.map(({ m, v, cfg }, i) => {
-          const col = LIMA;
+        {items.map(({ m, v, cfg }) => {
           return (
             <button key={m} onClick={() => onAbrir(m)} aria-label={`${cfg.n}: ${v == null ? "sin dato" : cfg.lbl(v)}. Ver detalle`}
-              style={{ gridColumn: items.length === 4 ? "span 3" : items.length === 5 && i >= 3 ? "span 3" : items.length % 3 === 1 && i === items.length - 1 ? "1 / -1" : "span 2", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "16px 6px 12px", borderRadius: R_CARD, background: cardFill(), boxShadow: `inset 0 0 0 1px ${P.line}`, color: P.text, minWidth: 0 }}>
-              <Anillo pct={v == null ? 0 : (v / cfg.ringMax) * 100} size={82} stroke={9} color={col}><cfg.Icon size={26} strokeWidth={1.8} color={col} /></Anillo>
-              <span className="num" style={{ fontSize: 19, fontWeight: 800, whiteSpace: "nowrap" }}>{v == null ? "—" : m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, cfg.dec)}<span style={{ fontSize: 12, fontWeight: 700, color: P.faint2, marginLeft: 2 }}>{v == null ? "" : cfg.unit === "%" || cfg.unit === "h" ? cfg.unit : ""}</span></span>
-              <span className="mono">{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[m]}</span>
+              style={{ ...fichaAnillo(), gridColumn: "span 3" }}>
+              <AnilloDato value={v == null ? "—" : recNum(v, cfg.dec)} unit={cfg.unit} pct={v == null ? 0 : (v / cfg.ringMax) * 100} />
+              <Rotulo>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo" }[m]}</Rotulo>
             </button>
           );
         })}
@@ -18659,7 +18659,7 @@ const MetricSheet = ({ open, onClose, title, serie, unit = "", kind = "line", de
             {RANGOS_METRICA.map((r) => (
               <button key={r.id} onClick={() => setRango(r.id)} aria-pressed={rango === r.id}
                 style={{ flex: 1, padding: "8px 0", borderRadius: 999, fontSize: 13, fontWeight: 800,
-                  background: rango === r.id ? P.text : P.s3, color: rango === r.id ? P.bg : P.dim }}>{r.label}</button>
+                  background: rango === r.id ? LIMA : P.s3, color: rango === r.id ? LIMA_FG : P.dim }}>{r.label}</button>
             ))}
           </div>
         )}
@@ -19411,7 +19411,7 @@ const MuscleEvolution = ({ plan, history }) => {
           return (
             <button key={m.muscle} onClick={() => setSel(m.muscle)}
               style={{ flexShrink: 0, padding: "7px 13px", borderRadius: 9, ...TYPE.footnote, fontWeight: 800,
-                background: on ? P.text : P.s3, color: on ? PLATE_FG : P.faint,
+                background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.faint,
                 transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>{m.muscle}</button>
           );
         })}
@@ -19470,7 +19470,7 @@ const AthleteVolumePanel = ({ plan, history }) => {
         return (
           <button key={x.id} onClick={() => setPeriodo(x.id)}
             style={{ flex: 1, padding: "8px 0", borderRadius: 9, fontSize: 13.5, fontWeight: 700,
-              background: on ? P.text : P.s3, color: on ? PLATE_FG : P.faint,
+              background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.faint,
               transition: `background ${DUR_ROW}ms ${EASE_STD}` }}>{x.label}</button>
         );
       })}
@@ -19630,7 +19630,6 @@ const REC_DIA = 86400000;
 const recKey = (iso) => String(iso || "").slice(0, 10);
 const recAddDias = (key, n) => new Date(new Date(key + "T12:00:00Z").getTime() + n * REC_DIA).toISOString().slice(0, 10);
 const recZona = (v) => tinte(v >= 67 ? LIMA : v >= 34 ? LIMA : LIMA);
-const REC_AZUL = "#6FA3E0", REC_SUENO = "#7C9DBA";
 const recDiaTxt = (key) => { const d = new Date(key + "T12:00:00Z"); return { w: d.toLocaleDateString("es-CL", { weekday: "short", timeZone: "UTC" }).replace(".", ""), n: d.getUTCDate() }; };
 const recFechaCorta = (key) => { const d = new Date(key + "T12:00:00Z"); return `${d.getUTCDate()} ${d.toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "").toUpperCase()}.`; };
 const recNum = (v, dec) => (v == null ? "—" : dec ? v.toFixed(dec).replace(".", ",") : String(Math.round(v)));
@@ -19668,7 +19667,7 @@ REC_METRICAS.sueno.etq = "CALIF. SUEÑO"; REC_METRICAS.sueno.art = "la Calificac
 REC_METRICAS.hrv.art = "la Variabilidad de la frecuencia cardíaca"; REC_METRICAS.rhr.art = "la Frecuencia cardíaca en reposo"; REC_METRICAS.resp.art = "la Frecuencia respiratoria";
 const REC_ORDEN = ["rec", "sueno", "horas", "esfuerzo", "pasos", "hrv", "rhr", "resp", "peso"];
 const REC_ANILLOS = ["rec", "sueno", "horas", "esfuerzo", "pasos"];
-const recColorDe = (m) => (m === "rec" ? recZona : () => REC_METRICAS[m].color || REC_SUENO);
+const recColorDe = (m) => (m === "rec" ? recZona : () => LIMA);
 // Eje de las barras: porcentajes 0–100; el resto llega hasta la meta o el máximo registrado.
 function recEje(m, pts) {
   const cfg = REC_METRICAS[m]; if (!cfg.bar) return {};
@@ -19716,261 +19715,210 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
   const cada = n > 40 ? Math.ceil(n / 6) : n > 7 ? Math.ceil(n / 7) : 1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} role="img" aria-label="Gráfico de tendencia">
-      {(grid || [0, 1, 2, 3]).map((g, i) => { const gy = grid ? y(g) : pt + (i / 3) * (H - pt - pb); return <line key={i} x1={pl} x2={W - pr} y1={gy} y2={gy} stroke="#2A2A2A" strokeWidth="1" />; })}
-      {meta != null && <g><line x1={pl} x2={W - pr} y1={y(meta)} y2={y(meta)} stroke="#8A8A8A" strokeWidth="1.2" strokeDasharray="5 4" /><text x={pl + 2} y={y(meta) - 4} textAnchor="start" fontSize="10.5" fontWeight="700" fill="#8A8A8A">META</text></g>}
+      {(grid || [0, 1, 2, 3]).map((g, i) => { const gy = grid ? y(g) : pt + (i / 3) * (H - pt - pb); return <line key={i} x1={pl} x2={W - pr} y1={gy} y2={gy} stroke="var(--border)" strokeWidth="1" />; })}
+      {meta != null && <g><line x1={pl} x2={W - pr} y1={y(meta)} y2={y(meta)} stroke="var(--text-2)" strokeWidth="1.2" strokeDasharray="5 4" /><text x={pl + 2} y={y(meta) - 4} textAnchor="start" className="num" fontSize="9" fontWeight="500" fill="var(--text-2)">META</text></g>}
       {rango && <rect x={pl} width={W - pl - pr} y={y(rango[1])} height={Math.max(2, y(rango[0]) - y(rango[1]))} fill={hexRgba(P.text, 0.07)} />}
       {hoyKey != null && claves[n - 1] === hoyKey && <rect x={x(n - 1) - w / 2 + 1} y={pt - 14} width={w - 2} height={H - pt - pb + 14 + 36} rx="6" fill={hexRgba(P.text, 0.07)} />}
       {bar && pts.map((v, i) => v == null ? null : (
         <g key={i}>
-          <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(1, y(lo) - y(v))} rx="1.5" fill={colorDe(v)} />
-          {etiquetas && <text x={x(i)} y={y(v) - 7} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={colorDe(v)}>{fmt ? fmt(v) : `${Math.round(v)} %`}</text>}
+          <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(1, y(lo) - y(v))} rx="4" fill={colorDe(v)} />
+          {etiquetas && <text x={x(i)} y={y(v) - 7} textAnchor="middle" className="num" fontSize="11" fontWeight="600" fill={P.text}>{fmt ? fmt(v) : `${Math.round(v)} %`}</text>}
         </g>
       ))}
       {!bar && lineas.map((sg, i) => sg.length > 1 && (
         <g key={i}>
-          <path d={`M${sg[0][0]},${H - pb} ` + sg.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${sg[sg.length - 1][0]},${H - pb} Z`} fill="rgba(111,163,224,.12)" />
-          <path d={sg.map((p, j) => `${j ? "L" : "M"}${p[0]},${p[1]}`).join(" ")} fill="none" stroke={REC_AZUL} strokeWidth="2" strokeLinejoin="round" />
+          <path d={`M${sg[0][0]},${H - pb} ` + sg.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${sg[sg.length - 1][0]},${H - pb} Z`} fill={hexRgba(LIMA, .1)} />
+          <path d={sg.map((p, j) => `${j ? "L" : "M"}${p[0]},${p[1]}`).join(" ")} fill="none" stroke={LIMA} strokeWidth="2" strokeLinejoin="round" />
         </g>
       ))}
       {!bar && pts.map((v, i) => v == null ? null : (
         <g key={i}>
-          <circle cx={x(i)} cy={y(v)} r="5" fill="#0B0B0B" stroke={REC_AZUL} strokeWidth="2.5" />
-          {etiquetas && <text x={x(i)} y={y(v) - 11} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={REC_AZUL}>{String(Math.round(v * 10) / 10).replace(".", ",")}</text>}
+          <circle cx={x(i)} cy={y(v)} r="5" fill={P.s1} stroke={LIMA} strokeWidth="2" />
+          {etiquetas && <text x={x(i)} y={y(v) - 11} textAnchor="middle" className="num" fontSize="11" fontWeight="600" fill={P.text}>{String(Math.round(v * 10) / 10).replace(".", ",")}</text>}
         </g>
       ))}
       {claves.map((k, i) => {
         if (i % cada !== 0 && i !== n - 1) return null;
         const t = recDiaTxt(k), hoy = i === n - 1;
         return etiquetas ? (
-          <g key={i} fill={hoy ? P.text : P.faint} fontSize="12.5" textAnchor="middle" fontWeight={hoy ? 700 : 500}>
+          <g key={i} fill={hoy ? P.text : P.faint} className="num" fontSize="11" textAnchor="middle" fontWeight={hoy ? 700 : 500}>
             <text x={x(i)} y={H - 18}>{t.w}</text><text x={x(i)} y={H - 3}>{t.n}</text>
           </g>
-        ) : <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11.5" fill={P.faint2}>{t.n} {new Date(k + "T12:00:00Z").toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "")}</text>;
+        ) : <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="num" fontSize="10" fill={P.faint2}>{t.n} {new Date(k + "T12:00:00Z").toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "")}</text>;
       })}
     </svg>
   );
 };
 
+// «Último dato»: hoja con el anillo grande, las cinco métricas en fichas y los biomarcadores en lista.
+// Tocar el anillo, una fila o una tendencia abre el detalle (semana, mes, 6 meses) en la misma hoja.
+const REC_CORTO = { rec: "Rec", sueno: "Cal", horas: "Sueño", esfuerzo: "Esf", pasos: "Pasos" };
+const REC_FILA = { rec: "Recuperación", sueno: "Calidad del sueño", horas: "Horas de sueño", esfuerzo: "Esfuerzo", pasos: "Pasos", hrv: "Variabilidad FC", rhr: "FC en reposo", resp: "Frec. respiratoria", peso: "Peso corporal" };
+const recConUnidad = (m, v) => { const u = REC_METRICAS[m].unit; if (v == null) return "—"; const n = m === "pasos" ? Math.round(v).toLocaleString("es-CL") : recNum(v, REC_METRICAS[m].dec); return u === "%" || u === "h" ? n + u : u && u !== "pasos" ? `${n} ${u}` : n; };
+const recMini = (m, v) => (v == null ? "—" : m === "pasos" && v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : recConUnidad(m, v));
+const RecDelta = ({ m, por, ancla }) => {
+  const v = por[m][ancla], b = recMedia(recRango(por[m], recAddDias(ancla, -30), recAddDias(ancla, -1)));
+  if (v == null || b == null) return null;
+  const igual = Math.abs(v - b) < Math.max(0.0001, Math.abs(b) * 0.01);
+  return <span className="mono" aria-label={`Promedio de 30 días: ${recConUnidad(m, b)}`} style={{ textTransform: "none" }}>{igual ? "=" : v > b ? "▲" : "▼"} 30 d · {recConUnidad(m, b)}</span>;
+};
 const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
-  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
   const [vista, setVista] = useState("hoy");        // "hoy" | "tend"
   const [met, setMet] = useState("rec");
   const [per, setPer] = useState("S");               // S | M | 6M
   const [off, setOff] = useState(0);
   const [menu, setMenu] = useState(false);
   const [foco, setFoco] = useState("rec");
-  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setFoco(REC_METRICAS[focoInicial] ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
+  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setFoco(REC_ANILLOS.includes(focoInicial) ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
   const por = useMemo(() => recSeries(history || {}), [history]);
-  if (!rendered) return null;
-  // Se ancla al día más reciente con datos: si lo último importado es de hace semanas, se muestra eso (con aviso) y no un panel vacío.
-  const hoyReal = diaCL(Date.now());
   const hoyKey = recAncla(por);
-  const desactualizado = hoyKey < hoyReal;
   const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
-  const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
-  const base30 = (m) => recMedia(recRango(por[m], recAddDias(hoyKey, -30), recAddDias(hoyKey, -1)));
-  const bg = { position: "fixed", inset: 0, zIndex: 70, background: P.bg, color: P.text, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
-  const cab = (titulo, atras) => (
-    <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: P.bg }}>
-      <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: P.text }}><ChevronLeft size={30} strokeWidth={2} /></button>
-      <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
-    </div>
-  );
-  const tarjeta = { background: P.s1, border: `1px solid ${P.s3}`, borderRadius: R_CARD };
-  const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
-
-  let cuerpo;
+  const abrir = (m) => { setMet(m); setPer("S"); setOff(0); setMenu(false); setVista("tend"); };
+  const inset = { background: P.s1, borderRadius: R_TILE, overflow: "hidden" };
+  const props = { open, onClose, tall: true, title: "Último dato" };
   if (!hayDatos) {
-    cuerpo = (
-      <div style={{ ...bg }}>
-        {cab("Hoy", onClose)}
-        <div style={{ ...tarjeta, margin: "40px 20px", padding: 26, textAlign: "center", color: P.faint, fontSize: 16, lineHeight: 1.5 }}>
-          Todavía no hay datos de recuperación. Conecta tu reloj o importa su archivo desde Más → Dispositivos y aquí verás tu anillo, tus métricas y tus tendencias.
+    return (
+      <Sheet {...props}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, padding: "10px 0" }}>
+          <AnilloDato value="—" pct={0} size={172} stroke={9} />
+          <button onClick={() => { onClose(); setTimeout(() => TOOLS.openDevices && TOOLS.openDevices(), 260); }} style={{ height: 48, padding: "0 24px", borderRadius: 24, background: PLATE_GRAD, color: PLATE_FG, fontSize: 15, fontWeight: 650, display: "flex", alignItems: "center", gap: 10 }}><Upload size={17} strokeWidth={1.75} /> Subir datos</button>
         </div>
-      </div>
+      </Sheet>
     );
-  } else if (vista === "hoy") {
-    const fk = REC_METRICAS[foco] ? foco : "rec", cfgF = REC_METRICAS[fk];
-    const rv = fk === "rec" ? valorHoy("rec") : recUltimo(por, fk, hoyKey);
-    const pctF = rv == null ? 0 : Math.max(0, Math.min(100, (rv / cfgF.ringMax) * 100));
-    const col = rv != null ? (fk === "rec" ? recZona(rv) : cfgF.color) : P.faint2;
-    const R = 136, C = 2 * Math.PI * R;
-    const filas = ["hrv", "rhr", "resp", "sueno"].map((m) => {
-      const cfg = REC_METRICAS[m], v = valorHoy(m), b = base30(m);
-      let flecha = null;
-      if (v != null && b != null) {
-        const d = v - b, umbral = Math.max(0.0001, Math.abs(b) * 0.01);
-        if (Math.abs(d) < umbral) flecha = { t: "●", c: P.faint2 };
-        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? P.faint2 : bueno ? LIMA : P.faint }; }
-      }
-      return { m, cfg, v, b, flecha };
-    });
-    cuerpo = (
-      <div style={bg}>
-        {cab(desactualizado ? "Último dato" : "Hoy", onClose)}
-        <button onClick={() => { setMet(fk); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} key={fk} className="tabIn"
-          style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: P.text }}>
-          <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
-            <circle cx="150" cy="150" r={R} fill="none" stroke={P.s3} strokeWidth="22" />
-            <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${(pctF / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
-          </svg>
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ fontSize: 22, letterSpacing: ".2em", color: P.faint2, fontWeight: 700 }}>{BRAND.name}</div>
-            <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 800, lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
-            <div style={{ fontSize: fk === "rec" ? 19 : 17, fontWeight: 800, letterSpacing: ".16em" }}>{cfgF.etq}</div>
-            {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: P.faint2, marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
-          </div>
+  }
+  if (vista === "hoy") {
+    const cfgF = REC_METRICAS[foco], valor = (m) => (m === "rec" ? por.rec[hoyKey] ?? recUltimo(por, "rec", hoyKey) : recUltimo(por, m, hoyKey));
+    const rv = valor(foco), pctF = rv == null ? 0 : Math.max(0, Math.min(100, (rv / cfgF.ringMax) * 100));
+    let dia = hoyKey; for (let i = 0; i < 7; i++) { const k = recAddDias(hoyKey, -i); if (por[foco][k] != null) { dia = k; break; } }
+    const campo = foco === "sueno" || foco === "horas" ? "sleep" : foco === "pasos" ? "steps" : "physio";
+    const reg = ((history || {})[campo] || []).find((e) => recKey(e.date) === dia) || {};
+    const fuente = String(reg.source || reg.device || "").toUpperCase();
+    const semana = (m) => { const ks = [6, 5, 4, 3, 2, 1, 0].map((i) => recAddDias(hoyKey, -i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
+    return (
+      <Sheet {...props}>
+        <button onClick={() => abrir(foco)} aria-label={`${cfgF.n}: ${recConUnidad(foco, rv)}. Ver tendencia`} style={{ display: "block", margin: "2px auto 0", color: P.text }}>
+          <Anillo pct={pctF} size={172} stroke={9}>
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
+              <span className="mono" style={{ fontSize: 10, letterSpacing: ".16em" }}>{BRAND.name}</span>
+              <span className="num" style={{ fontSize: recConUnidad(foco, rv).length > 5 ? 30 : 36, fontWeight: 700, lineHeight: 1, letterSpacing: "-.05em" }}>{recConUnidad(foco, rv)}</span>
+              <span className="mono" style={{ fontSize: 10.5, fontWeight: 600, color: P.text }}>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[foco]}</span>
+            </span>
+          </Anillo>
         </button>
-        <div style={{ display: "flex", justifyContent: "space-around", gap: 6, margin: "20px 14px 0" }}>
+        <div className="mono" style={{ textAlign: "center", fontSize: 11, letterSpacing: ".03em", marginTop: 20 }}>{recFechaCorta(dia).replace(/\.$/, "")}{fuente ? ` · ${fuente}` : ""}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 7, marginTop: 20 }}>
           {REC_ANILLOS.map((m) => {
-            const c = REC_METRICAS[m], v = m === "rec" ? valorHoy("rec") : recUltimo(por, m, hoyKey);
-            const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || P.faint2;
-            const on = m === fk;
+            const on = m === foco, v = valor(m);
             return (
-              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? P.s3 : "transparent", border: `1px solid ${on ? P.s3 : "transparent"}`, flex: 1, minWidth: 0, color: P.text }}>
-                <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
-                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? P.faint2 : P.text }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
+              <button key={m} onClick={() => setFoco(m)} aria-label={`${REC_METRICAS[m].n}: ${recConUnidad(m, v)}`} aria-pressed={on}
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minHeight: 50, minWidth: 0, borderRadius: 14, background: on ? PLATE_GRAD : P.s3, border: `1px solid ${on ? "transparent" : P.line}`, color: on ? PLATE_FG : P.text }}>
+                <span className="num" style={{ fontSize: 11.5, fontWeight: 700, lineHeight: 1, letterSpacing: "-.03em" }}>{recMini(m, v)}</span>
+                <span style={{ fontSize: 10, fontWeight: 500, lineHeight: 1, color: on ? PLATE_FG : P.faint }}>{REC_CORTO[m]}</span>
               </button>
             );
           })}
         </div>
-        {desactualizado && (
-          <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: P.faint, lineHeight: 1.45 }}>
-            Último dato: <b style={{ color: P.text }}>{recFechaCorta(hoyKey)}</b> Importa un archivo más reciente de WHOOP (Más → Dispositivos) para actualizar.
-          </div>
-        )}
-        <div style={{ ...tarjeta, margin: "26px 18px 0", padding: "6px 20px 14px" }}>
-          {filas.map((f, i) => (
-            <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? `1px solid ${P.line}` : "none" }}>
-              <f.cfg.Icon size={26} strokeWidth={1.6} color={P.faint2} style={{ flexShrink: 0 }} />
-              <div style={{ flex: 1, fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{f.cfg.n}</div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-                  <span className="num" style={{ fontSize: 30, fontWeight: 800 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
-                  {f.flecha && <span style={{ color: f.flecha.c, fontSize: 13 }}>{f.flecha.t}</span>}
-                </div>
-                <div className="num" style={{ fontSize: 17, color: P.faint2, fontWeight: 700 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
-              </div>
-            </div>
-          ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: P.s3, borderRadius: 14, padding: "14px 16px", fontSize: 17, color: P.faint, marginTop: 6 }}>
-            <span style={{ color: LIMA, fontSize: 11 }}>▲</span><span style={{ color: LIMA, fontSize: 11, marginLeft: -6 }}>▼</span>
-            <span><b style={{ color: P.text, fontWeight: 700 }}>Hoy</b> vs. los últimos 30 días</span>
-          </div>
-        </div>
-        <div style={{ fontSize: 30, fontWeight: 800, margin: "34px 22px 14px" }}>Tendencias semanales</div>
-        {REC_ORDEN.map((m) => {
-          const cfg = REC_METRICAS[m], s = semana(m), eje = recEje(m, s.pts);
-          if (!s.pts.some((v) => v != null)) return null;
-          return (
-            <button key={m} onClick={() => { setMet(m); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfg.nomCorto}`}
-              style={{ ...tarjeta, display: "block", width: "calc(100% - 36px)", margin: "0 18px 16px", padding: "20px 18px 10px", textAlign: "left", color: P.text }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
-                <span style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase" }}>{cfg.n}</span>
-                <ChevronRight size={22} color={P.faint2} />
-              </div>
-              <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={cfg.lbl} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
+        <div style={{ ...inset, marginTop: 20 }}>
+          {["hrv", "rhr", "resp"].map((m, i) => (
+            <button key={m} onClick={() => abrir(m)} aria-label={`${REC_METRICAS[m].n}: ${recConUnidad(m, recUltimo(por, m, hoyKey))}. Ver tendencia`}
+              style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 50, padding: "0 16px", textAlign: "left", color: P.text, borderTop: i ? `1px solid ${P.line}` : "none" }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500 }}>{REC_FILA[m]}</span>
+              <span className="num" style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{recConUnidad(m, recUltimo(por, m, hoyKey))}</span>
             </button>
-          );
-        })}
-      </div>
-    );
-  } else {
-    const cfg = REC_METRICAS[met], serie = por[met];
-    const largo = per === "S" ? 7 : per === "M" ? 30 : 182;
-    const fin = recAddDias(hoyKey, -off * largo), ini = recAddDias(fin, -(largo - 1));
-    const ptsDia = recRango(serie, ini, fin);
-    let pts = ptsDia, claves = ptsDia.map((_, i) => recAddDias(ini, i));
-    if (per === "6M") { pts = []; claves = []; for (let i = 0; i < 26; i++) { const a = ini && recAddDias(ini, i * 7); const sl = ptsDia.slice(i * 7, i * 7 + 7); pts.push(recMedia(sl)); claves.push(a); } }
-    const prom = recMedia(ptsDia);
-    const ant = recMedia(recRango(serie, recAddDias(ini, -largo), recAddDias(ini, -1)));
-    const reciente = recMedia(recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)));
-    const delta = prom != null && ant ? ((prom - ant) / Math.abs(ant)) * 100 : null;
-    const buenoDelta = delta == null || cfg.mejorAlto == null ? null : (delta >= 0) === cfg.mejorAlto;
-    const previo = recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)).filter((v) => v != null);
-    let rango = null;
-    if (!cfg.bar && previo.length >= 3) { const mu = previo.reduce((a, b) => a + b, 0) / previo.length; const sd = Math.sqrt(previo.reduce((a, b) => a + (b - mu) ** 2, 0) / previo.length); rango = [mu - sd, mu + sd]; }
-    const nDias = ptsDia.filter((v) => v != null).length;
-    const lblPer = per === "S" ? "la semana anterior" : per === "M" ? "el mes anterior" : "los 6 meses anteriores";
-    let frase = "";
-    if (prom == null) frase = `No hay datos de ${cfg.nomCorto} en este periodo.`;
-    else if (met === "rec") frase = reciente == null ? `Durante este periodo de ${largo} días, tu recuperación promedio fue ${Math.round(prom)} %.` : `Durante este periodo de ${largo} días, tu recuperación promedio (${Math.round(prom)} %) fue ${Math.abs(prom - reciente) < 2 ? "similar al" : prom < reciente ? "inferior al" : "superior al"} promedio reciente (${Math.round(reciente)} %).`;
-    else if (rango) frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días estaba ${prom < rango[0] ? "por debajo de" : prom > rango[1] ? "por encima de" : "dentro de"} su rango típico (${Math.round(rango[0])} - ${Math.round(rango[1])}) en ese momento.`;
-    else if (cfg.meta != null) { const cum = ptsDia.filter((v) => v != null && v >= cfg.meta).length; frase = `Tu promedio de ${cfg.nomCorto} durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit} (${Math.round((prom / cfg.meta) * 100)} % de tu meta). Cumpliste la meta ${cum} de ${nDias} días con datos.`; }
-    else frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit}.`;
-    const conteo = { v: 0, a: 0, r: 0 };
-    if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
-    const tot = conteo.v + conteo.a + conteo.r;
-    const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)}${String(ini).slice(0, 4) !== String(fin).slice(0, 4) ? " " + String(ini).slice(0, 4) : ""} – ${recFechaCorta(fin)} ${String(fin).slice(0, 4)}` : "";
-    cuerpo = (
-      <div style={bg}>
-        {cab("Vista de tendencias", () => { setMenu(false); setVista("hoy"); })}
-        <div style={{ position: "relative", margin: "10px 18px 0" }}>
-          <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: P.text, textAlign: "left", background: P.s1 }}>
-            <cfg.Icon size={28} strokeWidth={1.6} color={P.faint2} style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1, fontSize: 19, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
-            <ChevronDown size={28} strokeWidth={3} style={{ transform: menu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
-          </button>
-          {menu && (
-            <div style={{ ...tarjeta, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, overflow: "hidden", background: P.s1 }}>
-              {REC_ORDEN.map((m) => (
-                <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 14, padding: "16px 20px", color: P.text, textAlign: "left", background: m === met ? P.s3 : "transparent", fontSize: 16, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>
-                  {React.createElement(REC_METRICAS[m].Icon, { size: 22, strokeWidth: 1.6, color: P.faint2 })}{REC_METRICAS[m].n}
-                </button>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".16em", color: P.faint }}>PROMEDIO</div>
-            <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 700, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
-          </div>
-          <div role="tablist" style={{ display: "flex", background: P.s3, borderRadius: 18, padding: 5, border: `1px solid ${P.s3}`, marginTop: 4 }}>
-            {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
-              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? P.text : P.faint2, background: per === id ? P.s1 : "transparent" }}>{lb}</button>
-            ))}
-          </div>
+        <Rotulo style={{ margin: "28px 4px 10px" }}>Tendencias · 7 días</Rotulo>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {REC_ORDEN.map((m) => {
+            const cfg = REC_METRICAS[m], w = semana(m), eje = recEje(m, w.pts);
+            if (!w.pts.some((v) => v != null)) return null;
+            return (
+              <button key={m} onClick={() => abrir(m)} aria-label={`Ver tendencias de ${cfg.nomCorto}`} style={{ ...inset, display: "block", width: "100%", padding: "14px 12px 10px", color: P.text }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "0 4px 6px" }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>{REC_FILA[m]}</span><RecDelta m={m} por={por} ancla={hoyKey} />
+                </span>
+                <RecGrafico compacto pts={w.pts} claves={w.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={(v) => recMini(m, v)} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
+              </button>
+            );
+          })}
         </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "14px 20px 0" }}>
-          {delta != null ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? P.s3 : P.s3, color: buenoDelta === false ? P.faint : P.text }}>
-              <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
-            </span>
-          ) : <span />}
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, letterSpacing: ".06em" }}>
-            <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: P.text, display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
-            <span style={{ whiteSpace: "nowrap" }}>{rangoTxt}</span>
-            <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: P.text, display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
-          </div>
-        </div>
-        <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: P.text }}>{frase}</p>
-        {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 800, letterSpacing: ".14em", color: P.text }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
-        <div style={{ margin: "0 10px" }}>
-          <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={recColorDe(met)} fmt={cfg.lbl} rango={rango} {...recEje(met, pts)} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
-        </div>
-        {met === "rec" && tot > 0 && (
-          <div style={{ margin: "26px 20px 0" }}>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: P.faint2, fontWeight: 700 }}>(DÍAS)</span></div>
-            <div style={{ display: "flex", gap: 4, height: 24, margin: "14px 0 16px" }}>
-              {[["v", LIMA], ["a", hexRgba(LIMA, .5)], ["r", hexRgba(LIMA, .2)]].map(([k, c]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], background: c }} />)}
-            </div>
-            {[["v", LIMA, "67–99 %"], ["a", hexRgba(LIMA, .5), "34–66 %"], ["r", hexRgba(LIMA, .2), "1–33 %"]].map(([k, c, lb]) => (
-              <div key={k} style={{ display: "flex", alignItems: "center", gap: 14, padding: "7px 0", fontSize: 21 }}>
-                <span style={{ width: 20, height: 20, background: c, flexShrink: 0 }} />
-                <b className="num" style={{ width: 44 }}>{conteo[k]}x</b><span style={{ color: P.text }}>{lb}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: P.s1 }}>
-          <div style={{ fontSize: 23, fontWeight: 800, marginBottom: 14 }}>¿Qué es {cfg.art}?</div>
-          {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: P.faint, margin: "0 0 18px" }}>{t}</p>)}
-        </div>
-      </div>
+      </Sheet>
     );
   }
-  return <SheetPortal><div key={vista} className={closing ? "scrimOut" : "scrimIn"}>{cuerpo}</div></SheetPortal>;
+  const cfg = REC_METRICAS[met], serie = por[met];
+  const largo = per === "S" ? 7 : per === "M" ? 30 : 182;
+  const fin = recAddDias(hoyKey, -off * largo), ini = recAddDias(fin, -(largo - 1));
+  const ptsDia = recRango(serie, ini, fin);
+  let pts = ptsDia, claves = ptsDia.map((_, i) => recAddDias(ini, i));
+  if (per === "6M") { pts = []; claves = []; for (let i = 0; i < 26; i++) { const a = ini && recAddDias(ini, i * 7); const sl = ptsDia.slice(i * 7, i * 7 + 7); pts.push(recMedia(sl)); claves.push(a); } }
+  const prom = recMedia(ptsDia);
+  const ant = recMedia(recRango(serie, recAddDias(ini, -largo), recAddDias(ini, -1)));
+  const reciente = recMedia(recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)));
+  const delta = prom != null && ant ? ((prom - ant) / Math.abs(ant)) * 100 : null;
+  const buenoDelta = delta == null || cfg.mejorAlto == null ? null : (delta >= 0) === cfg.mejorAlto;
+  const previo = recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)).filter((v) => v != null);
+  let rango = null;
+  if (!cfg.bar && previo.length >= 3) { const mu = previo.reduce((a, b) => a + b, 0) / previo.length; const sd = Math.sqrt(previo.reduce((a, b) => a + (b - mu) ** 2, 0) / previo.length); rango = [mu - sd, mu + sd]; }
+  const nDias = ptsDia.filter((v) => v != null).length;
+  const lblPer = per === "S" ? "la semana anterior" : per === "M" ? "el mes anterior" : "los 6 meses anteriores";
+  let frase = "";
+  if (prom == null) frase = `No hay datos de ${cfg.nomCorto} en este periodo.`;
+  else if (met === "rec") frase = reciente == null ? `Durante este periodo de ${largo} días, tu recuperación promedio fue ${Math.round(prom)} %.` : `Durante este periodo de ${largo} días, tu recuperación promedio (${Math.round(prom)} %) fue ${Math.abs(prom - reciente) < 2 ? "similar al" : prom < reciente ? "inferior al" : "superior al"} promedio reciente (${Math.round(reciente)} %).`;
+  else if (rango) frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días estaba ${prom < rango[0] ? "por debajo de" : prom > rango[1] ? "por encima de" : "dentro de"} su rango típico (${Math.round(rango[0])} - ${Math.round(rango[1])}) en ese momento.`;
+  else if (cfg.meta != null) { const cum = ptsDia.filter((v) => v != null && v >= cfg.meta).length; frase = `Tu promedio de ${cfg.nomCorto} durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit} (${Math.round((prom / cfg.meta) * 100)} % de tu meta). Cumpliste la meta ${cum} de ${nDias} días con datos.`; }
+  else frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit}.`;
+  const conteo = { v: 0, a: 0, r: 0 };
+  if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
+  const tot = conteo.v + conteo.a + conteo.r;
+  const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)}${String(ini).slice(0, 4) !== String(fin).slice(0, 4) ? " " + String(ini).slice(0, 4) : ""} – ${recFechaCorta(fin)} ${String(fin).slice(0, 4)}` : "";
+  return (
+    <Sheet {...props} title={REC_FILA[met]} atras={() => { setMenu(false); setVista("hoy"); }}>
+      <div style={{ position: "relative" }}>
+        <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} aria-label="Cambiar de métrica" style={{ ...inset, width: "100%", minHeight: 48, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", color: P.text, textAlign: "left" }}>
+          <cfg.Icon size={18} strokeWidth={1.75} color={LIMA} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{REC_FILA[met]}</span>
+          <ChevronDown size={18} color={P.chevron} style={{ transform: menu ? "rotate(180deg)" : "none", transition: `transform .2s ${EASE_UI}` }} />
+        </button>
+        {menu && (
+          <div style={{ ...inset, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, border: `1px solid ${P.separatorStrong}` }}>
+            {REC_ORDEN.map((m, i) => (
+              <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", minHeight: 46, alignItems: "center", gap: 12, padding: "0 16px", color: P.text, textAlign: "left", borderTop: i ? `1px solid ${P.line}` : "none", fontSize: 14.5, fontWeight: m === met ? 650 : 500 }}>
+                {React.createElement(REC_METRICAS[m].Icon, { size: 17, strokeWidth: 1.75, color: P.faint2 })}<span style={{ flex: 1 }}>{REC_FILA[m]}</span>{m === met && <Check size={17} color={LIMA} />}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <SectionSwitch style={{ marginTop: 12 }} value={per} onChange={(v) => { setPer(v); setOff(0); }} items={[{ id: "S", label: "Semana" }, { id: "M", label: "Mes" }, { id: "6M", label: "6 meses" }]} />
+      <div style={{ ...inset, borderRadius: R_CARD, marginTop: 12, padding: "16px 12px 12px" }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 10, padding: "0 4px" }}>
+          <span><Rotulo>Promedio</Rotulo><span className="num" style={{ display: "block", fontSize: 32, fontWeight: 700, letterSpacing: "-.04em", lineHeight: 1, marginTop: 9 }}>{recConUnidad(met, prom)}</span></span>
+          {delta != null && <span className="num" aria-label={`${Math.round(delta)} % frente a ${lblPer}`} style={{ fontSize: 12, fontWeight: 600, padding: "5px 10px", borderRadius: 999, background: P.s3, color: buenoDelta === false ? P.faint : P.text }}>{delta >= 0 ? "▲" : "▼"} {Math.abs(Math.round(delta))}%</span>}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "12px 0 4px" }}>
+          <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}><ChevronLeft size={19} strokeWidth={1.75} /></button>
+          <span className="mono">{rangoTxt.replace(/\./g, "")}</span>
+          <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, opacity: off === 0 ? .3 : 1 }}><ChevronRight size={19} strokeWidth={1.75} /></button>
+        </div>
+        <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={recColorDe(met)} fmt={(v) => recMini(met, v)} rango={rango} {...recEje(met, pts)} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
+        {rango && <div className="mono" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 7, padding: "4px 4px 0" }}><span style={{ width: 10, height: 10, borderRadius: 3, background: hexRgba(P.text, .12) }} />Rango típico</div>}
+      </div>
+      {met === "rec" && tot > 0 && (
+        <div style={{ ...inset, marginTop: 12, padding: "14px 16px" }}>
+          <Rotulo>Desglose · días</Rotulo>
+          <div style={{ display: "flex", gap: 3, height: 10, margin: "12px 0" }}>{[["v", 1], ["a", .5], ["r", .2]].map(([k, o]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], borderRadius: 4, background: hexRgba(LIMA, o) }} />)}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+            {[["v", 1, "67–99%"], ["a", .5, "34–66%"], ["r", .2, "1–33%"]].map(([k, o, lb]) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 7 }}><span style={{ width: 8, height: 8, borderRadius: 3, background: hexRgba(LIMA, o) }} /><b className="num" style={{ fontSize: 13 }}>{conteo[k]}</b><span className="num" style={{ fontSize: 11, color: P.faint }}>{lb}</span></span>)}
+          </div>
+        </div>
+      )}
+      <p style={{ fontSize: 14, lineHeight: 1.45, color: P.faint, margin: "16px 4px 0" }}>{frase}</p>
+      <details style={{ ...inset, marginTop: 14 }}>
+        <summary style={{ listStyle: "none", minHeight: 48, padding: "0 16px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>Qué es<ChevronDown size={17} color={P.chevron} /></summary>
+        <div style={{ padding: "0 16px 14px" }}>{cfg.que.map((t, i) => <p key={i} style={{ fontSize: 14, lineHeight: 1.45, color: P.faint, margin: i ? "10px 0 0" : 0 }}>{t}</p>)}</div>
+      </details>
+    </Sheet>
+  );
 };
 
 // Dashboard de salud: todo lo que vive repartido en check-ins e
@@ -20015,7 +19963,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
   const nl = (n) => n.toLocaleString("es-CL");
   const bg = { position: "fixed", inset: 0, zIndex: 55, background: P.bg, color: P.text, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
   const tarjeta = { background: P.s1, border: `1px solid ${P.s3}`, borderRadius: R_CARD };
-  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 800, background: on ? P.text : P.s3, color: on ? P.bg : P.text, flexShrink: 0 });
+  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 800, background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.text, flexShrink: 0 });
   const hero = ["recup", "calsueno", "esfuerzo"].map((k) => porK(k)).filter(Boolean);
   const resto = ms.filter((m) => !["recup", "calsueno", "esfuerzo"].includes(m.k));
   const dsel = ms.find((m) => m.k === detalleK) || msDia.find((m) => m.k === detalleK);
@@ -20558,7 +20506,7 @@ const MenuMini = ({ valor, opciones, onChange, align = "left", color }) => {
         <>
           <span onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 30 }} />
           <span style={{ position: "absolute", top: "calc(100% + 8px)", [align]: 0, zIndex: 31, minWidth: 200, background: P.s3, borderRadius: 14, padding: 6, display: "flex", flexDirection: "column", boxShadow: "none" }}>
-            {opciones.map((o) => <button key={o.id} onClick={() => { onChange(o.id); setOpen(false); }} style={{ textAlign: "left", padding: "11px 12px", borderRadius: 9, fontSize: 16.5, fontWeight: o.id === valor ? 700 : 500, color: P.text, background: o.id === valor ? "rgba(255,255,255,.08)" : "transparent", whiteSpace: "nowrap" }}>{o.label}</button>)}
+            {opciones.map((o) => <button key={o.id} onClick={() => { onChange(o.id); setOpen(false); }} style={{ textAlign: "left", padding: "11px 12px", borderRadius: 9, fontSize: 16.5, fontWeight: o.id === valor ? 700 : 500, color: P.text, background: o.id === valor ? P.s3 : "transparent", whiteSpace: "nowrap" }}>{o.label}</button>)}
           </span>
         </>
       )}
@@ -21788,7 +21736,7 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
   };
   const chip = (id, label) => (
     <button key={id} onClick={() => setScope(id)}
-      style={{ padding: "6px 12px", borderRadius: 20, fontSize: 13, fontWeight: 800, background: scope === id ? P.text : P.s3, color: scope === id ? P.bg : P.dim }}>{label}</button>
+      style={{ padding: "6px 12px", borderRadius: 20, fontSize: 13, fontWeight: 800, background: scope === id ? LIMA : P.s3, color: scope === id ? LIMA_FG : P.dim }}>{label}</button>
   );
 
   return (
@@ -21796,11 +21744,11 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => setScan((v) => !v)} aria-label="Escanear código de barras" title="Escanear código de barras"
-            style={{ flex: 1, height: 68, borderRadius: R_CARD, background: scan ? P.text : P.s3, color: scan ? P.bg : P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontSize: 17, fontWeight: 800, boxShadow: `inset 0 0 0 1.5px ${scan ? P.text : COL_M.peso + "66"}` }}>
+            style={{ flex: 1, height: 68, borderRadius: R_CARD, background: scan ? LIMA : P.s3, color: scan ? LIMA_FG : P.text, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontSize: 17, fontWeight: 800, boxShadow: `inset 0 0 0 1.5px ${scan ? P.text : COL_M.peso + "66"}` }}>
             <ScanLine size={34} strokeWidth={1.9} color={scan ? P.bg : COL_M.peso} /> {scan ? "Cerrar cámara" : "Escanear código"}
           </button>
           <button onClick={() => setManual((v) => !v)} aria-label="Escribir el código a mano" title="Escribir el código" aria-pressed={manual}
-            style={{ width: 68, height: 68, borderRadius: R_CARD, background: manual ? P.text : P.s3, color: manual ? P.bg : P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            style={{ width: 68, height: 68, borderRadius: R_CARD, background: manual ? LIMA : P.s3, color: manual ? LIMA_FG : P.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Keyboard size={26} strokeWidth={1.8} />
           </button>
         </div>
@@ -21898,7 +21846,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
     pushActivity(h, ids.length > 1 ? `Marcó ${ids.length} suplementos como tomados` : `${valor ? "Marcó" : "Desmarcó"} "${(supplements.find((s) => s.id === ids[0]) || {}).name || "un suplemento"}"`);
     saveHistory(h);
   };
-  if (!supplements.length) return <Empty icon={Droplet} title="Sin suplementos cargados" body="Cuando tu coach cargue la lista vas a poder ir marcando acá lo que tomas cada día." />;
+  if (!supplements.length) return <Empty icon={Droplet} title="Sin suplementos cargados" />;
   const lista = supplements.filter((s) => filtro === "todos" || (s.group || "diario") === filtro);
   const tomados = supplements.filter((s) => today[s.id]).length;
   // Pauta del día: lo que toca hoy según los días de cada suplemento y aún no está marcado.
@@ -21921,18 +21869,18 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
         {[["todos", "Todos"], ...SUPP_GROUPS].map(([id, l]) => (
-          <button key={id} onClick={() => setFiltro(id)} style={{ flexShrink: 0, padding: "10px 18px", borderRadius: R_CARD, fontSize: 16, background: filtro === id ? PLATE_GRAD : P.s1, color: filtro === id ? PLATE_FG : P.text }}>{l}</button>
+          <button key={id} onClick={() => setFiltro(id)} style={{ flexShrink: 0, padding: "0 16px", height: 38, borderRadius: 19, fontSize: 14, fontWeight: 600, border: `1px solid ${filtro === id ? LIMA : P.line}`, background: filtro === id ? LIMA : P.s1, color: filtro === id ? LIMA_FG : P.text }}>{l}</button>
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", borderRadius: 18, background: P.s1 }}>
-        <span style={{ fontSize: 16, color: P.faint }}>Hoy · {tomados} de {supplements.length} tomados</span>
-        {pendientesPauta.length > 0 && <button onClick={() => marcar(pendientesPauta, true)} style={{ fontSize: 16, fontWeight: 800, color: LIMA }}>Marcar pauta diaria</button>}
+        <span className="num" style={{ fontSize: 17, fontWeight: 600, color: P.text }}>{tomados}/{supplements.length}</span>
+        {pendientesPauta.length > 0 && <button onClick={() => marcar(pendientesPauta, true)} aria-label="Marcar pauta diaria" style={{ width: 44, height: 44, margin: "-10px -8px", display: "flex", alignItems: "center", justifyContent: "center", color: LIMA }}><CheckCheck size={22} strokeWidth={2} /></button>}
       </div>
       {grupos.map((g) => (
         <div key={g.k}>
           <div style={{ display: "flex", justifyContent: "space-between", margin: "0 16px 8px", fontSize: 13, letterSpacing: ".04em", color: P.faint }}>
             <span>{g.k.toUpperCase()}</span>
-            {g.items.length > 1 && <button onClick={() => marcar(g.items.map((s) => s.id), g.items.some((s) => !today[s.id]))} style={{ fontSize: 14, color: P.faint }}>Marcar bloque</button>}
+            {g.items.length > 1 && <button onClick={() => marcar(g.items.map((s) => s.id), g.items.some((s) => !today[s.id]))} aria-label="Marcar bloque" style={{ width: 44, height: 32, margin: "-8px -10px", display: "flex", alignItems: "center", justifyContent: "center", color: P.faint }}><CheckCheck size={18} strokeWidth={2} /></button>}
           </div>
           <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
             {g.items.map((s, i) => {
@@ -21971,7 +21919,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
                 <input style={campo} value={s.dose || ""} placeholder="Dosis (ej. 5 g)" onChange={(e) => mut((t) => { t.dose = e.target.value; })} />
                 <input style={campo} value={s.when || ""} placeholder="Momento (ej. En ayunas)" onChange={(e) => mut((t) => { t.when = e.target.value; })} />
                 <div style={{ display: "flex", gap: 8 }}>
-                  {SUPP_GROUPS.map(([id, l]) => <button key={id} onClick={() => mut((t) => { t.group = id; })} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, background: (s.group || "diario") === id ? P.text : P.s3, color: (s.group || "diario") === id ? P.bg : P.text }}>{l}</button>)}
+                  {SUPP_GROUPS.map(([id, l]) => <button key={id} onClick={() => mut((t) => { t.group = id; })} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, background: (s.group || "diario") === id ? LIMA : P.s3, color: (s.group || "diario") === id ? LIMA_FG : P.text }}>{l}</button>)}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   {Object.entries(DOW_LETTERS).map(([k, l]) => { const on = (s.days || []).includes(k) || !(s.days || []).length; return (
@@ -23497,8 +23445,8 @@ const MesociclosPanel = ({ plan, savePlan, toast, startOpen = false }) => {
                         </div>
                         <button onClick={() => toggleDeload(m.id, w.id)} title="Marcar como semana de descarga"
                           style={{ fontSize: 11.5, fontWeight: 800, padding: "4px 7px", borderRadius: 7, whiteSpace: "nowrap",
-                            color: w.deload ? P.green : P.faint, background: w.deload ? "rgba(255,255,255,.14)" : "transparent",
-                            border: `1px solid ${w.deload ? "rgba(255,255,255,.45)" : P.line}` }}>
+                            color: w.deload ? P.green : P.faint, background: w.deload ? P.s3 : "transparent",
+                            border: `1px solid ${w.deload ? P.separatorStrong : P.line}` }}>
                           Descarga
                         </button>
                         {m.weeks.length > 1 && (
@@ -25274,7 +25222,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                   <Inp value={it.food} placeholder="Alimento" onChange={(e) => mut((x) => { x.meals[mi].items[ii].food = e.target.value; if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} style={{ ...bare, flex: 1, minWidth: 0, fontSize: 15.5 }} />
                   <Inp value={it.qty} placeholder="Cantidad" onChange={(e) => mut((x) => { x.meals[mi].items[ii].qty = e.target.value; if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} style={{ ...bare, width: 78, fontSize: 15, color: P.dim }} />
                   <button onClick={() => setItemAb(ab ? null : it.id)} aria-label="Editar calorías y macros de este alimento" aria-expanded={ab}
-                    style={{ minWidth: 62, height: 32, padding: "0 8px", borderRadius: 16, background: ab ? P.text : P.s3, color: ab ? P.bg : (r ? P.text : P.faint), fontSize: 12.5, fontWeight: 800, flexShrink: 0 }} className="num">
+                    style={{ minWidth: 62, height: 32, padding: "0 8px", borderRadius: 16, background: ab ? LIMA : P.s3, color: ab ? LIMA_FG : (r ? P.text : P.faint), fontSize: 12.5, fontWeight: 800, flexShrink: 0 }} className="num">
                     {r ? `${r.est ? "~" : ""}${r.kcal}` : "kcal"}
                   </button>
                   <button onClick={() => mut((x) => { x.meals[mi].items.splice(ii, 1); if (!x.meals[mi].kcalManual) x.meals[mi].kcal = kcalComida(x.meals[mi]).kcal; })} aria-label="Quitar alimento" style={{ ...tinyBtn, background: "transparent", color: P.faint, width: 30 }}><X size={15} /></button>
@@ -25358,7 +25306,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
                   })}
                     aria-label={`${DOW_LETTERS[k]} ${days.includes(k) ? "activado" : "desactivado"}`}
                     style={{ flex: 1, padding: "8px 0", borderRadius: 999, fontSize: 12.5, fontWeight: 800,
-                      background: days.includes(k) ? P.text : P.s3, color: days.includes(k) ? P.s1 : P.faint, opacity: on ? 1 : .6, border: "none" }}>{DOW_LETTERS[k]}</button>
+                      background: days.includes(k) ? LIMA : P.s3, color: days.includes(k) ? LIMA_FG : P.faint, opacity: on ? 1 : .6, border: "none" }}>{DOW_LETTERS[k]}</button>
                 );
               })}
             </div>
@@ -27090,7 +27038,7 @@ const FlowCobroCard = ({ toast }) => {
       {cfg && <div className="num" style={{ fontSize: 15, color: P.dim }}>Plan activo: {Number(cfg.amount).toLocaleString("es-CL")} CLP / {nombres[cfg.interval] || "mes"}</div>}
       <div style={{ display: "flex", gap: 8 }}>
         <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" placeholder="Monto (CLP)" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 14, background: P.s3, color: P.text, border: "none", padding: "0 14px", fontSize: 16, outline: "none" }} />
-        {[[3, "Mes"], [2, "Semana"]].map(([v, l]) => <button key={v} onClick={() => setIntervalo(v)} style={{ padding: "0 14px", borderRadius: 14, fontSize: 15, background: intervalo === v ? P.text : P.s3, color: intervalo === v ? P.bg : P.text }}>{l}</button>)}
+        {[[3, "Mes"], [2, "Semana"]].map(([v, l]) => <button key={v} onClick={() => setIntervalo(v)} style={{ padding: "0 14px", borderRadius: 14, fontSize: 15, background: intervalo === v ? LIMA : P.s3, color: intervalo === v ? LIMA_FG : P.text }}>{l}</button>)}
       </div>
       <button disabled={busy || !numN(monto)} onClick={guardar} style={{ height: 48, borderRadius: 16, background: LIMA, color: LIMA_FG, fontSize: 16, fontWeight: 800, opacity: busy || !numN(monto) ? .5 : 1 }}>{cfg ? "Cambiar plan" : "Activar cobro automático"}</button>
       {err && <div style={{ fontSize: 14, color: P.red, lineHeight: 1.4 }}>{err}</div>}
@@ -28840,7 +28788,7 @@ const RoutinesExportButton = ({ plan, who, toast, small, block, iconOnly }) => {
                 return (
                   <button key={g.key} onClick={() => alternar(g.key)} role="checkbox" aria-checked={on} aria-label={`Exportar ${g.label}`}
                     style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", textAlign: "left", borderTop: i ? `1px solid ${P.line}` : "none" }}>
-                    <span style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: on ? P.text : "transparent", border: `1.5px solid ${on ? P.text : P.line}`, color: P.bg }}>
+                    <span style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: on ? LIMA : "transparent", border: `1.5px solid ${on ? LIMA : P.line}`, color: P.bg }}>
                       {on && <Check size={14} strokeWidth={3} />}
                     </span>
                     <span style={{ flex: 1, minWidth: 0 }}>
@@ -31397,10 +31345,10 @@ const ScheduleEditor = ({ plan, history, savePlan, roster, bookings, onSaveBooki
           const hasBooking = bookingsForDay(iso).length > 0;
           return (
             <button key={iso} onClick={() => setSelected(iso)} style={{ flex: 1, minWidth: 0, padding: "10px 2px", borderRadius: R_TILE,
-              background: isSel ? P.text : P.s1, border: `1px solid ${isSel ? P.text : P.line}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-              <span style={{ fontSize: 11.5, fontWeight: 800, color: isSel ? PLATE_FG : P.faint, textTransform: "uppercase" }}>{DOW_LETTERS[DOW_KEYS[d.getDay()]]}</span>
-              <span style={{ fontSize: 17, fontWeight: 800, color: isSel ? PLATE_FG : isToday ? P.ember : P.text }}>{d.getDate()}</span>
-              {hasBooking && <span style={{ width: 4, height: 4, borderRadius: 999, background: isSel ? PLATE_FG : P.ember2 }} />}
+              background: isSel ? LIMA : P.s1, border: `1px solid ${isSel ? LIMA : P.line}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: isSel ? LIMA_FG : P.faint, textTransform: "uppercase" }}>{DOW_LETTERS[DOW_KEYS[d.getDay()]]}</span>
+              <span style={{ fontSize: 17, fontWeight: 800, color: isSel ? LIMA_FG : isToday ? P.ember : P.text }}>{d.getDate()}</span>
+              {hasBooking && <span style={{ width: 4, height: 4, borderRadius: 999, background: isSel ? LIMA_FG : P.ember2 }} />}
             </button>
           );
         })}
@@ -31488,8 +31436,8 @@ const ScheduleEditor = ({ plan, history, savePlan, roster, bookings, onSaveBooki
         </div>
         <div style={{ fontSize: 13.5, color: weekIsCustom ? P.ember2 : P.faint, textAlign: "center", marginBottom: 10, lineHeight: 1.4 }}>
           {weekIsCustom
-            ? "Semana personalizada: manda sobre la semana tipo."
-            : "Sigue la semana tipo. Si cambias algo acá, solo afecta a esta semana."}
+            ? "Semana personalizada"
+            : ""}
         </div>
 
         {/* Cargar una rutina completa en la semana de un toque: reparte
@@ -32674,8 +32622,7 @@ const BleIosHelp = ({ toast }) => {
   if (!ios) {
     return (
       <div style={{ fontSize: 13, color: P.faint2, lineHeight: 1.5 }}>
-        Este navegador no tiene Bluetooth. Se conecta desde Chrome o Edge (en computador o Android).
-        En iPhone, mirá abajo. La importación por archivo funciona en cualquier dispositivo.
+        Bluetooth: Chrome o Edge en computador o Android.
       </div>
     );
   }
@@ -33739,7 +33686,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
             <span className="num" style={{ fontSize: 40, fontWeight: 800, }}>{Math.min(nGente, 99)}<span style={{ fontSize: 24, color: P.dim }}>/{META_GYM}</span></span>
             <span style={{ fontSize: 16.5, color: P.dim }}>{activo ? "Tu gym está activo" : `Faltan ${faltan} persona${faltan === 1 ? "" : "s"} para activar tu gym`}</span>
           </div>
-          <div style={{ display: "flex", gap: 6 }}>{Array.from({ length: META_GYM }).map((_, i) => <span key={i} style={{ flex: 1, height: 9, borderRadius: 5, background: i < nGente ? P.text : P.s3 }} />)}</div>
+          <div style={{ display: "flex", gap: 6 }}>{Array.from({ length: META_GYM }).map((_, i) => <span key={i} style={{ flex: 1, height: 9, borderRadius: 5, background: i < nGente ? LIMA : P.s3 }} />)}</div>
           <div style={{ fontSize: 15.5, color: P.dim, lineHeight: 1.45, marginTop: 14 }}>{activo ? "Activo: clasificaciones del mes y gente de tu gym." : "Con 5 se activa: clasificaciones del mes y gente de tu gym."}</div>
         </Card>
         <Card style={{ overflow: "hidden" }}>
@@ -33895,7 +33842,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
             <button onClick={() => setGEditN(true)} style={{ textAlign: "left", fontSize: 18, fontWeight: 800, padding: "8px 0" }}>Editar nombre</button>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 18 }}>Aparecer en las tablas del gym</span><span style={{ display: "block", fontSize: 15, color: P.faint, lineHeight: 1.35 }}>{gVis ? "Encendido: sales en las tablas." : "Apagado, no sales en las tablas. Igual ves las de tu gym."}</span></span>
-              <button role="switch" aria-checked={gVis} aria-label="Aparecer en las tablas del gym" onClick={() => setGVis((v) => !v)} style={{ width: 64, height: 38, borderRadius: 19, background: gVis ? P.text : P.s3, position: "relative", flexShrink: 0, transition: "background .2s" }}>
+              <button role="switch" aria-checked={gVis} aria-label="Aparecer en las tablas del gym" onClick={() => setGVis((v) => !v)} style={{ width: 64, height: 38, borderRadius: 19, background: gVis ? LIMA : P.s3, position: "relative", flexShrink: 0, transition: "background .2s" }}>
                 <span style={{ position: "absolute", top: 4, left: gVis ? 30 : 4, width: 30, height: 30, borderRadius: 15, background: gVis ? P.bg : P.text, transition: "left .2s" }} /></button>
             </div>
             <button onClick={gConfirmar} style={{ height: 60, borderRadius: 30, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18.5, fontWeight: 800 }}>Listo</button>
@@ -33936,7 +33883,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
             <div style={{ fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Elige si sales en las tablas.</div>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <span style={{ flex: 1, fontSize: 18 }}>Aparecer en las tablas del gym</span>
-              <button role="switch" aria-checked={!!miGym.vis} aria-label="Aparecer en las tablas del gym" onClick={() => gCambiarVis(!miGym.vis)} style={{ width: 64, height: 38, borderRadius: 19, background: miGym.vis ? P.text : P.s3, position: "relative", flexShrink: 0 }}>
+              <button role="switch" aria-checked={!!miGym.vis} aria-label="Aparecer en las tablas del gym" onClick={() => gCambiarVis(!miGym.vis)} style={{ width: 64, height: 38, borderRadius: 19, background: miGym.vis ? LIMA : P.s3, position: "relative", flexShrink: 0 }}>
                 <span style={{ position: "absolute", top: 4, left: miGym.vis ? 30 : 4, width: 30, height: 30, borderRadius: 15, background: miGym.vis ? P.bg : P.text, transition: "left .2s" }} /></button>
             </div>
           </div>
@@ -34292,7 +34239,7 @@ const MiIASheet = ({ open, onClose, toast }) => {
         )}
         {st && (
           <>
-            <div style={{ fontSize: 13, fontWeight: 800, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "6px 4px -4px" }}>{keys.length ? "Conectar otra" : "Conectar"}</div>
+            <div className="mono" style={{ margin: "6px 4px -4px" }}>{keys.length ? "Conectar otra" : "Conectar"}</div>
             <div style={{ display: "flex", background: P.s3, borderRadius: 12, padding: 3, gap: 2 }}>
               {Object.entries(MI_IA_PROV).map(([k, v]) => (
                 <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 700, background: prov === k ? LIMA : "transparent", color: prov === k ? LIMA_FG : P.dim, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
@@ -34499,9 +34446,9 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       {/* Detalle "Unidades" */}
       <Sheet open={unidadesOpen} onClose={() => setUnidadesOpen(false)} title="Unidades">
         <SettingGroup>
-          <SettingRow Icon={Ruler} label="Unidad de peso" hint={weightUnit === "kg" ? "Kilogramos" : "Libras"}
+          <SettingRow Icon={Ruler} label="Unidad de peso" 
             control={<SectionSwitch items={[{ id: "kg", label: "kg" }, { id: "lb", label: "lb" }]} value={weightUnit} onChange={setWeightUnitPref} />} />
-          <SettingRow Icon={Ruler} label="Unidad de medidas" hint={measureUnit === "cm" ? "Centímetros" : "Pulgadas"} last
+          <SettingRow Icon={Ruler} label="Unidad de medidas" last
             control={<SectionSwitch items={[{ id: "cm", label: "cm" }, { id: "in", label: "in" }]} value={measureUnit} onChange={setMeasureUnitPref} />} />
         </SettingGroup>
       </Sheet>
@@ -34681,7 +34628,7 @@ const AtajosTab = ({ toast, sid }) => {
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Atajos de iPhone"
-        sub="Atajos en tu pantalla de inicio." />
+        />
 
       {/* Los atajos como en la app Atajos de iOS: fichas de color con ícono y nombre.
           Un toque copia la URL de esa acción (lista para pegar en el paso «Texto»). */}
@@ -35257,7 +35204,7 @@ const VideoJudge = ({ plan, history }) => {
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 6 }}>
         {[["posing", "Posing"], ["tecnica", "Técnica"]].map(([k, l]) => (
-          <button key={k} onClick={() => { setModo(k); setRes(null); }} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: modo === k ? P.text : P.s3, color: modo === k ? P.bg : P.dim }}>{l}</button>
+          <button key={k} onClick={() => { setModo(k); setRes(null); }} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: modo === k ? LIMA : P.s3, color: modo === k ? LIMA_FG : P.dim }}>{l}</button>
         ))}
       </div>
       {modo === "posing" ? (
@@ -35442,7 +35389,7 @@ const PhysiqueHub = ({ plan, history, saveHistory }) => {
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 6 }}>
         {[["analisis", "Análisis"], ["simetria", "Simetría"]].map(([k, l]) => (
-          <button key={k} onClick={() => setM(k)} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: m === k ? P.text : P.s3, color: m === k ? P.bg : P.dim }}>{l}</button>
+          <button key={k} onClick={() => setM(k)} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: m === k ? LIMA : P.s3, color: m === k ? LIMA_FG : P.dim }}>{l}</button>
         ))}
       </div>
       {m === "analisis" ? <PhysiqueAnalysis plan={plan} history={history} saveHistory={saveHistory} /> : <PhysiqueScanner plan={plan} history={history} soloSimetria />}
@@ -35475,7 +35422,7 @@ const PhysiqueScanner = ({ plan, history, soloSimetria }) => {
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: soloSimetria ? "none" : "flex", gap: 6 }}>
         {[["fisico", "Físico"], ["simetria", "Simetría"]].map(([k, l]) => (
-          <button key={k} onClick={() => { setModo(k); setRes(null); }} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: modo === k ? P.text : P.s3, color: modo === k ? P.bg : P.dim }}>{l}</button>
+          <button key={k} onClick={() => { setModo(k); setRes(null); }} style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13.5, fontWeight: 800, background: modo === k ? LIMA : P.s3, color: modo === k ? LIMA_FG : P.dim }}>{l}</button>
         ))}
       </div>
       <CompNote>{modo === "fisico" ? "Foto de cuerpo completo, buena luz, relajado de frente (puedes sumar espalda y lado)." : "Frontal y posterior, misma distancia y postura, sin flexionar."}</CompNote>
@@ -36113,7 +36060,7 @@ const CatalogBulkSheet = ({ open, onClose, plan, onAplicar, toast }) => {
                     <button onClick={() => setMarcados((m) => ({ ...m, [k]: !on }))}
                       aria-label={`${on ? "Quitar" : "Poner"} la imagen propuesta a ${x.ex.name}`}
                       style={{ width: 22, height: 22, borderRadius: 6, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                        background: on ? P.text : "transparent", border: `1.5px solid ${on ? P.text : P.separatorStrong}` }}>
+                        background: on ? LIMA : "transparent", border: `1.5px solid ${on ? LIMA : P.separatorStrong}` }}>
                       {on && <Check size={14} color={PLATE_FG} strokeWidth={3} />}
                     </button>
                     <button onClick={() => setVerEx(x.cand)} aria-label={`Ver ${x.cand.n} en grande`}>
@@ -36177,7 +36124,7 @@ const UltimaVezSheet = ({ open, onClose, ex, unidad, onSave }) => {
           </div>
         ))}
         <button disabled={!valido} onClick={() => onSave(rows, +dias || 7)}
-          style={{ height: 52, borderRadius: 16, background: valido ? P.text : P.s3, color: valido ? P.bg : P.faint, fontSize: 16, fontWeight: 800, marginTop: 4 }}>Calcular sugerencia</button>
+          style={{ height: 52, borderRadius: 16, background: valido ? LIMA : P.s3, color: valido ? LIMA_FG : P.faint, fontSize: 16, fontWeight: 800, marginTop: 4 }}>Calcular sugerencia</button>
       </div>
     </Sheet>
   );
@@ -37007,7 +36954,7 @@ const SupplementsSheet = ({ open, onClose, plan, history, saveHistory, onOpenLab
   return (
     <Sheet open={open} onClose={onClose} title="Suplementación" tall>
       {supplements.length === 0 ? (
-        <Empty icon={Droplet} title="Sin suplementos cargados" body="Cuando tu coach cargue la lista vas a poder ir marcando acá lo que tomas cada día." />
+        <Empty icon={Droplet} title="Sin suplementos cargados" />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Card style={{ padding: "15px 15px 13px", display: "flex", flexDirection: "column", gap: 2 }}>
@@ -37993,7 +37940,7 @@ const RoutineCompareScreen = ({ onClose, plan }) => {
                 <div style={{ flex: 1, minWidth: 0, height: hBar, background: P.fillTertiary, borderRadius: hBar / 2,
                   display: "flex", justifyContent: alaDerecha ? "flex-start" : "flex-end", overflow: "hidden" }}>
                   <div style={{ width: `${Math.max(pct > 0 ? 3 : 0, pct)}%`, height: "100%",
-                    background: activo ? P.text : P.textQuaternary, borderRadius: hBar / 2,
+                    background: activo ? LIMA : P.textQuaternary, borderRadius: hBar / 2,
                     transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
                 </div>
               );
@@ -38376,7 +38323,7 @@ const SettingRow = ({ Icon, label, hint, onClick, right, control, last }) => {
 
 const SettingGroup = ({ label, children }) => (
   <div style={{ marginBottom: 24 }}>
-    {label && <div style={{ fontSize: 13, fontWeight: 700, color: P.faint2, margin: "0 4px 8px" }}>{label}</div>}
+    {label && <div className="mono" style={{ margin: "0 4px 8px" }}>{label}</div>}
     <Card style={{ overflow: "hidden" }}>{children}</Card>
   </div>
 );
@@ -38505,7 +38452,6 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
   const [vis, setVis] = useState(tab);
   useEffect(() => { setVis(tab); }, [tab]);
   const setTab = (id) => { setVis(id); startTransition(() => setTabReal(id)); };
-  const idx = tabs.findIndex((t) => t.id === vis);
   const irPestana = (id) => {
     try {
       if (id === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -38519,15 +38465,13 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
     <div data-tabbar style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center", pointerEvents: "none",
       padding: "26px 16px var(--fj-tabbar-gap)", background: `linear-gradient(180deg, ${hexRgba(P.bg, 0)} 0%, ${hexRgba(P.bg, 0.86)} 78%)` }}>
       <div data-fjkeep style={{ ...vidrio(), pointerEvents: "auto", position: "relative", display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: 440, height: 62, padding: 4, boxSizing: "border-box", borderRadius: 31 }}>
-        <span aria-hidden style={{ position: "absolute", top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${n})`, borderRadius: R_CARD, opacity: idx < 0 ? 0 : 1,
-          background: hexRgba(LIMA, _oscuro() ? 0.12 : 0.07), transform: `translate3d(${Math.max(0, idx) * 100}%,0,0)`, transition: `transform 360ms ${EASE_UI}` }} />
         {tabs.map(({ id, label, Icon }) => {
           const on = vis === id;
           return (
             <button key={id} onClick={() => irPestana(id)} aria-current={on ? "page" : undefined} aria-label={label} title={label}
               style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, minWidth: 0, height: 54, borderRadius: 27,
                 color: on ? TAB_ACTIVO : P.faint2 }}>
-              <Icon size={22} strokeWidth={on ? 2.1 : 1.6} />
+              <Icon size={22} strokeWidth={1.75} />
               <span style={{ fontSize: 10.5, fontWeight: on ? 650 : 500, letterSpacing: 0, lineHeight: 1, whiteSpace: "nowrap" }}>{label}</span>
             </button>
           );
@@ -38673,63 +38617,63 @@ const LD_SLIDES = [
 ];
 const LD_MS = 5200;
 const LD_CSS = `
-.ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff; overflow: hidden; }
-.ld-bg { position: absolute; inset: 0; background: radial-gradient(120% 65% at 0% 0%, rgba(255,255,255,.17), rgba(255,255,255,0) 58%), linear-gradient(180deg, #1C1C1E 0%, #000000 52%, #000 100%); }
+.ld-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text-1); overflow: hidden; }
+.ld-bg { position: absolute; inset: 0; background: var(--bg); }
 .ld-top { position: relative; z-index: 2; padding: calc(34px + env(safe-area-inset-top)) 28px 0; }
 .ld-brand { font-size: 30px; font-weight: 700; letter-spacing: .16em; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
-.ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; margin-top: 12px; }
+.ld-brand i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-top: 12px; }
 .ld-stage { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 18px 22px 6px; min-height: 300px; }
 .ld-float { width: 100%; max-width: 400px; animation: ldFloat 6.5s ease-in-out infinite; }
-.ld-card { background: #1C1C1E; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg); box-shadow: 0 34px 60px -26px #000, inset 0 1px 0 rgba(255,255,255,.07); animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
+.ld-card { background: var(--card); border: 1px solid var(--border); border-radius: 30px; padding: 20px 18px 22px; transform: rotate(-2.2deg);  animation: ldIn .75s cubic-bezier(.2,.85,.25,1) both; }
 .ld-card.alt { transform: rotate(2deg); }
 .ld-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.ld-ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ld-ico { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ld-ttl { font-size: 17px; font-weight: 700; }
-.ld-side { margin-left: auto; font-size: 13.5px; color: rgba(255,255,255,.62); font-weight: 600; }
-.ld-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 18px; background: rgba(255,255,255,.035); margin-top: 8px; }
-.ld-n { width: 20px; font-weight: 700; color: rgba(255,255,255,.55); }
+.ld-side { margin-left: auto; font-size: 13.5px; color: var(--text-2); font-weight: 600; }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 18px; background: var(--surface-2); margin-top: 8px; }
+.ld-n { width: 20px; font-weight: 700; color: var(--text-2); }
 .ld-big { font-size: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ld-big small { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.6); margin: 0 3px; }
-.ld-chk { margin-left: auto; width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.35); }
+.ld-big small { font-size: 14px; font-weight: 700; color: var(--text-2); margin: 0 3px; }
+.ld-chk { margin-left: auto; width: 38px; height: 38px; border-radius: 12px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
 .ld-set { animation: ldRow .55s ease forwards; }
 .ld-set .ld-chk { animation: ldChk .55s ease forwards; animation-delay: inherit; }
-.ld-chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; margin-left: auto; white-space: nowrap; }
-.ld-chip.mute { background: rgba(255,255,255,.05); color: rgba(255,255,255,.6); }
+.ld-chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 12px; background: var(--surface-2); color: var(--text-1); margin-left: auto; white-space: nowrap; }
+.ld-chip.mute { background: var(--surface-2); color: var(--text-2); }
 .ld-pop { animation: ldPop .6s cubic-bezier(.2,.9,.3,1.2) both; }
-.ld-type { overflow: hidden; white-space: nowrap; width: 0; max-width: 100%; font-size: 13.5px; color: rgba(255,255,255,.6); margin-top: 12px; padding-left: 4px; animation: ldType 2s steps(36) forwards; }
+.ld-type { overflow: hidden; white-space: nowrap; width: 0; max-width: 100%; font-size: 13.5px; color: var(--text-2); margin-top: 12px; padding-left: 4px; animation: ldType 2s steps(36) forwards; }
 .ld-lb { position: relative; height: 176px; }
 .ld-lb .ld-row { position: absolute; left: 0; right: 0; margin: 0; height: 54px; }
-.ld-medal { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #000; flex: 0 0 auto; }
-.ld-invite { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.05); font-size: 13.5px; color: rgba(255,255,255,.75); animation: ldPop .6s ease 2.7s both; }
-.ld-ok { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: #fff; color: #000; font-weight: 700; font-size: 13px; }
+.ld-medal { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: var(--accent-fg); flex: 0 0 auto; }
+.ld-invite { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: var(--surface-2); font-size: 13.5px; color: var(--text-2); animation: ldPop .6s ease 2.7s both; }
+.ld-ok { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 13px; }
 .ld-week { display: flex; justify-content: space-between; margin: 4px 4px 12px; }
-.ld-day { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: rgba(255,255,255,.5); font-weight: 600; }
-.ld-day b { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.1); display: block; }
+.ld-day { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.ld-day b { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); display: block; }
 .ld-day.on b { animation: ldDot .5s ease both; }
 .ld-body { display: flex; justify-content: center; gap: 34px; margin-top: 4px; }
 .ld-muscle { opacity: 0; animation: ldFade .8s ease 1.1s forwards; }
 .ld-text { position: relative; z-index: 2; padding: 6px 28px 0; min-height: 138px; }
 .ld-h { font-size: 38px; line-height: 1.02; font-weight: 700; margin: 0; animation: ldSlide .45s ease both; }
-.ld-p { font-size: 16.5px; color: rgba(255,255,255,.62); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldSlide .5s ease .08s both; }
+.ld-p { font-size: 16.5px; color: var(--text-2); line-height: 1.4; margin: 12px 0 0; max-width: 360px; animation: ldSlide .5s ease .08s both; }
 .ld-dots { position: relative; z-index: 2; display: flex; gap: 10px; padding: 18px 28px 0; align-items: center; }
-.ld-root .ld-dot { height: 9px; width: 9px; border-radius: 5px; background: rgba(255,255,255,.22); border: 0; padding: 0; position: relative; overflow: hidden; transition: width .35s ease; }
+.ld-root .ld-dot { height: 9px; width: 9px; border-radius: 5px; background: var(--surface-2); border: 0; padding: 0; position: relative; overflow: hidden; transition: width .35s ease; }
 .ld-root .ld-dot.on { width: 72px; }
-.ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: #fff; }
+.ld-root .ld-dot.on::after { content: ""; position: absolute; inset: 0; background: var(--accent); }
 .ld-cta { position: relative; z-index: 2; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
-.ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: #fff; }
-.ld-legal { text-align: center; font-size: 13.5px; color: rgba(255,255,255,.5); padding-top: 2px; }
-.ld-root .ld-btn.main { background: #F5F5F5; color: #000; border-color: #F5F5F5; }
-.ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 16px; font-weight: 600; padding: 0 6px; }
+.ld-root .ld-btn { height: 58px; border-radius: 999px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid var(--border); background: transparent; color: var(--text-1); }
+.ld-legal { text-align: center; font-size: 13.5px; color: var(--text-2); padding-top: 2px; }
+.ld-root .ld-btn.main { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.ld-root .ld-link { height: 44px; display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 16px; font-weight: 600; padding: 0 6px; }
 @keyframes ldFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes ldIn { from { opacity: 0; transform: translateX(var(--ld-from, 46px)) rotate(1.5deg) scale(.95); } to { opacity: 1; } }
 @keyframes ldSlide { from { opacity: 0; transform: translateX(var(--ld-from, 30px)); } to { opacity: 1; transform: none; } }
 @keyframes ldUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes ldFade { to { opacity: 1; } }
-@keyframes ldRow { to { background: rgba(255,255,255,.12); } }
-@keyframes ldChk { to { background: #fff; color: #000; } }
+@keyframes ldRow { to { background: var(--surface-2); } }
+@keyframes ldChk { to { background: var(--accent); color: var(--accent-fg); } }
 @keyframes ldPop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes ldType { to { width: 36ch; } }
-@keyframes ldDot { from { transform: scale(.4); background: rgba(255,255,255,.1); } to { transform: scale(1); background: #fff; } }
+@keyframes ldDot { from { transform: scale(.4); background: var(--surface-2); } to { transform: scale(1); background: var(--accent); } }
 @keyframes ldProg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes ldMv { to { transform: translateY(var(--dy)); } }
 @keyframes ldOut { to { opacity: 0; } }
@@ -38965,14 +38909,14 @@ const OB_DIAS_PRE = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 
 const OB_NOTA = { 2: "Dos días: cuerpo completo en cada sesión.", 3: "Tres días: el ritmo ideal para empezar.", 4: "Cuatro días: muy buen equilibrio.", 5: "Cinco días: exige buena recuperación.", 6: "Seis días: nivel atleta. Escucha a tu cuerpo." };
 const OB_ZONAS = [["Pecho", "f", "pecho"], ["Espalda", "b", "espalda"], ["Hombros", "f", "hombros"], ["Brazos", "f", "brazos"], ["Abdomen", "f", "abdomen"], ["Glúteos", "b", "gluteos"], ["Piernas", "f", "piernas"]];
 const ObBarras = ({ n }) => (
-  <svg width="30" height="26" viewBox="0 0 30 26" aria-hidden>{[0, 1, 2].map((i) => <rect key={i} x={i * 10} y={18 - i * 8} width="7" height={8 + i * 8} rx="3" fill={i < n ? "#fff" : "rgba(255,255,255,.28)"} />)}</svg>
+  <svg width="30" height="26" viewBox="0 0 30 26" aria-hidden>{[0, 1, 2].map((i) => <rect key={i} x={i * 10} y={18 - i * 8} width="7" height={8 + i * 8} rx="3" fill={i < n ? LIMA : P.separatorStrong} />)}</svg>
 );
 const ObEdificio = () => (
-  <svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke="#fff" strokeWidth="1.8" aria-hidden><rect x="3" y="3" width="13" height="22" rx="2" /><rect x="16" y="11" width="7" height="14" rx="2" />{[7, 12, 17].map((y) => <path key={y} d={`M7 ${y}h1M11 ${y}h1`} strokeLinecap="round" />)}<path d="M19 16h1M19 20h1" strokeLinecap="round" /></svg>
+  <svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke={P.text} strokeWidth="1.8" aria-hidden><rect x="3" y="3" width="13" height="22" rx="2" /><rect x="16" y="11" width="7" height="14" rx="2" />{[7, 12, 17].map((y) => <path key={y} d={`M7 ${y}h1M11 ${y}h1`} strokeLinecap="round" />)}<path d="M19 16h1M19 20h1" strokeLinecap="round" /></svg>
 );
 const ObCuerpo = ({ zona, vista, w = 70 }) => {
   const todo = zona === "todo", on = (z) => todo || zona === z;
-  const base = "#1c1c1c", borde = "rgba(255,255,255,.4)", luz = "#fff";
+  const base = P.s3, borde = P.separatorStrong, luz = LIMA;
   const sup = ["pecho", "hombros", "brazos", "abdomen", "espalda"].includes(zona);
   const vb = todo ? "0 0 104 210" : sup ? "6 0 92 112" : "16 92 72 118";
   return (
@@ -38997,67 +38941,67 @@ const ObCuerpo = ({ zona, vista, w = 70 }) => {
   );
 };
 const OB_CSS = `
-.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #000000; color: #fff; overflow: hidden; }
+.ob-root { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text-1); overflow: hidden; }
 .ob-top { display: flex; align-items: center; gap: 12px; padding: calc(26px + env(safe-area-inset-top)) 24px 0; }
-.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #1C1C1E; color: #fff; border: 0; padding: 0; }
+.ob-root .ob-back { width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--text-1); border: 0; padding: 0; }
 .ob-bars { flex: 1; display: flex; gap: 6px; }
-.ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
-.ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: #fff; border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
-.ob-paso { font-size: 15px; color: rgba(255,255,255,.7); white-space: nowrap; }
+.ob-bars i { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-2); position: relative; overflow: hidden; }
+.ob-bars i.on::after { content: ""; position: absolute; inset: 0; background: var(--accent); border-radius: 3px; animation: obBar .45s ease both; transform-origin: left; }
+.ob-paso { font-size: 15px; color: var(--text-2); white-space: nowrap; }
 .ob-head { padding: 30px 24px 4px; animation: ldUp .5s ease both; }
 .ob-h { font-size: 36px; line-height: 1.06; font-weight: 700; margin: 0; }
-.ob-d { font-size: 17px; color: rgba(255,255,255,.6); margin: 10px 0 0; line-height: 1.35; }
+.ob-d { font-size: 17px; color: var(--text-2); margin: 10px 0 0; line-height: 1.35; }
 .ob-list { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: #1C1C1E; border: 1.5px solid transparent; color: #fff; animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
-.ob-root .ob-op.sel { border-color: #fff; background: #242321; }
-.ob-ico { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ob-root .ob-op { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 15px 18px; border-radius: 30px; background: var(--card); border: 1.5px solid var(--border); color: var(--text-1); animation: ldUp .45s ease both; transition: border-color .15s, background .15s; }
+.ob-root .ob-op.sel { border-color: var(--accent); background: var(--card); }
+.ob-ico { width: 54px; height: 54px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .ob-tx { flex: 1; min-width: 0; }
 .ob-tx b { display: block; font-size: 19px; font-weight: 700; }
-.ob-tx span { display: block; font-size: 15.5px; color: rgba(255,255,255,.58); margin-top: 3px; }
-.ob-rd { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #000; }
-.ob-op.sel .ob-rd { background: #fff; border-color: #fff; }
+.ob-tx span { display: block; font-size: 15.5px; color: var(--text-2); margin-top: 3px; }
+.ob-rd { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: var(--accent-fg); }
+.ob-op.sel .ob-rd { background: var(--accent); border-color: var(--accent); }
 .ob-foot { padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); }
-.ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: #F5F5F5; color: #000; font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
+.ob-root .ob-go { width: 100%; height: 58px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 18px; font-weight: 700; border: 0; transition: opacity .15s; }
 .ob-root .ob-go:disabled { opacity: .3; }
 .ob-tiles { display: flex; gap: 10px; }
-.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: #1C1C1E; color: #fff; font-size: 36px; font-weight: 700; border: 1.5px solid transparent; }
-.ob-root .ob-tile.sel { background: #F5F5F5; color: #000; }
-.ob-lbl { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.7); margin: 18px 0 10px; }
+.ob-root .ob-tile { flex: 1; height: 94px; border-radius: 30px; background: var(--card); color: var(--text-1); font-size: 36px; font-weight: 700; border: 1.5px solid var(--border); }
+.ob-root .ob-tile.sel { background: var(--accent); color: var(--accent-fg); }
+.ob-lbl { font-size: 17px; font-weight: 700; color: var(--text-2); margin: 18px 0 10px; }
 .ob-days { display: flex; gap: 8px; }
-.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: #1C1C1E; color: rgba(255,255,255,.8); font-size: 18px; font-weight: 700; border: 2px solid transparent; }
-.ob-root .ob-dia.sel { background: #F5F5F5; color: #000; }
-.ob-root .ob-dia.hoy { border-color: #fff; }
-.ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.18); font-size: 18px; animation: ldUp .4s ease both; }
-.ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ob-root .ob-zona { display: flex; align-items: center; gap: 12px; height: 104px; padding: 4px 10px 0 8px; border-radius: 30px; background: #1C1C1E; color: #fff; border: 1.5px solid rgba(255,255,255,.1); overflow: hidden; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
-.ob-root .ob-zona.sel { border-color: #fff; background: #242321; }
+.ob-root .ob-dia { flex: 1; height: 56px; border-radius: 20px; background: var(--card); color: var(--text-2); font-size: 18px; font-weight: 700; border: 2px solid var(--border); }
+.ob-root .ob-dia.sel { background: var(--accent); color: var(--accent-fg); }
+.ob-root .ob-dia.hoy { border-color: var(--accent); }
+.ob-nota { margin-top: 18px; padding: 18px 20px; border-radius: 28px; border: 1.5px solid var(--border); font-size: 18px; animation: ldUp .4s ease both; }
+.ob-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ob-root .ob-zona { display: flex; align-items: center; gap: 8px; height: 88px; padding: 4px 8px 0 8px; border-radius: 20px; background: var(--card); color: var(--text-1); border: 1.5px solid var(--border); overflow: hidden; text-align: left; font-size: 15px; font-weight: 600; min-width: 0; }
+.ob-root .ob-zona.sel { border-color: var(--accent); background: var(--card); }
 .ob-root .ob-zona.full { grid-column: 1 / -1; height: 84px; }
 .ob-sx { display: flex; gap: 10px; }
-.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: #1C1C1E; color: #fff; font-size: 19px; font-weight: 700; border: 1.5px solid transparent; }
-.ob-root .ob-sxb.sel { background: #F5F5F5; color: #000; }
-.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid rgba(255,255,255,.16); background: #242426; color: #fff; font-size: 20px; }
-.ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: #fff; font: inherit; }
-.ob-caja input::placeholder { color: rgba(255,255,255,.4); }
-.ob-caja small { font-size: 18px; color: rgba(255,255,255,.55); }
+.ob-root .ob-sxb { flex: 1; height: 66px; border-radius: 22px; background: var(--card); color: var(--text-1); font-size: 19px; font-weight: 700; border: 1.5px solid var(--border); }
+.ob-root .ob-sxb.sel { background: var(--accent); color: var(--accent-fg); }
+.ob-caja { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-radius: 28px; border: 1.5px solid var(--border); background: var(--card); color: var(--text-1); font-size: 20px; }
+.ob-caja input { flex: 1; min-width: 0; width: 100%; max-width: 100%; background: transparent; border: 0; outline: none; color: var(--text-1); font: inherit; }
+.ob-caja input::placeholder { color: var(--text-2); }
+.ob-caja small { font-size: 18px; color: var(--text-2); }
 .ob-date { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
 .ob-unid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ob-root .ob-un { height: 230px; border-radius: 34px; background: #1C1C1E; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid transparent; font-size: 20px; }
+.ob-root .ob-un { height: 230px; border-radius: 34px; background: var(--card); color: var(--text-1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1.5px solid var(--border); font-size: 20px; }
 .ob-root .ob-un b { font-size: 76px; line-height: 1; }
-.ob-root .ob-un.sel { background: #F5F5F5; color: #000; }
-.ob-legal { font-size: 14px; color: rgba(255,255,255,.55); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
+.ob-root .ob-un.sel { background: var(--accent); color: var(--accent-fg); }
+.ob-legal { font-size: 14px; color: var(--text-2); text-align: center; line-height: 1.4; margin: 0 4px 14px; }
 .ob-load { align-items: stretch; padding: calc(70px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
 .ob-lbrand { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .16em; }
 .ob-lh { text-align: center; font-size: 36px; line-height: 1.08; font-weight: 700; margin: 10px 0 0; }
-.ob-ld { text-align: center; font-size: 17px; color: rgba(255,255,255,.55); margin: 12px 0 26px; }
+.ob-ld { text-align: center; font-size: 17px; color: var(--text-2); margin: 12px 0 26px; }
 .ob-dayl { position: relative; display: flex; flex-direction: column; gap: 12px; }
-.ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
-.ob-day { height: 72px; border-radius: 28px; background: #1C1C1E; border: 1.5px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
-.ob-day.act { border-color: #fff; }
-.ob-dl { width: 1px; height: 30px; background: rgba(255,255,255,.14); }
+.ob-line { position: absolute; left: 16px; top: 28px; width: 2px; background: var(--accent);  transform-origin: top; transform: scaleY(0); animation: obLine var(--dur) linear .2s forwards; }
+.ob-day { height: 72px; border-radius: 28px; background: var(--card); border: 1.5px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 18px; opacity: 0; animation: ldUp .5s ease both; }
+.ob-day.act { border-color: var(--accent); }
+.ob-dl { width: 1px; height: 30px; background: var(--surface-2); }
 .ob-bar { flex: 1; display: flex; flex-direction: column; gap: 7px; }
-.ob-bar i { height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); display: block; }
+.ob-bar i { height: 8px; border-radius: 4px; background: var(--surface-2); display: block; }
 .ob-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
-.ob-chips span { padding: 12px 20px; border-radius: 999px; background: #1C1C1E; font-size: 17px; color: rgba(255,255,255,.82); opacity: 0; animation: ldUp .5s ease both; }
+.ob-chips span { padding: 12px 20px; border-radius: 999px; background: var(--card); font-size: 17px; color: var(--text-2); opacity: 0; animation: ldUp .5s ease both; }
 .ob-reg { padding: calc(30px + env(safe-area-inset-top)) 24px 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .ob-err { color: #FF8A80; font-size: 15px; margin-top: 10px; }
 @keyframes obBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -39112,16 +39056,16 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const listoYa = fase === "listo";
     const chips = [r.objetivo, r.nivel, nDias ? `${nDias} días/semana` : null, r.lugar, r.foco && r.foco !== "Programa equilibrado" ? r.foco : null].filter(Boolean);
     return (
-      <div className="fj ob-root ob-load" style={{ background: "#000000" }}>
+      <div className="fj ob-root ob-load" style={{ background: P.bg }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-lbrand">{BRAND.name}</div>
         <h1 className="ob-lh">Tu programa está tomando forma</h1>
-        <div className="ob-ld" style={listoYa ? { color: "#fff", fontWeight: 700 } : undefined}>{listoYa ? "Tu programa está listo" : "Organizando tus sesiones"}</div>
+        <div className="ob-ld" style={listoYa ? { color: P.text, fontWeight: 700 } : undefined}>{listoYa ? "Tu programa está listo" : "Organizando tus sesiones"}</div>
         <div className="ob-dayl" style={{ "--dur": `${Math.max(2, n * 0.45)}s` }}>
           <div className="ob-line" style={{ height: "calc(100% - 56px)" }} />
           {dias.map((d, i) => (
             <div key={i} className={"ob-day" + (listoYa ? " act" : "")} style={{ marginLeft: 32 + i * 14, animationDelay: `${0.2 + i * 0.4}s`, animationFillMode: "both" }}>
-              <Dumbbell size={22} color="#fff" /><span className="ob-dl" />
+              <Dumbbell size={22} color={P.text} /><span className="ob-dl" />
               <b style={{ fontSize: 19 }}>Día {i + 1}</b>
               {listoYa ? <span className="ob-tx" style={{ minWidth: 0 }}><b style={{ fontSize: 18, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.nombre}</b><span style={{ fontSize: 16 }}>{d.n} ejercicios</span></span>
                 : <span className="ob-bar"><i style={{ width: "90%" }} /><i style={{ width: "60%" }} /></span>}
@@ -39136,30 +39080,30 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     const hoyI = (new Date().getDay() + 6) % 7;
     const d0 = { ...r, at: Date.now() };
     return (
-      <div className="fj ob-root" style={{ background: "#000000" }}>
+      <div className="fj ob-root" style={{ background: P.bg }}>
         <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
         <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={() => setFase(null)}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
         <div className="ob-head"><h1 className="ob-h">Tu programa sugerido</h1><p className="ob-d">Con lo que nos contaste, este es para ti. Lo cambias cuando quieras.</p></div>
         <div className="ob-list">
-          <div style={{ borderRadius: R_CARD, padding: "24px 22px", background: "linear-gradient(160deg,#1f1f1f,#121212)", border: "1.5px solid rgba(255,255,255,.18)", animation: "ldUp .5s ease both" }}>
-            <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".16em", color: "rgba(255,255,255,.75)", textTransform: "uppercase" }}>{[r.objetivo, r.nivel].filter(Boolean).join(" · ")}</div>
+          <div style={{ borderRadius: R_CARD, padding: "24px 22px", background: P.s1, border: `1px solid ${P.line}`, animation: "ldUp .5s ease both" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".16em", color: P.faint, textTransform: "uppercase" }}>{[r.objetivo, r.nivel].filter(Boolean).join(" · ")}</div>
             <div style={{ fontSize: 33, fontWeight: 800, lineHeight: 1.1, margin: "12px 0 8px" }}>{prog.titulo}</div>
-            <div style={{ fontSize: 18, color: "rgba(255,255,255,.62)" }}>{prog.dias.length} días · {prog.vueltas}</div>
+            <div style={{ fontSize: 18, color: P.faint }}>{prog.dias.length} días · {prog.vueltas}</div>
             <div className="ob-days" style={{ marginTop: 18 }}>{OB_DIAS.map((dl, i) => <div key={i} className={"ob-dia" + (prog.sel.includes(i) ? " sel" : "") + (i === hoyI ? " hoy" : "")} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 46 }}>{dl}</div>)}</div>
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 18, fontSize: 18, lineHeight: 1.35 }}><Dumbbell size={24} style={{ flexShrink: 0, marginTop: 2 }} /><span>{prog.sel.includes(hoyI) ? "Hoy empiezas con" : "Empiezas con"} {prog.primero}</span></div>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 14, fontSize: 17, lineHeight: 1.35, color: "rgba(255,255,255,.7)" }}><Sparkles size={24} style={{ flexShrink: 0, marginTop: 2, color: "#fff" }} /><span>FORJA te sugiere el peso y las repeticiones de cada serie según lo que vas haciendo.</span></div>
+            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 14, fontSize: 17, lineHeight: 1.35, color: P.dim }}><Sparkles size={24} style={{ flexShrink: 0, marginTop: 2, color: P.text }} /><span>FORJA te sugiere el peso y las repeticiones de cada serie según lo que vas haciendo.</span></div>
           </div>
-          <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 8, fontSize: 16.5, color: "rgba(255,255,255,.6)", lineHeight: 1.4 }}><Cloud size={24} style={{ flexShrink: 0 }} /><span>Tus entrenos se guardan en tu cuenta: los ves en cualquier teléfono donde entres.</span></div>
+          <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 8, fontSize: 16.5, color: P.dim, lineHeight: 1.4 }}><Cloud size={24} style={{ flexShrink: 0 }} /><span>Tus entrenos se guardan en tu cuenta: los ves en cualquier teléfono donde entres.</span></div>
         </div>
         <div className="ob-foot">
           <button className="ob-go" onClick={() => onDone && onDone(d0, { plan: prog.plan })}>Empezar a entrenar</button>
-          <button onClick={() => onDone && onDone(d0, { manual: true })} style={{ width: "100%", height: 54, marginTop: 6, color: "#fff", fontSize: 18, fontWeight: 700 }}>Prefiero armar mis rutinas a mano</button>
+          <button onClick={() => onDone && onDone(d0, { manual: true })} style={{ width: "100%", height: 54, marginTop: 6, color: P.text, fontSize: 18, fontWeight: 700 }}>Prefiero armar mis rutinas a mano</button>
         </div>
       </div>
     );
   }
 
-  const ic = (E, s = 26) => <E size={s} color="#fff" strokeWidth={1.8} />;
+  const ic = (E, s = 26) => <E size={s} color={P.text} strokeWidth={1.8} />;
   const titulos = [
     ["¿Qué buscas?", "Así enfocamos FORJA en lo que quieres lograr."],
     ["¿Cuánto llevas entrenando?", "Así sabemos por dónde empezar."],
@@ -39184,7 +39128,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
         <>
           <div className="ob-lbl">¿Qué días?</div>
           <div className="ob-days">{OB_DIAS.map((d, i) => <button key={i} className={"ob-dia" + (r.diasSel.includes(i) ? " sel" : "") + (i === hoyIdx ? " hoy" : "")} onClick={() => toggleDia(i)} aria-pressed={r.diasSel.includes(i)}>{d}</button>)}</div>
-          <div style={{ fontSize: 17, color: "rgba(255,255,255,.8)", margin: "14px 0 0", lineHeight: 1.4 }}>
+          <div style={{ fontSize: 17, color: P.faint, margin: "14px 0 0", lineHeight: 1.4 }}>
             {r.diasSel.length === nDias ? `${cap(lista(r.diasSel.map((i) => OB_DIAS_LARGO[i])))}. ${r.diasSel.includes(hoyIdx) ? "Empiezas hoy." : `Empiezas el ${OB_DIAS_LARGO[r.diasSel.find((i) => i > hoyIdx) ?? r.diasSel[0]]}.`}` : `Elige ${nDias - r.diasSel.length} día${nDias - r.diasSel.length === 1 ? "" : "s"} más.`}
           </div>
           <div className="ob-nota" key={nDias}>{OB_NOTA[nDias]}</div>
@@ -39199,7 +39143,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
       </button>
       {OB_ZONAS.map(([t, v, z]) => (
         <button key={t} className={"ob-zona" + (r.foco === t ? " sel" : "")} onClick={() => set({ foco: t })} aria-pressed={r.foco === t}>
-          <ObCuerpo zona={z} vista={v} w={z === "piernas" || z === "gluteos" ? 50 : 62} /><span>{t}</span>
+          <ObCuerpo zona={z} vista={v} w={z === "piernas" || z === "gluteos" ? 44 : 54} /><span>{t}</span>
         </button>
       ))}
     </div>
@@ -39209,17 +39153,17 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
   if (paso === 6) cuerpo = (
     <>
       <div className="ob-lbl" style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>Sexo biológico
-        <button onClick={() => setInfo((x) => !x)} aria-label="Por qué lo pedimos" style={{ width: 26, height: 26, borderRadius: 13, border: "1.5px solid rgba(255,255,255,.5)", color: "rgba(255,255,255,.8)", fontSize: 14, fontWeight: 800 }}>i</button></div>
-      {info && <div style={{ fontSize: 14.5, color: "rgba(255,255,255,.65)", margin: "-2px 0 10px", lineHeight: 1.4 }}>Lo usamos solo para estimar tu gasto de energía y ajustar tu programa.</div>}
+        <button onClick={() => setInfo((x) => !x)} aria-label="Por qué lo pedimos" style={{ width: 26, height: 26, borderRadius: 13, border: `1px solid ${P.separatorStrong}`, color: P.faint, fontSize: 14, fontWeight: 800 }}>i</button></div>
+      {info && <div style={{ fontSize: 14.5, color: P.faint, margin: "-2px 0 10px", lineHeight: 1.4 }}>Lo usamos solo para estimar tu gasto de energía y ajustar tu programa.</div>}
       <div className="ob-sx">{["Mujer", "Hombre", "Otro"].map((t) => <button key={t} className={"ob-sxb" + (r.sexo === t ? " sel" : "")} onClick={() => set({ sexo: t })} aria-pressed={r.sexo === t}>{t}</button>)}</div>
       <div className="ob-lbl">Fecha de nacimiento</div>
-      <label className="ob-caja"><Calendar size={22} color="rgba(255,255,255,.6)" /><input type="date" value={r.nac || ""} className="ob-date" max={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ nac: e.target.value })} aria-label="Fecha de nacimiento" style={{ colorScheme: "dark" }} /></label>
+      <label className="ob-caja"><Calendar size={22} color={P.dim} /><input type="date" value={r.nac || ""} className="ob-date" max={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ nac: e.target.value })} aria-label="Fecha de nacimiento" style={{ colorScheme: "dark" }} /></label>
       <div style={{ display: "flex", gap: 14 }}>
         <div style={{ flex: 1, minWidth: 0 }}><div className="ob-lbl">Altura</div><label className="ob-caja"><input inputMode="numeric" placeholder="—" value={r.altura || ""} onChange={(e) => set({ altura: e.target.value.replace(/\D/g, "").slice(0, 3) })} aria-label="Altura en centímetros" /><small>cm</small></label></div>
         <div style={{ flex: 1, minWidth: 0 }}><div className="ob-lbl">Peso</div><label className="ob-caja"><input inputMode="decimal" placeholder="—" value={r.peso || ""} onChange={(e) => set({ peso: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) })} aria-label="Peso" />
-          <button onClick={(e) => { e.preventDefault(); set({ unidadPeso: r.unidadPeso === "kg" ? "lb" : "kg" }); }} style={{ color: "rgba(255,255,255,.7)", fontSize: 18, display: "flex", alignItems: "center", gap: 2 }}>{r.unidadPeso}<ChevronDown size={18} /></button></label></div>
+          <button onClick={(e) => { e.preventDefault(); set({ unidadPeso: r.unidadPeso === "kg" ? "lb" : "kg" }); }} style={{ color: P.dim, fontSize: 18, display: "flex", alignItems: "center", gap: 2 }}>{r.unidadPeso}<ChevronDown size={18} /></button></label></div>
       </div>
-      <div style={{ textAlign: "center", fontSize: 16, color: "rgba(255,255,255,.55)", marginTop: 18 }}>Los cuatro datos son necesarios para continuar.</div>
+      <div style={{ textAlign: "center", fontSize: 16, color: P.faint, marginTop: 18 }}>Los cuatro datos son necesarios para continuar.</div>
     </>
   );
   if (paso === 7) cuerpo = (
@@ -39228,7 +39172,7 @@ const Onboarding = ({ onSave, onDone, onBack }) => {
     </div>
   );
   return (
-    <div className="fj ob-root" style={{ background: "#000000" }}>
+    <div className="fj ob-root" style={{ background: P.bg }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top">
         {(paso > 0 || onBack) && <button className="ob-back" aria-label="Paso anterior" onClick={() => (paso ? setPaso(paso - 1) : onBack())}><ChevronLeft size={22} strokeWidth={2.4} /></button>}
@@ -39262,7 +39206,7 @@ const RegistroPantalla = ({ onBack, onRegister }) => {
     if (e) setErr(e);
   };
   return (
-    <div className="fj ob-root" style={{ background: "#000000" }}>
+    <div className="fj ob-root" style={{ background: P.bg }}>
       <GlobalStyle /><style>{LD_CSS}</style><style>{OB_CSS}</style>
       <div className="ob-top"><button className="ob-back" aria-label="Volver" onClick={onBack}><ChevronLeft size={22} strokeWidth={2.4} /></button></div>
       <div className="ob-head"><h1 className="ob-h">Crea tu cuenta</h1><p className="ob-d">Solo tres datos. Después armamos tu programa.</p></div>
@@ -39270,7 +39214,7 @@ const RegistroPantalla = ({ onBack, onRegister }) => {
         <label className="ob-caja"><input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" autoComplete="name" aria-label="Tu nombre" /></label>
         <label className="ob-caja"><input value={user} onChange={(e) => setUser(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} placeholder="Usuario (para entrar)" autoCapitalize="none" autoCorrect="off" autoComplete="username" aria-label="Usuario" /></label>
         <label className="ob-caja"><input type={ver ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Clave (mínimo 6)" autoCapitalize="none" autoComplete="new-password" aria-label="Clave" onKeyDown={(e) => { if (e.key === "Enter") crear(); }} />
-          <button type="button" onClick={(e) => { e.preventDefault(); setVer((v) => !v); }} aria-label={ver ? "Ocultar clave" : "Mostrar clave"} style={{ color: "rgba(255,255,255,.6)", display: "flex" }}>{ver ? <EyeOff size={20} /> : <Eye size={20} />}</button></label>
+          <button type="button" onClick={(e) => { e.preventDefault(); setVer((v) => !v); }} aria-label={ver ? "Ocultar clave" : "Mostrar clave"} style={{ color: P.faint, display: "flex" }}>{ver ? <EyeOff size={20} /> : <Eye size={20} />}</button></label>
         {err && <div className="ob-err" role="alert">{err}</div>}
       </div>
       <div className="ob-foot"><button className="ob-go" disabled={!ok || busy} onClick={crear}>{busy ? "Creando…" : "Crear cuenta"}</button></div>
@@ -40163,13 +40107,10 @@ const RecoverStudentsSheet = ({ open, onClose, roster, onRestore }) => {
   return (
     <Sheet open={open} onClose={onClose} title="Recuperar alumnos" tall>
       <div style={{ color: P.dim, fontSize: 14.5, lineHeight: 1.5, marginBottom: 14 }}>
-        Busca en la base planes guardados que ya no aparecen en tu lista de alumnos — pasa si un
-        alumno se borró de la lista por error, pero su rutina y su historial siguen guardados.
-        Si encuentra alguno, le ponés nombre (el plan no lo guarda) y lo devolvés a tu lista tal
-        cual estaba, sin tocar sus datos.
+        Recupera alumnos borrados de la lista con su rutina e historial.
       </div>
       <Btn kind="ember" onClick={buscar} disabled={loading} style={{ width: "100%", marginBottom: 14 }}>
-        {loading ? "Buscando…" : "Buscar datos huérfanos"}
+        {loading ? "Buscando…" : "Buscar"}
       </Btn>
       {err && <div style={{ fontSize: 13, color: P.red, marginBottom: 10 }}>{err}</div>}
       {searched && orphans.length === 0 && !err && (
