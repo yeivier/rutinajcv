@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v673";
+const BUILD = "v674";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -13709,9 +13709,25 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           Terminar
         </button>
       </div>
-      <div aria-hidden style={{ height: 3, borderRadius: 2, background: SES.card, overflow: "hidden", margin: "8px 0 8px" }}>
+      {/* Descanso: una línea delgada en la cabecera (la barra de avance pasa a ser la cuenta regresiva); no tapa nada. */}
+      {timer ? (
+        <ConReloj>{(now) => { const tiempo = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const frac = Math.max(0, Math.min(1, (timer.endsAt - now) / 1000 / (timer.total || 1))); const b = { height: 30, minWidth: 40, padding: "0 6px", background: "none", border: "none", color: SES.faint, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }; return (
+          <div role="timer" aria-label="Descanso" style={{ marginTop: 4, marginBottom: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <Timer size={14} color={SES.faint} />
+              <span className="num" style={{ flex: 1, marginLeft: 5, fontSize: 16, fontWeight: 700, color: LIMA }}>{fmtClock(tiempo)}</span>
+              <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)} style={b}>−15</button>
+              <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)} style={b}>+15</button>
+              <button aria-label="Saltar el descanso" onClick={onDismissRest} style={b}><X size={15} strokeWidth={2.4} /></button>
+            </div>
+            <div style={{ height: 2, borderRadius: 1, background: SES.card, overflow: "hidden" }}><div style={{ height: "100%", width: `${frac * 100}%`, background: LIMA }} /></div>
+          </div>
+        ); }}</ConReloj>
+      ) : (
+      <div aria-hidden style={{ height: 2, borderRadius: 1, background: SES.card, overflow: "hidden", margin: "8px 0 8px" }}>
         <div style={{ height: "100%", width: `${totalSets ? Math.round(doneSets / totalSets * 100) : 0}%`, background: LIMA, borderRadius: 2, transition: "width .3s ease" }} />
       </div>
+      )}
       <div aria-hidden style={{ height: 1, background: SES.line, margin: "0 -16px" }} />
       </div>
 
@@ -14167,24 +14183,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             {rr && wheelEn.field === "rir" && (
               <RirPicker open dock dockKey={wheelEn.key} value={st.rir !== "" && st.rir != null ? st.rir : (prevD && prevD.rir !== "" ? prevD.rir : (st.rirT !== "" && st.rirT != null ? st.rirT : ""))} onClose={() => setWheelEn(null)} onPick={confirmarRir} />
             )}
-            {timer ? (
-              <ConReloj>{(now) => { const tiempo = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const frac = Math.max(0, Math.min(1, ((timer.endsAt - now) / 1000) / (timer.total || 1))); return (
-              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: `1px solid ${hexRgba(LIMA, 0.35)}`, borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
-                <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: LIMA, transition: "width 1s linear" }} /></div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
-                  <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
-                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 700 }}>−15s</button>
-                  <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 40, fontWeight: 800, color: LIMA, fontVariantNumeric: "tabular-nums", }}>{fmtClock(tiempo)}</span>
-                  <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
-                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 700 }}>+15s</button>
-                  <button aria-label="Saltar el descanso" onClick={onDismissRest}
-                    style={{ height: 48, padding: "0 16px", borderRadius: 16, background: SES.campo, color: SES.ink, fontSize: 17, fontWeight: 700 }}>Omitir</button>
-                </div>
-              </div>
-            ); }}</ConReloj>
-            ) : null}
             {/* Que los paneles de abajo no tapen el final de la lista. */}
-            <div aria-hidden style={{ height: `calc(${rr ? DOCK_H : 0}px + ${timer ? 78 : 56}px + env(safe-area-inset-bottom))` }} />
+            <div aria-hidden style={{ height: `calc(${rr ? DOCK_H : 0}px + 56px + env(safe-area-inset-bottom))` }} />
           </>
         );
       })()}
