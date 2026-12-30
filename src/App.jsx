@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v669";
+const BUILD = "v670";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -123,7 +123,7 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 const TOKENS = {
   light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "#FFFFFF", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#16A34A" },
   dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "#0F0F12", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#30D158" },
-  rose: { "bg": "#000000", "card": "#10090D", "surface-2": "#1C1017", "surface-hover": "#2C1924", "surface-3": "#2C1924", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#705865", "accent": "#FF4D9E", "accent-fg": "#000000", "accent-soft": "rgba(255,77,158,.14)", "border": "rgba(255,77,158,.20)", "border-strong": "rgba(255,77,158,.40)", "ring-track": "rgba(255,77,158,.16)", "ring-active": "#FF4D9E", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#160C12", "seg-pill": "#2B1522", "dock-bg": "#10090D", "sheet-bg": "#000000", "done-bg": "rgba(255,77,158,.10)", "warmup-bg": "rgba(255,77,158,.16)", "warmup-fg": "#FF7AB8", "alert-bg": "rgba(255,77,158,.16)", "alert-border": "rgba(255,77,158,.20)", "danger": "#FF453A", "ok": "#FF0A8A" },
+  rose: { "bg": "#000000", "card": "#10090D", "surface-2": "#1C1017", "surface-hover": "#2C1924", "surface-3": "#2C1924", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#705865", "accent": "#FF4D9E", "accent-fg": "#000000", "accent-soft": "rgba(255,77,158,.14)", "border": "rgba(255,77,158,.20)", "border-strong": "rgba(255,77,158,.40)", "ring-track": "rgba(255,77,158,.16)", "ring-active": "#FF4D9E", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#160C12", "seg-pill": "#2B1522", "dock-bg": "#10090D", "sheet-bg": "#000000", "done-bg": "rgba(255,77,158,.10)", "warmup-bg": "rgba(255,77,158,.16)", "warmup-fg": "#FF7AB8", "alert-bg": "rgba(255,77,158,.16)", "alert-border": "rgba(255,77,158,.20)", "danger": "#FF453A", "ok": "#FF3D96" },
 };
 // `P` conserva los nombres de siempre (cientos de usos) pero cada uno apunta a un token.
 const paquete = (t, x) => ({
@@ -6659,7 +6659,22 @@ const GlobalStyle = () => {
     [data-theme="rose"] .fj .fj-rosa svg circle:first-child { stroke: rgba(0,0,0,.18) !important; }
     [data-theme="rose"] .fj .fj-rosa .fj-chip { background: #000 !important; }
     [data-theme="rose"] .fj .fj-rosa .fj-chip, [data-theme="rose"] .fj .fj-rosa .fj-chip * { color: var(--accent) !important; }
-    [data-theme="rose"] .fj .fj-neon { box-shadow: 0 0 12px 1px var(--ok) !important; }
+    [data-theme="rose"] .fj .fj-fila-ok { background: ${TOKENS.rose.ok} !important; }
+    [data-theme="rose"] .fj .fj-fila-ok * { color: #000 !important; }
+    [data-theme="rose"] .fj .fj-fila-ok button { background: rgba(0,0,0,.10) !important; }
+    [data-theme="rose"] .fj .fj-fila-ok .fj-neon { background: #000 !important; border-color: #000 !important; }
+    [data-theme="rose"] .fj .fj-fila-ok .fj-neon * { color: ${TOKENS.rose.ok} !important; }
+    [data-theme="light"] .fj .fj-fila-ok { background: ${TOKENS.light.ok} !important; }
+    [data-theme="light"] .fj .fj-fila-ok * { color: #fff !important; }
+    [data-theme="light"] .fj .fj-fila-ok button { background: rgba(0,0,0,.10) !important; }
+    [data-theme="light"] .fj .fj-fila-ok .fj-neon { background: #fff !important; border-color: #fff !important; }
+    [data-theme="light"] .fj .fj-fila-ok .fj-neon * { color: ${TOKENS.light.ok} !important; }
+    [data-theme="dark"] .fj .fj-fila-ok { background: ${TOKENS.dark.ok} !important; }
+    [data-theme="dark"] .fj .fj-fila-ok * { color: #000 !important; }
+    [data-theme="dark"] .fj .fj-fila-ok button { background: rgba(0,0,0,.10) !important; }
+    [data-theme="dark"] .fj .fj-fila-ok .fj-neon { background: #000 !important; border-color: #000 !important; }
+    [data-theme="dark"] .fj .fj-fila-ok .fj-neon * { color: ${TOKENS.dark.ok} !important; }
+    body.fj-selector [data-tabbar] { display: none !important; }
     .fj .fj-sello { font-size: 15px; font-weight: 800 !important; letter-spacing: -.01em; line-height: 1; }
     .fj .fj-tit-row { padding-right: var(--fj-hdr-r, 0px); min-height: 34px; }
     /* Hairline de 1px en toda superficie redondeada del color de tarjeta: va por dentro, así no mueve nada de lugar. */
@@ -12278,6 +12293,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
   const [exAbierto, setExAbierto] = useState(null); // ejercicio con sus herramientas desplegadas
   const [filaAbierta, setFilaAbierta] = useState(null); // serie con su fila de acciones desplegada
   const [wheelEn, setWheelEn] = useState(null); // { key: restKey, field: "weight"|"reps"|"rir" } | null
+  useEffect(() => { document.body.classList.toggle("fj-selector", !!wheelEn); return () => document.body.classList.remove("fj-selector"); }, [wheelEn]);
   // Tocar en cualquier lugar fuera del teclado/RIR lo oculta (el toque sobre otra casilla la abre enseguida).
   useEffect(() => {
     if (!wheelEn) return;
@@ -13169,7 +13185,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <div aria-hidden style={{ position: "absolute", inset: 0, background: P.red, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 26px", opacity: 0, pointerEvents: "none" }}>
                 <Trash2 size={24} style={{ transition: "transform .16s cubic-bezier(.32,.72,0,1)" }} />
               </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 0", background: st.done ? `linear-gradient(${SES.done}, ${SES.done}), ${SES.card}` : SES.card, borderRadius: 12, boxShadow: "none", willChange: "transform", transition: `background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
+            <div className={st.done ? "fj-fila-ok" : undefined} style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 0", borderRadius: 12, background: st.done ? `linear-gradient(${SES.done}, ${SES.done}), ${SES.card}` : SES.card, borderRadius: 12, boxShadow: "none", willChange: "transform", transition: `background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
               <button
                 onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } if (block.group || !puedeEditar) setOpcSerie({ ei: r.ei, si: r.si }); else setTipoEn({ ei: r.ei, si: r.si }); }}
