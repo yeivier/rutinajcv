@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v672";
+const BUILD = "v673";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6570,7 +6570,7 @@ const GlobalStyle = () => {
        de una pantalla negra. Una sola variable controla el shell principal,
        la barra de pestañas y las hojas modales, así los tres quedan
        siempre alineados al mismo ancho. */
-    :root { --fj-w: 520px; --fj-tabbar-h: calc(66px + env(safe-area-inset-bottom)); --fj-line: ${P.line}; }
+    :root { --fj-w: 520px; --fj-tabbar-gap: max(14px, calc(env(safe-area-inset-bottom) - 10px)); --fj-tabbar-h: calc(66px + var(--fj-tabbar-gap)); --fj-line: ${P.line}; }
     @media (min-width: 720px) { :root { --fj-w: 640px; } }
     @media (min-width: 1024px) { :root { --fj-w: 800px; } }
     /* Grillas de tarjetas (stats del Dashboard, etc.): 2 columnas en
@@ -7007,7 +7007,11 @@ const GlobalStyle = () => {
     .fj * { scroll-behavior: auto; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     /* Una sola tipografía (Inter) y más cuerpo en todo: texto normal en seminegrita, títulos en extranegrita. */
-    .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+    .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; }
+    .fj .fj-card { box-shadow: none !important; }
+    .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
+    .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
+    .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
     .fj { font-weight: 600; letter-spacing: -.012em; }
     .fj h1, .fj h2, .fj h3 { font-weight: 850; letter-spacing: -.025em; }
     .fj .num, .fj input[inputmode] { font-variant-numeric: tabular-nums; }
@@ -7122,7 +7126,7 @@ const cardFill = () => {
 const pozo = () => P.s3;
 const cardRelief = () => (_oscuro()
   ? "none"
-  : "inset 0 0 0 1px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.12), 0 10px 22px -14px rgba(16,16,18,.34)");
+  : "inset 0 0 0 .5px rgba(0,0,0,.08)");
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
     style={{ background: cardFill(), border: `1px solid ${P.line}55`, borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
@@ -38913,9 +38917,8 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
     } catch { setTab(id); }
   };
   return (
-    <div data-tabbar style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center",
-      background: "rgb(22,22,24)", borderTop: "none", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div data-fjkeep style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: "var(--fj-w)", padding: "6px 8px 4px" }}>
+    <div data-tabbar style={{ position: "fixed", bottom: "var(--fj-tabbar-gap, 14px)", left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center", padding: "0 16px", pointerEvents: "none" }}>
+      <div data-fjkeep style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: "var(--fj-w)", padding: "3px 6px", pointerEvents: "auto", borderRadius: 999, background: "rgba(22,22,24,.9)", backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)" }}>
         {tabs.map(({ id, label, Icon }) => {
           const on = vis === id;
           return (
