@@ -1,4 +1,4 @@
-# FORJA — guía completa de la app (versión v669)
+# FORJA — guía completa de la app (versión v670)
 
 Documento autocontenido para que una persona u otra IA entienda **qué hace la app, cómo se navega y cómo se usa**, sin ver el código.
 
