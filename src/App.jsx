@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v666";
+const BUILD = "v667";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -121,9 +121,9 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 // Sistema de 3 temas (v659). Una tinta por tema: negro, blanco o rosa; nada más tiene color,
 // salvo el rojo de borrar/error. Los mismos valores salen como variables CSS en <html data-theme>.
 const TOKENS = {
-  light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "rgba(255,255,255,.86)", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#16A34A" },
-  dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "rgba(15,15,18,.84)", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#30D158" },
-  rose: { "bg": "#000000", "card": "#10090D", "surface-2": "#1C1017", "surface-hover": "#2C1924", "surface-3": "#2C1924", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#705865", "accent": "#FF4D9E", "accent-fg": "#000000", "accent-soft": "rgba(255,77,158,.14)", "border": "rgba(255,77,158,.20)", "border-strong": "rgba(255,77,158,.40)", "ring-track": "rgba(255,77,158,.16)", "ring-active": "#FF4D9E", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#160C12", "seg-pill": "#2B1522", "dock-bg": "rgba(16,9,13,.86)", "sheet-bg": "#000000", "done-bg": "rgba(255,77,158,.10)", "warmup-bg": "rgba(255,77,158,.16)", "warmup-fg": "#FF7AB8", "alert-bg": "rgba(255,77,158,.16)", "alert-border": "rgba(255,77,158,.20)", "danger": "#FF453A", "ok": "#FF4D9E" },
+  light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "#FFFFFF", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#16A34A" },
+  dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "#0F0F12", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#30D158" },
+  rose: {"bg": "#000000", "card": "#141414", "surface-2": "#212121", "surface-hover": "#2E2E2E", "surface-3": "#2E2E2E", "text-1": "#FFFFFF", "text-2": "#B4B4B4", "text-3": "#7C7C7C", "accent": "#F6ADCB", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.07)", "border-strong": "rgba(255,255,255,.20)", "ring-track": "rgba(255,255,255,.14)", "ring-active": "#F6ADCB", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#141414", "seg-pill": "#2E2E2E", "dock-bg": "#141414", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "#F6ADCB", "warmup-fg": "#000000", "alert-bg": "rgba(255,255,255,.08)", "alert-border": "rgba(255,255,255,.07)", "danger": "#FF453A", "ok": "#F6ADCB"},
 };
 // `P` conserva los nombres de siempre (cientos de usos) pero cada uno apunta a un token.
 const paquete = (t, x) => ({
@@ -6368,8 +6368,6 @@ const GlobalStyle = () => {
     .fj .fj-rev { animation: fjRise .4s ${EASE_IN} backwards; animation-delay: calc(min(var(--i, 0), 5) * 30ms); }
     .fj .fj-pre { opacity: 0; transform: translateY(8px); }
     @keyframes fjTitleIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    .fj h1 { animation: fjTitleIn .3s ${EASE_IN} backwards; }
-    .fj .fj-hero { animation: fjRise .55s ${EASE_IN} backwards; }
     @keyframes fjFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(3deg); } }
     .fj .fj-float { animation: fjFloat 6s ease-in-out infinite; }
     @keyframes fjShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
@@ -6554,7 +6552,7 @@ const GlobalStyle = () => {
        curva larga y blanda. Entrada rápida, salida lenta: eso es lo que se
        siente "fluido" y no "tosco". */
     .fj button:not(:disabled) { transition: transform 460ms cubic-bezier(.22,1.15,.36,1), opacity .3s ease, background-color .38s ease, color .3s ease, border-color .3s ease; }
-    .fj button:not(:disabled):active { transform: scale(.975); opacity: .88; transition: transform 140ms cubic-bezier(.32,.72,0,1), opacity 120ms ease-out, background-color 90ms ease-out; }
+    .fj button:not(:disabled):active { transform: scale(.975); opacity: .88; transition: transform 40ms ease-out, opacity 40ms ease-out; }
     .fj button[style*="width: 100%"]:not(:disabled):active, .fj button[style*="flex: 1"]:not(:disabled):active { transform: none; opacity: 1; background-color: ${P.fillTertiary}; }
     .fj .fj-card[role="button"]:active, .fj [role="button"]:active { transform: none; opacity: 1; background-color: ${P.fillTertiary}; transition: background-color 90ms ease-out; }
     .fj .fj-card, .fj [role="button"] { transition: background-color .38s ease, opacity .3s ease, border-color .3s ease; }
@@ -6568,7 +6566,7 @@ const GlobalStyle = () => {
     .fj [style*="gap: 12px"] { gap: 14px !important; }
     .fj [style*="gap: 14px"] { gap: 16px !important; }
     .fj [style*="gap: 16px"] { gap: 20px !important; }
-    .fj button:not(:disabled) { transition: transform 260ms cubic-bezier(.22,1,.36,1), opacity 200ms cubic-bezier(.22,1,.36,1); }
+    .fj button:not(:disabled) { transition: transform 120ms cubic-bezier(.22,1,.36,1), opacity 100ms ease-out; touch-action: manipulation; }
     .fj button:not(:disabled):active { transform: scale(.97); opacity: .85; transition-duration: 90ms; }
     .fj input:focus, .fj textarea:focus, .fj select:focus { box-shadow: 0 0 0 3px ${P.line}; border-color: ${P.faint2}; }
     .fj .fj-card { border-color: transparent; }
@@ -6625,7 +6623,7 @@ const GlobalStyle = () => {
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjTabIn2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-    .fj .tabIn { animation: fjTabIn2 200ms cubic-bezier(.22,1,.36,1) backwards; }
+    .fj .tabIn { animation: fjTabIn2 110ms ease-out backwards; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .fj .sheetIn { animation: fjSheetUp2 340ms cubic-bezier(.22,1,.36,1); }
     .fj .sheetOut { animation-duration: 260ms; }
@@ -6655,6 +6653,14 @@ const GlobalStyle = () => {
     .fj .num[style*="font-weight: 700"], .fj .num[style*="font-weight: 800"], .fj .num[style*="font-weight: 850"], .fj .num[style*="font-weight: 900"] { font-weight: 600 !important; }
     .fj .fj-sec { display: block; font-size: 16px; font-weight: 700; color: var(--text-1); }
     .fj .fj-grupo { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--text-2); }
+    [data-theme="rose"] .fj .fj-rosa { background: var(--accent) !important; box-shadow: none !important; }
+    [data-theme="rose"] .fj .fj-rosa, [data-theme="rose"] .fj .fj-rosa * { color: #000 !important; }
+    [data-theme="rose"] .fj .fj-rosa svg circle { stroke: #000 !important; }
+    [data-theme="rose"] .fj .fj-rosa svg circle:first-child { stroke: rgba(0,0,0,.18) !important; }
+    [data-theme="rose"] .fj .fj-rosa .fj-chip { background: #000 !important; }
+    [data-theme="rose"] .fj .fj-rosa .fj-chip, [data-theme="rose"] .fj .fj-rosa .fj-chip * { color: var(--accent) !important; }
+    [data-theme="rose"] .fj .fj-rosa div:has(> .fj-barra) { background: rgba(0,0,0,.18) !important; }
+    [data-theme="rose"] .fj .fj-rosa .fj-barra { background: #000 !important; }
     .fj .fj-sello { font-size: 15px; font-weight: 800 !important; letter-spacing: -.01em; line-height: 1; }
     .fj .fj-tit-row { padding-right: var(--fj-hdr-r, 0px); min-height: 34px; }
     /* Hairline de 1px en toda superficie redondeada del color de tarjeta: va por dentro, así no mueve nada de lugar. */
@@ -6693,7 +6699,6 @@ const R_CARD = 20;
 // Vidrio (barras, botones flotantes y menús): translúcido, con filo de luz y sombra blanda.
 const vidrio = () => ({
   background: "var(--dock-bg)",
-  backdropFilter: "saturate(180%) blur(24px)", WebkitBackdropFilter: "saturate(180%) blur(24px)",
   boxShadow: `inset 0 0 0 1px ${P.line}`,
 });
 const R_TILE = 16;
@@ -14505,13 +14510,13 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
    toca) en el degradado de la marca, con anillos que flotan, un destello que
    la cruza y un botón de play que late. Es la misma en Inicio y en Entrenar. */
 const HeroCard = ({ title, meta, label, onClick }) => (
-  <button data-fjkeep onClick={onClick} aria-label={label} title={label} className="fj-hero"
+  <button data-fjkeep onClick={onClick} aria-label={label} title={label} className="fj-hero fj-rosa"
     style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14, borderRadius: R_CARD, padding: 20, background: P.s1, color: P.text }}>
     <span style={{ flex: 1, minWidth: 0 }}>
       <span style={{ display: "block", fontSize: 19, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.2, overflowWrap: "anywhere" }}>{title}</span>
       {meta && <span style={{ display: "block", fontSize: 13.5, color: P.faint, marginTop: 6 }}>{meta}</span>}
     </span>
-    <span aria-hidden style={{ width: 48, height: 48, borderRadius: 24, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: PLATE_GRAD, color: PLATE_FG }}>
+    <span aria-hidden className="fj-chip" style={{ width: 48, height: 48, borderRadius: 24, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: PLATE_GRAD, color: PLATE_FG }}>
       <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
     </span>
   </button>
@@ -14945,7 +14950,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
                     savePlan(np);
                   };
                   return (
-                    <button key={d.id} onClick={() => (ordenDias ? mover() : empezarDia(d))} aria-label={ordenDias ? `Mover ${d.name}` : `Abrir ${d.name}`}
+                    <button key={d.id} className="fj-rosa" onClick={() => (ordenDias ? mover() : empezarDia(d))} aria-label={ordenDias ? `Mover ${d.name}` : `Abrir ${d.name}`}
                       style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${esProx ? LIMA : P.line}`, outline: ordenDias ? `1px dashed ${LIMA}` : "none", padding: 16, textAlign: "left", color: P.text, display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
                       <span style={{ fontSize: 12.5, color: hecho || esProx ? TAB_ACTIVO : P.faint }}>{m ? m[1] : `Día ${i + 1}`}{hecho ? " · ✓" : ""}</span>
                       <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, marginTop: 10, overflowWrap: "anywhere" }}>{m ? m[2] : d.name}</span>
@@ -18477,7 +18482,7 @@ const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide,
   const pct = meta ? meta.pct : ring, conSpark = pct == null && spark && spark.length > 1;
   const aria = `${label}: ${value}${unit ? " " + unit : ""}${meta ? `. ${meta.l1}. ${meta.l2}` : ""}. Ver detalle`;
   return (
-    <button onClick={onClick} aria-label={aria} style={{ ...fichaAnillo(), gridColumn: wide ? "1 / -1" : undefined }}>
+    <button className="fj-rosa" onClick={onClick} aria-label={aria} style={{ ...fichaAnillo(), gridColumn: wide ? "1 / -1" : undefined }}>
       {conSpark
         ? <span style={{ height: 74, alignSelf: "stretch", padding: "0 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}><Dato value={value} unit={unit} size={26} /><span style={{ alignSelf: "stretch" }}><Spark values={spark} kind={sparkKind} height={30} /></span></span>
         : <AnilloDato value={value} unit={unit} pct={pct} />}
@@ -22350,7 +22355,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
       <SectionSwitch items={[{ id: "comidas", label: "Comidas" }, { id: "suplementos", label: "Suplementos" }]} value={seg} onChange={setSeg} />
       {seg === "suplementos" && <SuppLista plan={plan} history={history} saveHistory={saveHistory} onOpenLabs={null} savePlan={savePlan} />}
       {seg === "comidas" && (<>
-      <div style={{ background: P.s1, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div className="fj-rosa" style={{ background: P.s1, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Anillo pct={pctKcal} size={84} stroke={6} color={LIMA}>
             <span style={{ textAlign: "center", lineHeight: 1.1 }}>
@@ -22371,7 +22376,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                   <span style={{ fontSize: 12, color: P.text }}>{l}</span>
                   <span className="num" style={{ fontSize: 12, fontWeight: 600, color: P.faint, whiteSpace: "nowrap" }}>{Math.round(comido)}/{val ? Math.round(val) : "—"}g</span>
                 </div>
-                <div style={{ height: 6, borderRadius: 3, background: "var(--ring-track)", overflow: "hidden", marginTop: 6 }}><i style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: LIMA, opacity: op, borderRadius: 3 }} /></div>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--ring-track)", overflow: "hidden", marginTop: 6 }}><i className="fj-barra" style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: LIMA, opacity: op, borderRadius: 3 }} /></div>
               </div>
             ))}
           </div>
@@ -26924,7 +26929,7 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
             ["Adherencia", (() => { const l = rows.filter((r) => r.adh != null); return `${l.length ? Math.round(l.reduce((t, r) => t + r.adh, 0) / l.length) : checkinPct}%`; })(), () => setDetalle("semana")],
             ["Mensajes", pendCount, onOpenMensajes],
             ["Alertas", stale.length + avisos.length, () => (stale.length ? setStaleOpen(true) : onOpenProgresion && onOpenProgresion())]].map(([l, v, fn]) => (
-            <button key={l} onClick={fn} style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${P.line}`, padding: 16, textAlign: "left", color: P.text }}>
+            <button key={l} className="fj-rosa" onClick={fn} style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${P.line}`, padding: 16, textAlign: "left", color: P.text }}>
               <span className="num" style={{ display: "block", fontSize: 24, fontWeight: 700 }}>{v}</span>
               <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 4 }}>{l}</span>
             </button>
@@ -38628,7 +38633,7 @@ const MiniSesion = ({ active, onOpen, onClose }) => {
     <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(var(--fj-tabbar-gap) + 68px)", zIndex: 51, display: "flex", justifyContent: "center", padding: "0 16px", pointerEvents: "none" }}>
       <button onClick={onOpen} aria-label={`Volver al entreno en curso: ${active.dayName}`}
         style={{ pointerEvents: "auto", maxWidth: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 999, fontSize: 13, fontWeight: 600,
-          background: "var(--dock-bg)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", color: P.text, border: `1px solid ${LIMA}` }}>
+          background: "var(--dock-bg)", color: P.text, border: `1px solid ${LIMA}` }}>
         <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: LIMA, flexShrink: 0 }} />
         <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName}</span>
         <span style={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{sessionClock(seg)}</span>
