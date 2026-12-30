@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, startTransition, useDeferredValue, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { CheckCheck,
-  Flame, Dumbbell, TrendingUp, BarChart3, BookOpen, Utensils, ClipboardList, MessageSquare, MessageSquarePlus,
+  Flame, Dumbbell, TrendingUp, BarChart3, CalendarDays, BookOpen, Utensils, ClipboardList, MessageSquare, MessageSquarePlus,
   Camera, Keyboard, MoreVertical, Gauge, Delete, Lightbulb, Check, Plus, Minus, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   X, Info, Timer, PencilLine, Pencil, Copy, Award, Scale, Video, History, Play,
   ArrowUp, ArrowDown, AlertTriangle, RotateCcw, Home, Users, StickyNote, Pause,
@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v660";
+const BUILD = "v661";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -121,9 +121,9 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 // Sistema de 3 temas (v659). Una tinta por tema: negro, blanco o rosa; nada más tiene color,
 // salvo el rojo de borrar/error. Los mismos valores salen como variables CSS en <html data-theme>.
 const TOKENS = {
-  light: { bg: "#F5F5F7", card: "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E7E7EC", "text-1": "#09090B", "text-2": "#6E6E73", "text-3": "#98989F", accent: "#09090B", "accent-fg": "#FFFFFF", border: "rgba(9,9,11,0.10)", "border-strong": "rgba(9,9,11,0.18)", "ring-track": "rgba(9,9,11,0.10)", "ring-active": "#09090B", "seg-bg": "#E9E9EE", "seg-pill": "#FFFFFF", "dock-bg": "rgba(255,255,255,0.80)", "sheet-bg": "#F5F5F7", danger: "#D92D20", ok: "#16A34A" },
-  dark: { bg: "#000000", card: "#0C0C0E", "surface-2": "#16161A", "surface-hover": "#202026", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", accent: "#FFFFFF", "accent-fg": "#000000", border: "rgba(255,255,255,0.13)", "border-strong": "rgba(255,255,255,0.24)", "ring-track": "rgba(255,255,255,0.12)", "ring-active": "#FFFFFF", "seg-bg": "#141417", "seg-pill": "#26262B", "dock-bg": "rgba(14,14,16,0.80)", "sheet-bg": "#09090B", danger: "#FF453A", ok: "#30D158" },
-  rose: { bg: "#000000", card: "#0D090B", "surface-2": "#1A1015", "surface-hover": "#26161E", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#7A616E", accent: "#FF4D9E", "accent-fg": "#000000", border: "rgba(255,77,158,0.22)", "border-strong": "rgba(255,77,158,0.42)", "ring-track": "rgba(255,77,158,0.16)", "ring-active": "#FF4D9E", "seg-bg": "#140B10", "seg-pill": "#24121B", "dock-bg": "rgba(14,8,11,0.82)", "sheet-bg": "#0A0608", danger: "#FF453A", ok: "#FF4D9E" },
+  light: { bg: "#ECECF1", card: "#FFFFFF", "surface-2": "#E6E6EC", "surface-hover": "#DCDCE4", "text-1": "#09090B", "text-2": "#47474F", "text-3": "#74747D", accent: "#09090B", "accent-fg": "#FFFFFF", border: "rgba(9,9,11,0.17)", "border-strong": "rgba(9,9,11,0.32)", "ring-track": "rgba(9,9,11,0.14)", "ring-active": "#09090B", "seg-bg": "#DFDFE6", "seg-pill": "#FFFFFF", "dock-bg": "rgba(255,255,255,0.80)", "sheet-bg": "#F5F5F7", danger: "#D92D20", ok: "#16A34A" },
+  dark: { bg: "#000000", card: "#17171B", "surface-2": "#26262C", "surface-hover": "#32323A", "text-1": "#FFFFFF", "text-2": "#C2C2CA", "text-3": "#8C8C96", accent: "#FFFFFF", "accent-fg": "#000000", border: "rgba(255,255,255,0.22)", "border-strong": "rgba(255,255,255,0.40)", "ring-track": "rgba(255,255,255,0.20)", "ring-active": "#FFFFFF", "seg-bg": "#1C1C21", "seg-pill": "#3A3A43", "dock-bg": "rgba(14,14,16,0.80)", "sheet-bg": "#0B0B0D", danger: "#FF453A", ok: "#30D158" },
+  rose: { bg: "#000000", card: "#1E0F18", "surface-2": "#341727", "surface-hover": "#451F34", "text-1": "#FFFFFF", "text-2": "#E7C3D4", "text-3": "#B48A9D", accent: "#FF4D9E", "accent-fg": "#000000", border: "rgba(255,77,158,0.46)", "border-strong": "rgba(255,77,158,0.72)", "ring-track": "rgba(255,77,158,0.28)", "ring-active": "#FF4D9E", "seg-bg": "#1C0C15", "seg-pill": "#48192F", "dock-bg": "rgba(14,8,11,0.82)", "sheet-bg": "#0E060A", danger: "#FF453A", ok: "#FF4D9E" },
 };
 // `P` conserva los nombres de siempre (cientos de usos) pero cada uno apunta a un token.
 const paquete = (t, x) => ({
@@ -6651,6 +6651,8 @@ const GlobalStyle = () => {
     .fj .num, .fj input[inputmode], .ord-fantasma .num { font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
     .ord-fantasma .mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
     .fj .num[style*="font-weight: 700"], .fj .num[style*="font-weight: 800"], .fj .num[style*="font-weight: 850"], .fj .num[style*="font-weight: 900"] { font-weight: 600 !important; }
+    .fj .fj-sec { display: flex; align-items: center; gap: 8px; color: var(--text-1); font-weight: 700; }
+    .fj .fj-sec::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--accent); flex-shrink: 0; }
     .fj .fj-sello { font-family: 'Archivo', sans-serif; font-size: 17px; font-weight: 800; letter-spacing: .14em; line-height: 1; }
     /* Hairline de 1px en toda superficie redondeada del color de tarjeta: va por dentro, así no mueve nada de lugar. */
     .fj .fj-card, .ord-fantasma .fj-card, .fj [style*="background: ${rgbCss(P.s1)}"][style*="border-radius"]:not([style*="box-shadow"]):not([style*="border-radius: 0"]) { box-shadow: inset 0 0 0 1px var(--border); }
@@ -7344,12 +7346,12 @@ const CarpetaFicha = ({ nombre, iconos, onAbrir }) => (
     <Card style={{ height: "100%", minHeight: 112, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "center", gap: 6 }}>
         {iconos.map((_, i) => (
-          <span key={i} style={{ width: 32, height: 32, borderRadius: 9, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            {iconos[i] ? React.createElement(iconos[i], { size: 17, strokeWidth: 1.8, color: P.text }) : null}
+          <span key={i} style={{ width: 40, height: 40, borderRadius: 12, background: P.s3, border: `1px solid ${P.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {iconos[i] ? React.createElement(iconos[i], { size: 21, strokeWidth: 2, color: LIMA }) : null}
           </span>
         ))}
       </div>
-      <Rotulo style={{ maxWidth: "100%" }}>{nombre}</Rotulo>
+      <Rotulo style={{ maxWidth: "100%", color: P.text }}>{nombre} · {iconos.length}</Rotulo>
     </Card>
   </button>
 );
@@ -7452,7 +7454,7 @@ const RowGroup = ({ label, rows }) => {
   if (!list.length) return null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {label && <div className="mono" style={{ paddingLeft: 4 }}>{label}</div>}
+      {label && <div className="mono fj-sec" style={{ paddingLeft: 4 }}>{label}</div>}
       <Card style={{ overflow: "hidden" }}>
         {list.map((r, i) => {
           const frame = { width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 12,
@@ -11613,7 +11615,7 @@ const AjusteCargaBanner = ({ history, active, ajusteHecho, onAplicar, onDeshacer
   if (pr.estado !== "rojo" || !hayPesos) return null;
   return (
     <div style={{ padding: `12px ${SP.lg}px`, marginBottom: SP.stack,
-      background: SES.campo, border: `1px solid ${SES.line}`, borderRadius: R_TILE }}>
+      background: SES.accSoft, border: `1.5px solid ${SES.accLine}`, borderRadius: R_TILE }}>
       <div style={{ fontSize: 13.5, fontWeight: 800, color: SES.ink, marginBottom: 9 }}>Recuperación baja</div>
       <button onClick={onAplicar}
         style={{ fontSize: 13, fontWeight: 800, color: SES.accInk, background: SES.acc,
@@ -13005,8 +13007,9 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     const hechasB = block.rows.filter((r) => exs[r.ei].sets[r.si].done).length;
     const alternar = () => setOvr((o) => ({ ...o, [bi]: !o[bi] }));
     return (
-      <div style={{ background: "transparent", border: "none", padding: "14px 0 6px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div data-ejercicio style={{ padding: "2px 0" }}>
+        {block.rows.length > 0 && <div aria-hidden style={{ display: "flex", gap: 4, marginBottom: 12 }}>{block.rows.map((r, i) => <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: exs[r.ei].sets[r.si].done ? LIMA : SES.accSoft }} />)}</div>}
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {!block.group && tieneDemo(exs[block.ei]) && (
             <button onClick={() => verDemo(exs[block.ei])} aria-label={`Ver demostración de ${titulo}`}
               style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", flexShrink: 0, background: exs[block.ei].catId || exs[block.ei].iconAttachId ? "#fff" : SES.campo, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
@@ -13090,7 +13093,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </div>
         {comentarioEx(block, bi)}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0 10px", fontSize: 12, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", color: SES.faint }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 0", margin: "8px 0 10px", borderRadius: 12, background: SES.accSoft, fontSize: 12, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", color: SES.ink }}>
           <span style={{ width: 44, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Serie</span>
           <span style={{ width: 70, flexShrink: 0, textAlign: "center", fontSize: 13 }}>Anterior</span>
           <span style={{ flex: 1, textAlign: "center", whiteSpace: "nowrap", letterSpacing: !block.group && esUnilateral(exs[block.ei]) ? 0 : undefined, fontSize: !block.group && esUnilateral(exs[block.ei]) ? 11 : undefined }}>{unitFor(block.group ? block.members[0] : block.ei)}{!block.group && esUnilateral(exs[block.ei]) ? "/lado" : ""}</span>
@@ -13121,7 +13124,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // para quien navega por voz o lector de pantalla.
           const dónde = `${block.group ? `ronda ${(r.round || 0) + 1}` : isWarm ? `aproximación ${meta.no}` : `serie ${meta.no}`} de ${exx.name}`;
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
-          const celda = { flex: true, alto: 6, altoMin: 46, radio: 14, grande: true };
+          const celda = { flex: true, alto: 6, altoMin: 50, radio: 14, grande: true, fondo: SES.campo };
           const prevD = (() => { if (isWarm) return null; for (let k = r.si - 1; k >= 0; k--) { const x = exx.sets[k]; if (x.done && x.type !== "warmup") return x; } return null; })();
           const sugPeso = prevD && prevD.weight !== "" && prevD.weight != null ? String(pesoMostrado(prevD.weight, unitDeSerie(st, r.ei))).replace(".", ",") : "";
           const sugRepsV = prevD && prevD.reps !== "" && prevD.reps != null ? String(prevD.reps) : "";
@@ -13208,7 +13211,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label={block.group || !puedeEditar ? `Opciones de la ${dónde}` : `Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
-                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: "transparent", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 700, color: isWarm ? SES.faint : SES.ink, padding: 0, border: abierta2 ? `1.5px solid ${SES.ink}` : `1px solid ${SES.line}` }}>
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "transparent" : SES.accSoft, border: `1px solid ${isWarm ? SES.line : SES.accLine}`, flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 700, color: isWarm ? SES.faint : SES.ink, padding: 0, border: abierta2 ? `1.5px solid ${SES.ink}` : `1px solid ${SES.line}` }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
               </span>
@@ -13229,7 +13232,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? LIMA : "transparent", color: st.done ? LIMA_FG : SES.faint, border: `1px solid ${st.done ? LIMA : SES.line}`,
+                  background: st.done ? LIMA : SES.accSoft, color: st.done ? LIMA_FG : SES.ink, border: `2px solid ${st.done ? LIMA : SES.accLine}`,
                   boxShadow: "none",
                   transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
                 <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={22} strokeWidth={st.done ? 3 : 2.2} />
@@ -13276,8 +13279,8 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {puedeEditar && !block.group && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 2 }}>
             <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" title="Agregar serie"
-              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 50, borderRadius: 25, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 16, fontWeight: 700 }}>
-              <Plus size={24} strokeWidth={1.6} /> Agregar serie
+              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 50, borderRadius: 25, background: SES.accSoft, border: `1.5px solid ${SES.accLine}`, color: SES.ink, fontSize: 16, fontWeight: 800 }}>
+              <Plus size={24} strokeWidth={2} /> Agregar serie
             </button>
           </div>
         )}
@@ -13810,7 +13813,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // Ficha completada y cerrada → toda en verde; mientras falten series no lleva color, solo "hechas/total".
           const lista = b.rows.length > 0 && b.rows.every((r) => exs[r.ei].sets[r.si].done) && !ovr[bi];
           return (
-          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "10px 14px 14px", marginBottom: 14, borderRadius: R_CARD, background: lista ? `linear-gradient(${hexRgba(VERDE_OK, 0.16)}, ${hexRgba(VERDE_OK, 0.16)}), ${SES.card}` : SES.card, transition: "background .25s ease" }}>
+          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "10px 10px 12px", marginBottom: 14, borderRadius: R_CARD, border: `1.5px solid ${ovr[bi] ? SES.accLine : SES.line}`, background: lista ? `linear-gradient(${hexRgba(VERDE_OK, 0.16)}, ${hexRgba(VERDE_OK, 0.16)}), ${SES.card}` : SES.card, transition: "background .25s ease" }}>
             {tablaDe(b, bi)}
           </div>
           );
@@ -13913,12 +13916,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: LIMA, transition: "width 1s linear" }} /></div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>−15s</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.accSoft, border: `1.5px solid ${SES.accLine}`, color: SES.ink, fontSize: 15, fontWeight: 700 }}>−15s</button>
                   <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 34, fontWeight: 800, color: LIMA, fontVariantNumeric: "tabular-nums", }}>{fmtClock(tiempo)}</span>
                   <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>+15s</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.accSoft, border: `1.5px solid ${SES.accLine}`, color: SES.ink, fontSize: 15, fontWeight: 700 }}>+15s</button>
                   <button aria-label="Saltar el descanso" onClick={onDismissRest}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: "transparent", border: `1px solid ${SES.line}`, color: SES.ink, fontSize: 15, fontWeight: 650 }}>Omitir</button>
+                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.accSoft, border: `1.5px solid ${SES.accLine}`, color: SES.ink, fontSize: 15, fontWeight: 700 }}>Omitir</button>
                 </div>
               </div>
             ); }}</ConReloj>
@@ -17739,7 +17742,6 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const idsOrden = [...ordenBase.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !ordenBase.includes(k))];
   const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
   const setW = (orden, ocultos, extra, car) => { const n = { v: 2, orden, ocultos, extra: extra || wCfg.extra, carpetas: car || wCfg.carpetas || [] }; setWCfg(n); guardarWidgets(n); };
-  const mover = (k, dlt) => { const o = [...idsVisibles], i = o.indexOf(k), j = i + dlt; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setW([...o, ...idsOrden.filter((x) => !o.includes(x))], wCfg.ocultos); };
   const quitar = (k) => { if (k.startsWith("f:")) return disolver(k.slice(2)); if (esOpc(k)) setW(idsOrden.filter((x) => x !== k), wCfg.ocultos, wCfg.extra.filter((x) => x !== k)); else setW(idsOrden, [...wCfg.ocultos.filter((x) => x !== k), k]); };
   const agregar = (k) => { if (esOpc(k)) setW([...idsOrden, k], wCfg.ocultos, [...wCfg.extra.filter((x) => x !== k), k]); else setW(idsOrden, wCfg.ocultos.filter((x) => x !== k)); };
   // Carpetas: soltar una ficha sobre otra las junta; en la carpeta se renombra y se saca lo que sobre.
@@ -17806,7 +17808,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const pildora = { height: 32, padding: "0 13px", borderRadius: 16, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600 };
   const widgetsBarra = (
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0 0 4px", marginBottom: -6 }}>
-      <Rotulo style={{ flex: 1 }}>Widgets</Rotulo>
+      <span className="mono fj-sec" style={{ flex: 1 }}>Widgets</span>
       <button data-order-done onClick={() => setModoOrden(editandoW ? null : claveHome + "-w")} aria-pressed={editandoW}
         style={{ ...pildora, background: editandoW ? PLATE_GRAD : P.s1, color: editandoW ? PLATE_FG : P.text, boxShadow: editandoW ? "none" : `inset 0 0 0 1px ${P.line}` }}>{editandoW ? "Listo" : "Editar"}</button>
       <button onClick={() => { setModoOrden(null); setWOpen(true); }} aria-label="Agregar widgets"
@@ -17832,8 +17834,6 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             <div style={{ position: "relative", height: "100%" }}>
               <div style={{ height: "100%", display: "grid", pointerEvents: editando ? "none" : undefined }}>{nodo}</div>
               {editando && bt("Quitar", Minus, () => quitar(it.key), { top: -8, left: -8 })}
-              {editando && i > 0 && bt("Subir", ChevronUp, () => mover(it.key, -1), { top: 10, right: 10 })}
-              {editando && i < total - 1 && bt("Bajar", ChevronDown, () => mover(it.key, 1), { bottom: 10, right: 10 })}
             </div>
           );
         }} />
@@ -18518,8 +18518,15 @@ const AnilloDato = ({ value, unit, pct, size = 104, stroke = 7 }) => {
   );
 };
 const fichaAnillo = () => ficha({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "18px 8px 14px" });
+// Nombre de una ficha: ícono en acento + texto pleno, para reconocerla de un vistazo.
+const FichaNombre = ({ Icon, children }) => (
+  <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%", minWidth: 0, color: P.text }}>
+    {Icon && <Icon size={14} strokeWidth={2.2} color={LIMA} style={{ flexShrink: 0 }} />}
+    <Rotulo style={{ color: P.text }}>{children}</Rotulo>
+  </span>
+);
 // Ficha del tablero. Entera es un botón.
-const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide, meta }) => {
+const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide, meta, Icon }) => {
   const pct = meta ? meta.pct : ring, conSpark = pct == null && spark && spark.length > 1;
   const aria = `${label}: ${value}${unit ? " " + unit : ""}${meta ? `. ${meta.l1}. ${meta.l2}` : ""}. Ver detalle`;
   return (
@@ -18527,7 +18534,7 @@ const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide,
       {conSpark
         ? <span style={{ height: 104, alignSelf: "stretch", padding: "0 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}><Dato value={value} unit={unit} size={26} /><span style={{ alignSelf: "stretch" }}><Spark values={spark} kind={sparkKind} height={30} /></span></span>
         : <AnilloDato value={value} unit={unit} pct={pct} />}
-      <Rotulo style={{ maxWidth: "100%" }}>{label}</Rotulo>
+      <FichaNombre Icon={Icon}>{label}</FichaNombre>
     </button>
   );
 };
@@ -18614,7 +18621,7 @@ const SaludAnillos = ({ history, titulo, onAbrir }) => {
             <button key={m} onClick={() => onAbrir(m)} aria-label={`${cfg.n}: ${v == null ? "sin dato" : cfg.lbl(v)}. Ver detalle`}
               style={{ ...fichaAnillo(), gridColumn: "span 3" }}>
               <AnilloDato value={v == null ? "—" : recNum(v, cfg.dec)} unit={cfg.unit} pct={v == null ? 0 : (v / cfg.ringMax) * 100} />
-              <Rotulo>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo" }[m]}</Rotulo>
+              <FichaNombre Icon={cfg.Icon}>{{ rec: "Recuperación", sueno: "Calidad", horas: "Sueño", esfuerzo: "Esfuerzo" }[m]}</FichaNombre>
             </button>
           );
         })}
@@ -19750,6 +19757,76 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
   );
 };
 
+// Comparador de todas las métricas: periodo elegido (A) contra otro (B), una tarjeta con gráfico por indicador.
+const TEND_RANGOS = [[7, "7 d"], [30, "30 d"], [90, "90 d"], [182, "6 m"], [365, "1 a"]];
+const tendDias = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / REC_DIA) + 1;
+const tendCubos = (arr, n = 30) => { if (arr.length <= n) return arr; return Array.from({ length: n }, (_, i) => recMedia(arr.slice(Math.floor((i * arr.length) / n), Math.floor(((i + 1) * arr.length) / n)))); };
+const TendLineas = ({ a, b }) => {
+  const todos = [...a, ...b].filter((v) => v != null);
+  if (!todos.length) return null;
+  const W = 340, H = 96, min = Math.min(...todos), max = Math.max(...todos), alto = max - min || 1;
+  const y = (v) => H - 6 - ((v - min) / alto) * (H - 14);
+  const pts = (arr) => arr.map((v, i) => (v == null ? null : [arr.length > 1 ? 5 + (i * (W - 10)) / (arr.length - 1) : W / 2, y(v)])).filter(Boolean);
+  const d = (l) => l.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const la = pts(a), lb = pts(b);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} aria-hidden>
+      {lb.length > 1 && <path d={d(lb)} fill="none" stroke={P.faint} strokeWidth="1.6" strokeDasharray="4 4" />}
+      {la.length > 1 && <><path d={`${d(la)} L${la[la.length - 1][0]},${H} L${la[0][0]},${H} Z`} fill={hexRgba(LIMA, .16)} /><path d={d(la)} fill="none" stroke={LIMA} strokeWidth="2.4" strokeLinejoin="round" /></>}
+      {la.length > 0 && <circle cx={la[la.length - 1][0]} cy={la[la.length - 1][1]} r="4" fill={LIMA} />}
+    </svg>
+  );
+};
+const TendenciasVista = ({ por, hoyKey, rango, setRango, onAbrir }) => {
+  const { n, desde, hasta, comp, bDesde } = rango;
+  const set = (x) => setRango((r) => ({ ...r, ...x }));
+  const fin = n === 0 ? hasta : hoyKey, ini = n === 0 ? desde : recAddDias(hoyKey, -(n - 1));
+  const largo = Math.max(1, tendDias(ini, fin));
+  const bIni = comp === "ano" ? recAddDias(ini, -365) : comp === "otro" ? bDesde : recAddDias(ini, -largo);
+  const bFin = recAddDias(bIni, largo - 1);
+  const chip = (on) => ({ flex: 1, minWidth: 0, height: 40, borderRadius: 12, fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", display: "flex", alignItems: "center", justifyContent: "center", background: on ? PLATE_GRAD : P.s3, color: on ? PLATE_FG : P.text, border: `1px solid ${on ? "transparent" : P.line}` });
+  const campo = (valor, onChange, label) => <input type="date" value={valor} max={hoyKey} aria-label={label} onChange={(e) => e.target.value && onChange(e.target.value)} style={{ flex: 1, minWidth: 0, height: 40, borderRadius: 12, padding: "0 10px", background: P.s3, border: `1px solid ${P.line}`, color: P.text, fontFamily: "inherit", fontSize: 14, boxSizing: "border-box" }} />;
+  const rotulo = (a, b) => `${recFechaCorta(a)} – ${recFechaCorta(b)}`.replace(/\./g, "") + (a.slice(0, 4) !== hoyKey.slice(0, 4) ? ` ${a.slice(0, 4)}` : "");
+  const filas = REC_ORDEN.map((m) => ({ m, a: recRango(por[m], ini, fin), b: recRango(por[m], bIni, bFin) })).filter((f) => [...f.a, ...f.b].some((v) => v != null));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", gap: 6 }}>
+        {TEND_RANGOS.map(([d, l]) => <button key={d} onClick={() => set({ n: d })} aria-pressed={n === d} style={chip(n === d)}>{l}</button>)}
+        <button onClick={() => set({ n: 0, desde: ini, hasta: fin })} aria-pressed={n === 0} aria-label="Elegir fechas" style={chip(n === 0)}><CalendarDays size={17} /></button>
+      </div>
+      {n === 0 && <div style={{ display: "flex", gap: 6 }}>{campo(desde, (v) => set({ desde: v > hasta ? hasta : v }), "Desde")}{campo(hasta, (v) => set({ hasta: v < desde ? desde : v }), "Hasta")}</div>}
+      <div className="mono fj-sec" style={{ margin: "4px 4px 0" }}>Comparar con</div>
+      <div style={{ display: "flex", gap: 6 }}>
+        {[["ant", "Anterior"], ["ano", "Año pasado"], ["otro", "Otra fecha"]].map(([k, l]) => <button key={k} onClick={() => set(k === "otro" ? { comp: k, bDesde: bIni } : { comp: k })} aria-pressed={comp === k} style={chip(comp === k)}>{l}</button>)}
+      </div>
+      {comp === "otro" && <div style={{ display: "flex", gap: 6 }}>{campo(bDesde, (v) => set({ bDesde: v }), "Comparar desde")}</div>}
+      <div className="mono" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", margin: "2px 4px" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, color: P.text }}><i style={{ width: 14, height: 3, borderRadius: 2, background: LIMA }} />{rotulo(ini, fin)}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 14, borderTop: `2px dashed ${P.faint}` }} />{rotulo(bIni, bFin)}</span>
+      </div>
+      {filas.map(({ m, a, b }) => {
+        const cfg = REC_METRICAS[m], pa = recMedia(a), pb = recMedia(b);
+        const delta = pa != null && pb ? Math.round(((pa - pb) / Math.abs(pb)) * 100) : null;
+        const bueno = delta == null || cfg.mejorAlto == null ? null : (delta >= 0) === cfg.mejorAlto;
+        return (
+          <button key={m} data-tend={m} onClick={() => onAbrir(m)} aria-label={`${REC_FILA[m]}: ${recConUnidad(m, pa)}. Ver detalle`} style={{ display: "block", width: "100%", textAlign: "left", background: P.s1, borderRadius: R_CARD, padding: "14px 14px 10px", color: P.text }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <cfg.Icon size={17} strokeWidth={2.2} color={LIMA} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700 }}>{REC_FILA[m]}</span>
+              {delta != null && <span className="num" style={{ fontSize: 12.5, fontWeight: 800, padding: "4px 9px", borderRadius: 999, background: bueno === false ? P.s3 : PLATE_GRAD, color: bueno === false ? P.text : PLATE_FG }}>{delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}%</span>}
+            </span>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "8px 0 6px" }}>
+              <span className="num" style={{ fontSize: 26, fontWeight: 700, lineHeight: 1, letterSpacing: "-.04em" }}>{recConUnidad(m, pa)}</span>
+              <span className="num" style={{ fontSize: 13, color: P.faint }}>vs {recConUnidad(m, pb)}</span>
+            </span>
+            <TendLineas a={tendCubos(a)} b={tendCubos(b)} />
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 // «Último dato»: hoja con el anillo grande, las cinco métricas en fichas y los biomarcadores en lista.
 // Tocar el anillo, una fila o una tendencia abre el detalle (semana, mes, 6 meses) en la misma hoja.
 const REC_CORTO = { rec: "Rec", sueno: "Cal", horas: "Sueño", esfuerzo: "Esf", pasos: "Pasos" };
@@ -19769,11 +19846,13 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
   const [off, setOff] = useState(0);
   const [menu, setMenu] = useState(false);
   const [foco, setFoco] = useState("rec");
-  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setFoco(REC_ANILLOS.includes(focoInicial) ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
+  const [origen, setOrigen] = useState("hoy");       // a dónde vuelve la flecha del detalle
+  const [tend, setTend] = useState({ n: 30, desde: "", hasta: "", comp: "ant", bDesde: "" });
+  useEffect(() => { if (open) { setVista(focoInicial === "todas" ? "todas" : "hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setOrigen("hoy"); setFoco(REC_ANILLOS.includes(focoInicial) ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
   const por = useMemo(() => recSeries(history || {}), [history]);
   const hoyKey = recAncla(por);
   const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
-  const abrir = (m) => { setMet(m); setPer("S"); setOff(0); setMenu(false); setVista("tend"); };
+  const abrir = (m) => { setOrigen(vista); setMet(m); setPer("S"); setOff(0); setMenu(false); setVista("tend"); };
   const inset = { background: P.s1, borderRadius: R_TILE, overflow: "hidden" };
   const props = { open, onClose, tall: true, title: "Último dato" };
   if (!hayDatos) {
@@ -19827,23 +19906,23 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
             </button>
           ))}
         </div>
-        <Rotulo style={{ margin: "28px 4px 10px" }}>Tendencias · 7 días</Rotulo>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {REC_ORDEN.map((m) => {
-            const cfg = REC_METRICAS[m], w = semana(m), eje = recEje(m, w.pts);
-            if (!w.pts.some((v) => v != null)) return null;
-            return (
-              <button key={m} onClick={() => abrir(m)} aria-label={`Ver tendencias de ${cfg.nomCorto}`} style={{ ...inset, display: "block", width: "100%", padding: "14px 12px 10px", color: P.text }}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "0 4px 6px" }}>
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>{REC_FILA[m]}</span><RecDelta m={m} por={por} ancla={hoyKey} />
-                </span>
-                <RecGrafico compacto pts={w.pts} claves={w.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={(v) => recMini(m, v)} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
-              </button>
-            );
-          })}
-        </div>
+        {(() => {
+          const w = semana(foco), eje = recEje(foco, w.pts);
+          if (!w.pts.some((v) => v != null)) return null;
+          return (
+            <button onClick={() => abrir(foco)} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} style={{ ...inset, display: "block", width: "100%", marginTop: 20, padding: "14px 12px 10px", color: P.text }}>
+              <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "0 4px 6px" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 700 }}><cfgF.Icon size={16} strokeWidth={2.2} color={LIMA} />{REC_FILA[foco]} · 7 días</span><RecDelta m={foco} por={por} ancla={hoyKey} />
+              </span>
+              <RecGrafico compacto pts={w.pts} claves={w.ks} bar={cfgF.bar} colorDe={recColorDe(foco)} fmt={(v) => recMini(foco, v)} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
+            </button>
+          );
+        })()}
       </Sheet>
     );
+  }
+  if (vista === "todas") {
+    return <Sheet {...props} title="Tendencias"><TendenciasVista por={por} hoyKey={hoyKey} rango={tend} setRango={setTend} onAbrir={abrir} /></Sheet>;
   }
   const cfg = REC_METRICAS[met], serie = por[met];
   const largo = per === "S" ? 7 : per === "M" ? 30 : 182;
@@ -19872,7 +19951,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
   const tot = conteo.v + conteo.a + conteo.r;
   const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)}${String(ini).slice(0, 4) !== String(fin).slice(0, 4) ? " " + String(ini).slice(0, 4) : ""} – ${recFechaCorta(fin)} ${String(fin).slice(0, 4)}` : "";
   return (
-    <Sheet {...props} title={REC_FILA[met]} atras={() => { setMenu(false); setVista("hoy"); }}>
+    <Sheet {...props} title={REC_FILA[met]} atras={() => { setMenu(false); setVista(origen === "todas" ? "todas" : "hoy"); }}>
       <div style={{ position: "relative" }}>
         <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} aria-label="Cambiar de métrica" style={{ ...inset, width: "100%", minHeight: 48, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", color: P.text, textAlign: "left" }}>
           <cfg.Icon size={18} strokeWidth={1.75} color={LIMA} style={{ flexShrink: 0 }} />
@@ -20678,6 +20757,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
       {sub === "salud" && (
         <>
           <SaludAnillos history={history} onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} />
+          <div style={{ marginTop: 10 }}><FichaAccionAncha Icon={TrendingUp} titulo="Tendencias" aria="Tendencias: todos los gráficos y comparación de fechas" onClick={() => { setRecupFoco("todas"); setRecupOpen(true); }} /></div>
           <CumplimientoNutri plan={plan} history={history} />
           <FilasIOS grupos={[{ label: "Salud & IA", rows: [
             { key: "labs", Icon: Activity, color: IOS_COL.teal, label: "Analítica", sub: "Historial de biomarcadores y peso", onClick: () => TOOLS.openLabs && TOOLS.openLabs() },
@@ -38029,7 +38109,7 @@ const FilasIOS = ({ grupos }) => (
       if (!rows.length) return null;
       return (
         <div key={g.label}>
-          <div className="mono" style={{ margin: "0 4px 8px" }}>{g.label}</div>
+          <div className="mono fj-sec" style={{ margin: "0 4px 8px" }}>{g.label}</div>
           <div style={{ background: P.s1, borderRadius: R_CARD, overflow: "hidden" }}>
             {rows.map((r, i) => (
               <button key={r.key || r.label} onClick={r.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 16px", color: r.danger ? P.red : P.text }}>
