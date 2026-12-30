@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v680";
+const BUILD = "v681";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -15506,6 +15506,12 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
         const calent = (e.sets || []).filter((x) => x.type === "warmup");
         d.exs[i] = { ...e, ...datos, sets: [...calent, ...series((e.sets || []).filter((x) => x.type !== "warmup"))] };
       }));
+      // Si viene de un cambio, ocupa el lugar del original en vez de sumarse.
+      if (!hallado && ex.replacedId) (np.days || []).forEach((d) => (d.exs || []).forEach((e, i) => {
+        if (e.id !== ex.replacedId) return;
+        hallado = true; n++;
+        d.exs[i] = { ...e, ...datos, id: ex.id, catId: ex.catId, sets: series(e.sets) };
+      }));
       const dia = (np.days || []).find((d) => d.id === active.dayId);
       if (!hallado && dia) { dia.exs = [...(dia.exs || []), { id: ex.id, superset: "", notes: "", secondary: [], ...datos, sets: series(null) }]; n++; }
     });
@@ -15590,6 +15596,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
     const enPlan = (plan.days || []).flatMap((d) => d.exs || []).find((e) => norma(e.name) === norma(pick.name));
     const id = (enPlan && enPlan.id) || pick.id || uid();
     ex.replacedFrom = ex.replacedFrom || ex.name;
+    ex.replacedId = ex.replacedId || ex.id;
     ex.id = id; ex.name = pick.name;
     ex.muscle = pick.muscle || ex.muscle; ex.equipment = pick.equipment || "";
     if (pick.catId) ex.catId = pick.catId; else delete ex.catId;
