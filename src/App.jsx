@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v677";
+const BUILD = "v678";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -14863,15 +14863,14 @@ const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) =
   <button data-fjkeep onClick={onClick} aria-label={label} title={label} className="fj-hero"
     style={{ width: "100%", textAlign: "left", display: "flex", flexDirection: "column", gap: 16, borderRadius: 24, padding: 20,
       background: cardFill(), border: "none", color: P.text }}>
-    <span style={{ display: "block", color: P.faint, fontSize: 13, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase" }}>{eyebrow}</span>
     <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ display: "block", fontSize: 31, fontWeight: 800, lineHeight: 1.08, overflowWrap: "anywhere" }}>{title}</span>
+      <span style={{ display: "block", fontSize: 23, fontWeight: 800, lineHeight: 1.12, overflowWrap: "anywhere" }}>{title}</span>
       {meta ? <span style={{ display: "block", fontSize: 14, color: P.faint }}>{meta}</span> : null}
     </span>
     {play && (
       <span style={{ height: 52, borderRadius: 26, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-        <Play size={18} fill="currentColor" strokeWidth={0} /> {label}
+        <Play size={18} fill="currentColor" strokeWidth={0} /> {String(label).replace(/ ahora$| sesión$/, "")}
       </span>
     )}
   </button>
@@ -17448,17 +17447,37 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
 };
 
 // Calendario anual estilo Symmetry: un punto por día, semanas en columnas (lunes arriba).
-const VERDE_ANIO = "#34C759";
-const CalendarioAnual = ({ history }) => {
-  const dias = new Set(((history && history.sessions) || []).map((x) => sesIso(x)).filter(Boolean));
+const P_X = 7, ARRIBA = 11;
+const COLORES_ANIO = { verde: "#34C759", azul: "#5E9BFF" };
+const CalendarioAnual = ({ history, onAbrir }) => {
+  const [tono, setTono] = useState(() => { try { return localStorage.getItem("fj-anio-color") === "azul" ? "azul" : "verde"; } catch { return "verde"; } });
+  const lleno = COLORES_ANIO[tono];
+  const usarTono = (t) => { setTono(t); try { localStorage.setItem("fj-anio-color", t); } catch {} };
+  const porDia = new Map();
+  ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (k) porDia.set(k, [...(porDia.get(k) || []), x]); });
+  const dias = porDia;
+  const [sel, setSel] = useState(null);
+  // Los puntos son muy chicos para acertar con el dedo: se elige el más cercano al toque (y se puede deslizar).
+  const elegir = (e, y, offset, total, cols) => {
+    const r = e.currentTarget.getBoundingClientRect(); if (!r.width) return;
+    const e2 = r.width / (cols * P_X);
+    const c = Math.floor((e.clientX - r.left) / (P_X * e2)), f = Math.max(0, Math.min(6, Math.floor(((e.clientY - r.top) / e2 - ARRIBA) / P_X)));
+    const i = Math.max(0, Math.min(total - 1, c * 7 + f - offset));
+    const k = isoDate(new Date(y, 0, i + 1));
+    if (k !== sel) { setSel(k); try { navigator.vibrate && navigator.vibrate(5); } catch {} }
+  };
   const hoy = new Date(), actual = hoy.getFullYear();
-  const primero = Math.min(actual, ...[...dias].map((k) => +k.slice(0, 4)));
+  const primero = Math.min(actual - 4, ...[...dias.keys()].map((k) => +k.slice(0, 4)));
   const anios = []; for (let y = actual; y >= primero; y--) anios.push(y);
-  const P_X = 7, R = 2.7, ARRIBA = 11, vacio = _oscuro() ? "#2F2F33" : "#E5E5EA";
+  const R = 2.7, vacio = _oscuro() ? "#2F2F33" : "#E5E5EA";
   return (
-    <Card style={{ padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 14, fontSize: 11.5, color: P.faint, marginBottom: -8 }}>
-        {[["Descanso", vacio], ["Entrenamiento", VERDE_ANIO]].map(([l, c]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: 5, background: c }} />{l}</span>)}
+    <Card style={{ padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -14 }}>
+        {Object.entries(COLORES_ANIO).map(([t, col]) => (
+          <button key={t} onClick={() => usarTono(t)} aria-label={`Color ${t}`} aria-pressed={tono === t} style={{ width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <i style={{ width: 13, height: 13, borderRadius: 7, background: col, boxShadow: tono === t ? `0 0 0 2px ${P.s1}, 0 0 0 3.5px ${col}` : "none", opacity: tono === t ? 1 : 0.45 }} />
+          </button>
+        ))}
       </div>
       {anios.map((y) => {
         const offset = (new Date(y, 0, 1).getDay() + 6) % 7;
@@ -17469,15 +17488,34 @@ const CalendarioAnual = ({ history }) => {
           const d = new Date(y, 0, i + 1), c = Math.floor((offset + i) / 7), f = (offset + i) % 7, hecho = dias.has(isoDate(d));
           if (hecho) n++;
           if (d.getDate() === 1) meses.push(<text key={"m" + d.getMonth()} x={c * P_X} y={7} fontSize="7.5" fontWeight="600" fill={P.faint}>{["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][d.getMonth()]}</text>);
-          puntos.push(<circle key={i} cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R} fill={hecho ? VERDE_ANIO : vacio} />);
+          puntos.push(<circle key={i} cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R} fill={hecho ? lleno : vacio} />);
+          if (isoDate(d) === sel) puntos.push(<circle key="sel" cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R + 1.8} fill="none" stroke={P.text} strokeWidth={1.2} />);
         }
         return (
           <div key={y}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
               <span className="num" style={{ fontSize: 19, fontWeight: 800 }}>{y}</span>
-              <span className="num" style={{ fontSize: 12.5, color: P.faint }}>{n} día{n !== 1 ? "s" : ""}</span>
+              <span className="num" style={{ fontSize: 12.5, color: P.faint }}>{n || ""}</span>
             </div>
-            <svg viewBox={`0 0 ${cols * P_X} ${ARRIBA + 7 * P_X}`} width="100%" role="img" aria-label={`${y}: ${n} días entrenados`} style={{ display: "block" }}>{meses}{puntos}</svg>
+            <svg viewBox={`0 0 ${cols * P_X} ${ARRIBA + 7 * P_X}`} width="100%" role="img" aria-label={`${y}: ${n} días entrenados`} style={{ display: "block", cursor: "pointer", touchAction: "pan-y", overflow: "visible" }}
+              onClick={(e) => elegir(e, y, offset, total, cols)} onPointerMove={(e) => { if (e.buttons) elegir(e, y, offset, total, cols); }}>{meses}{puntos}</svg>
+            {sel && sel.startsWith(y + "-") && (() => {
+              const ses = porDia.get(sel) || [];
+              const fecha = new Date(sel + "T12:00:00").toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" });
+              const vol = ses.reduce((t, x) => t + (+x.volume || 0), 0), min = ses.reduce((t, x) => t + (+x.durationMin || 0), 0);
+              const puede = !!onAbrir && (ses.length > 0 || onAbrir.length < 2);
+              return (
+                <button onClick={() => puede && onAbrir(sel, ses)} disabled={!puede} aria-label={`Abrir ${fecha}`}
+                  style={{ width: "100%", marginTop: 8, padding: "10px 14px", borderRadius: 14, background: P.s3, color: P.text, display: "flex", alignItems: "center", gap: 10, textAlign: "left" }}>
+                  <i style={{ width: 9, height: 9, borderRadius: 5, flexShrink: 0, background: ses.length ? lleno : vacio }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ses.length ? ses.map((x) => x.dayName).join(" + ") : "Descanso"}</span>
+                    <span style={{ display: "block", fontSize: 12, color: P.faint }}>{fecha}{min ? ` · ${min} min` : ""}{vol ? ` · ${Math.round(vol).toLocaleString("es-CL")} kg` : ""}</span>
+                  </span>
+                  {puede && <ChevronRight size={16} style={{ flexShrink: 0 }} />}
+                </button>
+              );
+            })()}
           </div>
         );
       })}
@@ -17535,12 +17573,11 @@ const EstadoCorporal = ({ history, onAbrir }) => {
   if (!items.length) return null;
   return (
     <div style={{ background: P.s1, borderRadius: 22, padding: "16px 14px 14px" }}>
-      <div style={{ fontSize: 17, fontWeight: 700, margin: "0 4px 12px" }}>Estado corporal</div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4 }}>
         {items.map((it) => (
           <button key={it.foco} onClick={() => onAbrir(it.foco)} aria-label={`${it.label}: ${it.txt}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, color: P.text }}>
             <Anillo pct={it.pct} size={84} stroke={8} color={it.color}><span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{it.txt}</span></Anillo>
-            <span style={{ fontSize: 15, color: P.faint }}>{it.label}</span>
+            {it.foco === "rec" ? <HeartPulse size={17} color={P.faint} /> : it.foco === "horas" ? <Moon size={17} color={P.faint} /> : <Zap size={17} color={P.faint} />}
           </button>
         ))}
       </div>
@@ -17927,7 +17964,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
         onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
     ) : emptyCard },
-    anual: { Icon: Calendar, label: "Año", desc: "Todo el año, un punto por día", full: true, nodo: <CalendarioAnual history={history} /> },
+    anual: { Icon: Calendar, label: "Año", desc: "Todo el año, un punto por día", full: true, nodo: <CalendarioAnual history={history} onAbrir={(k) => setDiaIso(k)} /> },
     calendario: { Icon: Calendar, label: "Calendario", desc: "El mes con tus días entrenados", full: true, nodo: (
       <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda}
@@ -17988,14 +18025,11 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
       return (
         <button onClick={() => setFechaVista(dias === 0 ? null : diaCL(new Date(ult.date).getTime()))} style={{ width: "100%", textAlign: "left" }}>
           <Card style={{ padding: "18px 18px 16px" }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: P.faint }}>Último entreno · {dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${dias} días`}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, margin: "6px 0 12px" }}>{ult.dayName || "Entrenamiento"}</div>
-            <div style={{ display: "flex", gap: 22 }}>
-              {[[`${ult.durationMin || 0}`, "min"], [Math.round(ult.volume || 0).toLocaleString("es-CL"), "kg"], [`${ult.setsDone || 0}`, "series"]].map(([v, u]) => (
-                <div key={u}><span className="num" style={{ fontSize: 26, fontWeight: 800 }}>{v}</span><span style={{ fontSize: 13, color: P.faint, marginLeft: 4 }}>{u}</span></div>
-              ))}
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <History size={18} color={P.faint} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ult.dayName || "Entrenamiento"}</span>
+              <span className="num" style={{ fontSize: 13, color: P.faint, whiteSpace: "nowrap" }}>{dias === 0 ? "hoy" : dias === 1 ? "ayer" : `${dias} d`}{+ult.volume ? ` · ${Math.round(ult.volume).toLocaleString("es-CL")} kg` : ""}</span>
             </div>
-            
           </Card>
         </button>
       );
@@ -18112,7 +18146,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   if (ciDoneCount < 4) WID.checkin = { Icon: Check, label: "Check-in", full: true, nodo: (
             <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
               <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
-              <span style={{ flex: 1, fontSize: 19, fontWeight: 700 }}>Check-in de hoy</span>
+              <span style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Check-in</span>
               <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
               <ChevronRight size={18} color={P.chevron || P.faint} />
             </button>) }; else delete WID.checkin;
@@ -26272,7 +26306,7 @@ const ActivityTab = ({ plan, history, saveHistory, embedded, onRegistrar, verReg
                     { id: "ex", label: "Por ejercicio", Icon: Dumbbell }, ...(puedeLog ? [{ id: "log", label: "Registro", Icon: FileText }] : [])]} />
         </div>
       )}
-      {sub === "resumen" && <><div style={{ marginBottom: 14 }}><CalendarioAnual history={history} /></div><ProgressSummaryPanel history={history} /></>}
+      {sub === "resumen" && <><div style={{ marginBottom: 14 }}><CalendarioAnual history={history} onAbrir={(k, ses) => setOpenSession(ses[0])} /></div><ProgressSummaryPanel history={history} /></>}
       {sub === "ses" && (history.sessions.length === 0 ? (
         <Empty icon={Users} title="Aún no hay sesiones" body="Cuando el alumno termine su primera sesión, acá verás todo el detalle: series, comentarios y adjuntos." />
       ) : (<>
@@ -27130,15 +27164,15 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
           pasó hoy. Los accesos y las listas largas viven en sus pestañas. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
         <OrdenCol clave="panel-cifras" cols={2} gap={12} items={[
-          { key: "atletas", Icon: Users, node: <MetricCard Icon={Users} label="Atletas" value={String(activeCount)} sub="sesiones por semana"
+          { key: "atletas", Icon: Users, node: <MetricCard Icon={Users} label="Atletas" value={String(activeCount)}
             spark={teamSes.map((x) => x.v)} sparkKind="bar" onClick={() => setDetalle("equipo")} /> },
           { key: "semana", Icon: Check, node: <MetricCard Icon={Check} label="Esta semana" value={`${withCheckin}/${activeCount}`} ring={checkinPct}
-            sub={checkinPct === 100 ? "todos entrenaron" : "entrenaron"} onClick={() => setDetalle("semana")} /> },
-          { key: "mensajes", Icon: MessageSquare, node: <MetricCard Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : "al día"} onClick={onOpenMensajes} /> },
-          { key: "cuotas", Icon: DollarSign, node: <MetricCard Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : "al día"} onClick={onOpenCobros} /> },
+            onClick={() => setDetalle("semana")} /> },
+          { key: "mensajes", Icon: MessageSquare, node: <MetricCard Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : ""} onClick={onOpenMensajes} /> },
+          { key: "cuotas", Icon: DollarSign, node: <MetricCard Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : ""} onClick={onOpenCobros} /> },
         ]} />
 
-        <RowGroup label="Por atender" rows={[
+        <RowGroup rows={[
           stale.length > 0 && { label: `${stale.length} sin entrenar hace 5 días o más`, onClick: () => setStaleOpen(true) },
           avisos.length > 0 && { label: `${avisos.length} con el entrenamiento trabado`, onClick: onOpenProgresion },
           dueCount > 0 && { label: `${dueCount} cuota${dueCount !== 1 ? "s" : ""} por vencer`, onClick: onOpenCobros },
@@ -27166,7 +27200,7 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
 
         {rows.length > 0 && (
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: P.faint2, margin: "0 4px 8px" }}>Atletas</div>
+            
             {listaAtletas}
           </div>
         )}
