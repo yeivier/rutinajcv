@@ -1,6 +1,6 @@
 # FORJA — guía completa de la app (versión v670)
 
-> **v672:** la app volvió al código de la v654 a pedido del dueño. Lo descrito para v655–v670 ya no aplica.
+> **v673** (sobre la v672: escala nativa, barra flotante, letra del sistema). **v672:** la app volvió al código de la v654 a pedido del dueño. Lo descrito para v655–v670 ya no aplica.
 
 Documento autocontenido para que una persona u otra IA entienda **qué hace la app, cómo se navega y cómo se usa**, sin ver el código.
 
