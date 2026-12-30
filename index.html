@@ -73,21 +73,12 @@
   <meta name="apple-mobile-web-app-title" content="FORJA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#F2F2F7" />
+  <meta name="theme-color" content="#F5F5F7" />
   <meta property="og:url" content="https://fitnesselitetracker.com/" />
   <link rel="canonical" href="https://fitnesselitetracker.com/" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-  <!-- v254: se vuelve a "cero fuentes web", esta vez para quedarse. En v204
-       se había revertido porque, sin un rediseño encima, la app con solo
-       la tipografía del sistema se veía "igual que antes" — pero el
-       rediseño completo (colores, radios, movimiento, componentes) ya
-       pasó desde entonces, así que ese argumento ya no aplica. Y ahora el
-       pedido es el opuesto: que la app se sienta EXACTAMENTE como una
-       hecha por Apple — eso significa la tipografía real del sistema
-       (San Francisco en iOS/macOS), no Inter, que se parece pero no lo
-       es. Sacar Inter de la carga (y de la pila de App.jsx) es lo que de
-       verdad logra "el mismo tipo de letra". -->
+  <!-- v659: Archivo (títulos, texto) y Geist Mono (números y micro-etiquetas), alojadas acá mismo. -->
   <link rel="preconnect" href="https://vzenlmcbftopyjzcltxa.supabase.co" />
   <title>FORJA</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23FFFFFF'/><g fill='%23171512'><rect x='11' y='14.2' width='10' height='3.6' rx='1.3'/><rect x='4' y='11' width='2.6' height='10' rx='.9'/><rect x='7.6' y='9' width='3.2' height='14' rx='1.1'/><rect x='21.2' y='9' width='3.2' height='14' rx='1.1'/><rect x='25.4' y='11' width='2.6' height='10' rx='.9'/></g></svg>" />
@@ -95,34 +86,46 @@
     // Tema de arranque (antes de pintar nada): evita el fogonazo blanco/negro al abrir la app.
     (function () {
       try {
-        var t = localStorage.getItem("forja-theme");
-        if (localStorage.getItem("forja-ap") !== "1") t = localStorage.getItem("forja-accent") === "rosa" || t === "pink" ? "pink" : "light";
-        var oscuro = t === "dark" || t === "pink";
+        var t = localStorage.getItem("forja-theme") || localStorage.getItem("forja_theme");
+        if (localStorage.getItem("forja-ap") !== "1") t = localStorage.getItem("forja-accent") === "rosa" || t === "pink" ? "rose" : "light";
+        if (t === "pink") t = "rose";
+        if (t !== "dark" && t !== "rose") t = "light";
+        var oscuro = t !== "light";
+        document.documentElement.setAttribute("data-theme", t);
         document.documentElement.className = oscuro ? "fj-sp-dark" : "fj-sp-light";
-        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#000000" : "#F2F2F7");
-        var b = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (b) b.setAttribute("content", oscuro ? "black" : "default");
+        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#000000" : "#F5F5F7");
+        var b = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (b) b.setAttribute("content", oscuro ? "black-translucent" : "default");
       } catch (e) { document.documentElement.className = "fj-sp-light"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=658" />
-  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="modulepreload" href="/bundle.js?v=659" />
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <style>
-    @font-face { font-family: "Inter"; src: url(/fonts/inter-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+    /* Sistema de 3 temas: los mismos tokens que TOKENS en src/App.jsx. */
+    :root, [data-theme="light"] { --bg: #F5F5F7; --card: #FFFFFF; --surface-2: #EFEFF2; --surface-hover: #E7E7EC; --text-1: #09090B; --text-2: #6E6E73; --text-3: #98989F; --accent: #09090B; --accent-fg: #FFFFFF; --border: rgba(9,9,11,0.10); --border-strong: rgba(9,9,11,0.18); --ring-track: rgba(9,9,11,0.10); --ring-active: #09090B; --seg-bg: #E9E9EE; --seg-pill: #FFFFFF; --dock-bg: rgba(255,255,255,0.80); --sheet-bg: #F5F5F7; --danger: #D92D20; --ok: #16A34A; }
+    [data-theme="dark"] { --bg: #000000; --card: #0C0C0E; --surface-2: #16161A; --surface-hover: #202026; --text-1: #FFFFFF; --text-2: #8E8E93; --text-3: #636366; --accent: #FFFFFF; --accent-fg: #000000; --border: rgba(255,255,255,0.13); --border-strong: rgba(255,255,255,0.24); --ring-track: rgba(255,255,255,0.12); --ring-active: #FFFFFF; --seg-bg: #141417; --seg-pill: #26262B; --dock-bg: rgba(14,14,16,0.80); --sheet-bg: #09090B; --danger: #FF453A; --ok: #30D158; }
+    [data-theme="rose"] { --bg: #000000; --card: #0D090B; --surface-2: #1A1015; --surface-hover: #26161E; --text-1: #FFFFFF; --text-2: #A88E9B; --text-3: #7A616E; --accent: #FF4D9E; --accent-fg: #000000; --border: rgba(255,77,158,0.22); --border-strong: rgba(255,77,158,0.42); --ring-track: rgba(255,77,158,0.16); --ring-active: #FF4D9E; --seg-bg: #140B10; --seg-pill: #24121B; --dock-bg: rgba(14,8,11,0.82); --sheet-bg: #0A0608; --danger: #FF453A; --ok: #FF4D9E; }
+    @font-face { font-family: "Archivo"; src: url(/fonts/archivo-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Geist Mono"; src: url(/fonts/geist-mono-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+    /* Geist Mono solo para los dígitos: así cualquier número dentro de un texto sale en Geist Mono sin marcarlo. */
+    @font-face { font-family: "FjNum"; src: url(/fonts/geist-mono-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+30-39; }
     html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
-    html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #F2F2F7; }
+    html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #F5F5F7; }
     /* Pantalla de arranque: aparece al instante (HTML puro), antes de que cargue el JavaScript. */
     #fj-splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: #000; color: #fff; transition: opacity .4s cubic-bezier(.32,.72,0,1); }
-    html.fj-sp-light #fj-splash { background: #F2F2F7; color: #000; }
+    html.fj-sp-light #fj-splash { background: #F5F5F7; color: #000; }
     #fj-splash.off { opacity: 0; pointer-events: none; }
     #fj-splash .glow { position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; opacity: 0;
-      background: radial-gradient(circle, rgba(120,180,255,.22) 0%, rgba(120,180,255,0) 62%); animation: fjSpGlow 1.4s ease-in-out .1s infinite alternate; }
+      background: radial-gradient(circle, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 62%); animation: fjSpGlow 1.4s ease-in-out .1s infinite alternate; }
+    [data-theme="rose"] #fj-splash { color: #FF4D9E; }
     html.fj-sp-light #fj-splash .glow { background: radial-gradient(circle, rgba(0,0,0,.08) 0%, rgba(0,0,0,0) 62%); }
-    #fj-splash .word { position: relative; display: flex; font: 850 clamp(46px, 16vw, 78px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif; letter-spacing: .1em; padding-left: .1em; transition: transform .45s cubic-bezier(.32,.72,0,1), filter .45s ease, opacity .4s ease; }
+    #fj-splash .word { position: relative; display: flex; font: 850 clamp(46px, 16vw, 78px)/1 "Archivo", -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: .1em; padding-left: .1em; transition: transform .45s cubic-bezier(.32,.72,0,1), filter .45s ease, opacity .4s ease; }
     #fj-splash.off .word { transform: scale(1.12); opacity: 0; }
     #fj-splash .word span { display: inline-block; opacity: 0; transform-origin: 50% 100%; will-change: transform, opacity;
       animation: fjSpIn .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i) * 45ms); }
-    #fj-splash .tag { position: relative; margin-top: 20px; white-space: nowrap; font: 600 clamp(8.5px, 2.5vw, 10.5px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; opacity: 0; color: currentColor; animation: fjSpTag .5s cubic-bezier(.22,1,.36,1) .3s forwards; }
+    #fj-splash .tag { position: relative; margin-top: 20px; white-space: nowrap; font: 600 clamp(8.5px, 2.5vw, 10.5px)/1 "Archivo", -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; opacity: 0; color: currentColor; animation: fjSpTag .5s cubic-bezier(.22,1,.36,1) .3s forwards; }
     @keyframes fjSpTag { from { opacity: 0; transform: translateY(4px); } to { opacity: .8; transform: none; } }
     @keyframes fjSpIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
     @keyframes fjSpGlow { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
@@ -161,7 +164,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=658"></script>
+  <script type="module" src="/bundle.js?v=659"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
