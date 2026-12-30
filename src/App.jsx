@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v662";
+const BUILD = "v663";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -40906,6 +40906,7 @@ const App = () => {
   }, [active]);
 
   const loadStudent = async (id, name) => {
+    const pideH = sGet(`forja-history:${id}`), pideA = sGet(`forja-active:${id}`);
     let p = await sGet(`forja-plan:${id}`); if (!p) p = emptyPlan();
     // Migración: planes viejos sin schedule/events
     if (!p.schedule) p.schedule = { mon: null, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null };
@@ -41091,8 +41092,8 @@ const App = () => {
       p.seedVersion = SEED_VERSION;
       await sSet(`forja-plan:${id}`, p);
     }
-    let h = await sGet(`forja-history:${id}`); if (!h) h = emptyHistory();
-    const a = await sGet(`forja-active:${id}`);
+    let h = await pideH; if (!h) h = emptyHistory();
+    const a = await pideA;
     return { p, h, a: a || null };
   };
 
@@ -41144,14 +41145,14 @@ const App = () => {
   const cargarMundoReal = async (rosterArg) => {
     if (rosterArg) return rosterArg;
     try {
-      const got = await sGetKnown("forja-roster");
+      const [got, t, lib, bk, av] = await Promise.all([sGetKnown("forja-roster"), ...["forja-team", "forja-library", "forja-bookings", "forja-availability"].map((k) => sGet(k))]);
       const r = got.value;
       if (r && r.v === ROSTER_VERSION && Array.isArray(r.students) && r.students.length > 0) {
         setRoster(r);
-        const t = await sGet("forja-team"); if (t && Array.isArray(t.members)) setTeam(t);
-        const lib = await sGet("forja-library"); if (lib && Array.isArray(lib.exercises)) setLibrary(lib.exercises);
-        const bk = await sGet("forja-bookings"); if (bk && Array.isArray(bk.slots)) setBookings({ slots: bk.slots });
-        const av = await sGet("forja-availability"); if (av) setAvailability((a) => ({ ...a, ...av }));
+        if (t && Array.isArray(t.members)) setTeam(t);
+        if (lib && Array.isArray(lib.exercises)) setLibrary(lib.exercises);
+        if (bk && Array.isArray(bk.slots)) setBookings({ slots: bk.slots });
+        if (av) setAvailability((a) => ({ ...a, ...av }));
         return r;
       }
     } catch {}
@@ -41384,7 +41385,7 @@ const App = () => {
           let hayRosterReal = false;
           let teamData = null;
           if (idents.includes("owner") || idents.some((k) => k.startsWith("team:"))) {
-            const got = await sGetKnown("forja-roster");
+            const [got] = await Promise.all([sGetKnown("forja-roster"), ...["forja-team", "forja-library", "forja-bookings", "forja-availability"].map((k) => sGet(k))]);
             const r = got.value;
             if (r && r.v === ROSTER_VERSION && r.students && r.students.length > 0) {
               hayRosterReal = true;
@@ -41435,7 +41436,7 @@ const App = () => {
           lsDelRaw("forja-delegate-device");
           setShowLogin(true); setLoading(false); aSalvo(); return;
         }
-        const got = await sGetKnown("forja-roster");
+        const [got, t, lib, bk, av] = await Promise.all([sGetKnown("forja-roster"), ...["forja-team", "forja-library", "forja-bookings", "forja-availability"].map((k) => sGet(k))]);
         let r = got.value;
         const usable = r && r.v === ROSTER_VERSION && r.students && r.students.length > 0;
         if (!usable) {
@@ -41458,18 +41459,14 @@ const App = () => {
           await sSet("forja-roster", r);
         }
         setRoster(r);
-        const t = await sGet("forja-team");
         if (t && Array.isArray(t.members)) setTeam(t);
-        const lib = await sGet("forja-library");
         if (lib && Array.isArray(lib.exercises)) setLibrary(lib.exercises);
-        const bk = await sGet("forja-bookings");
         if (bk && Array.isArray(bk.slots)) setBookings({ slots: bk.slots });
-        const av = await sGet("forja-availability");
         if (av) setAvailability((a) => ({ ...a, ...av }));
         // Perfiles-alumno pre-cargados por el dueño (p. ej. CONI) con su
         // rutina lista. Solo con lectura confirmada (got.ok), para no sembrar
         // sobre datos que no llegaron a leerse.
-        if (got.ok) { try { await seedAccessProfiles(); } catch {} }
+        if (got.ok) Promise.resolve(seedAccessProfiles()).catch(() => {});   // no frena la entrada
         // Ingreso obligatorio con usuario y clave: si ESTE dispositivo ya
         // inició sesión como dueño, entra directo; si no, muestra la pantalla
         // de login (nunca se entra sin clave). La cuenta de dueño es una
