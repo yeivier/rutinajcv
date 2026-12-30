@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v665";
+const BUILD = "v666";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -121,8 +121,8 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 // Sistema de 3 temas (v659). Una tinta por tema: negro, blanco o rosa; nada más tiene color,
 // salvo el rojo de borrar/error. Los mismos valores salen como variables CSS en <html data-theme>.
 const TOKENS = {
-  light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "rgba(255,255,255,.86)", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#09090B" },
-  dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "rgba(15,15,18,.84)", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#FFFFFF" },
+  light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "rgba(255,255,255,.86)", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#16A34A" },
+  dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "rgba(15,15,18,.84)", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#30D158" },
   rose: { "bg": "#000000", "card": "#10090D", "surface-2": "#1C1017", "surface-hover": "#2C1924", "surface-3": "#2C1924", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#705865", "accent": "#FF4D9E", "accent-fg": "#000000", "accent-soft": "rgba(255,77,158,.14)", "border": "rgba(255,77,158,.20)", "border-strong": "rgba(255,77,158,.40)", "ring-track": "rgba(255,77,158,.16)", "ring-active": "#FF4D9E", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#160C12", "seg-pill": "#2B1522", "dock-bg": "rgba(16,9,13,.86)", "sheet-bg": "#000000", "done-bg": "rgba(255,77,158,.10)", "warmup-bg": "rgba(255,77,158,.16)", "warmup-fg": "#FF7AB8", "alert-bg": "rgba(255,77,158,.16)", "alert-border": "rgba(255,77,158,.20)", "danger": "#FF453A", "ok": "#FF4D9E" },
 };
 // `P` conserva los nombres de siempre (cientos de usos) pero cada uno apunta a un token.
@@ -301,6 +301,7 @@ let VERDE_OK = "#34C759";  // serie terminada
 let TAB_ACTIVO = "#000000"; // pestaña activa de la barra inferior
 let LIMA = "#000000";      // acento: negro en claro, blanco en oscuro, rosa en «negro y rosa»
 let LIMA_FG = "#FFFFFF";   // tinta que va encima del acento
+let VERDE_FG = "#FFFFFF";  // tinta del check marcado
 // Todo dato (anillos, barras, gráficos, íconos) usa el acento del tema. Varias series a la vez = el mismo acento con distinta intensidad.
 const tinte = () => LIMA;
 const tinteN = (c, a) => hexRgba(LIMA, a);
@@ -325,6 +326,7 @@ function applyTheme(mode) {
   PLATE_GRAD = t.plateGrad; PLATE_FG = t.plateFg; PLATE_DIM = t.plateDim; PLATE_BORDER = t.plateBorder;
   LIMA = P.ember; LIMA_FG = PLATE_FG; TAB_ACTIVO = P.ember;
   VERDE_OK = TOKENS[m].ok;
+  VERDE_FG = m === "rose" ? "#000000" : "#FFFFFF";
   const _dk = m !== "light";
   P.accWell = _dk ? hexRgba(P.ember, 0.08) : "#F7F7FA";
   P.accEdge = hexRgba(P.ember, _dk ? 0.24 : 0.12);
@@ -6886,7 +6888,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const foco = useRef(false);
   useEffect(() => { if (!foco.current) setTxt(valor); }, [valor]);
   const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 3 ? 12.5 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
-    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? "transparent" : (fondo || SES.campo), border: activo ? `2px solid ${SES.acc}` : "2px solid transparent", borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
+    color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: fondo || SES.campo, border: activo ? `2px solid ${SES.acc}` : "2px solid transparent", borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0 };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
   // directo al tocarla — es la forma predeterminada de cargar el dato,
@@ -12713,7 +12715,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                     onCommit={(v) => upd(di, { reps: v })} />
                   <button onClick={() => upd(di, { done: !d.done })} aria-pressed={!!d.done} aria-label={`${d.done ? "Desmarcar" : "Marcar"} la parte ${di + 2} de la ${dónde}`}
                     style={{ width: 40, height: 40, borderRadius: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                      background: d.done ? LIMA : sesCellFill(), color: d.done ? LIMA_FG : SES.faint, transition: `background-color .25s ${EASE_STD}` }}>
+                      background: d.done ? VERDE_OK : sesCellFill(), color: d.done ? VERDE_FG : SES.faint, transition: `background-color .25s ${EASE_STD}` }}>
                     <Check size={18} strokeWidth={d.done ? 3 : 2.2} />
                   </button>
                   <button onClick={() => patchSet(ei, si, { drops: legs.filter((_, xi) => xi !== di) })} aria-label={`Quitar la parte ${di + 2} de la ${dónde}`}
@@ -13084,14 +13086,16 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
           const celda = { flex: true, alto: 4, altoMin: 34, radio: 12, fondo: SES.campo };
           const prevD = (() => { if (isWarm) return null; for (let k = r.si - 1; k >= 0; k--) { const x = exx.sets[k]; if (x.done && x.type !== "warmup") return x; } return null; })();
-          const sugPeso = prevD && prevD.weight !== "" && prevD.weight != null ? String(pesoMostrado(prevD.weight, unitDeSerie(st, r.ei))).replace(".", ",") : "";
+          const antes = previaDe(r, st);
+          const pesoSug = prevD && prevD.weight !== "" && prevD.weight != null ? prevD.weight : (antes && antes.weight !== "" && antes.weight != null ? antes.weight : null);
+          const sugPeso = pesoSug != null ? String(pesoMostrado(pesoSug, unitDeSerie(st, r.ei))).replace(".", ",") : "-";
           const sugRepsV = prevD && prevD.reps !== "" && prevD.reps != null ? String(prevD.reps) : "";
           const enFoco = (c) => !!wheelEn && wheelEn.key === restKey(r.ei, r.si) && wheelEn.field === c;
           return (
             <React.Fragment key={`${r.ei}-${r.si}`}>
             <div data-set-row data-set-key={restKey(r.ei, r.si)} data-set-ei={r.ei} data-set-si={r.si}
               onClickCapture={(ev) => { if (Date.now() < (setDragRef.current.blockUntil || 0)) { ev.stopPropagation(); ev.preventDefault(); } }}
-              style={{ marginTop: 0, marginBottom: 6, borderRadius: 12,
+              style={{ marginTop: 0, marginBottom: 9, borderRadius: 12,
                 background: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? SES.campo : "transparent",
                 boxShadow: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? DRAG_LIFT_SHADOW : "none",
                 transform: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? DRAG_LIFT_TRANSFORM
@@ -13181,7 +13185,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 valor={st.reps == null ? "" : String(st.reps)}
                 onCommit={(v) => setVal(r.ei, r.si, "reps", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "reps" })} />
-              <NumCell {...celda} flex={false} ancho={50} hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="" icono={Gauge} activo={enFoco("rir")} 
+              <NumCell {...celda} flex={false} ancho={50} hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="RIR" sufijo="" vacio="-" activo={enFoco("rir")}
                 valor={st.rir == null ? "" : String(st.rir)}
                 onCommit={(v) => setVal(r.ei, r.si, "rir", v)}
                 onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "rir" })} />
@@ -13189,7 +13193,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 32, height: 32, margin: "0 2px", borderRadius: 16, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? LIMA : "transparent", color: st.done ? LIMA_FG : "transparent", border: `1.5px solid ${st.done ? LIMA : SES.accLine}`,
+                  background: st.done ? VERDE_OK : "transparent", color: st.done ? VERDE_FG : "transparent", border: `1.5px solid ${st.done ? VERDE_OK : SES.accLine}`,
                   boxShadow: "none",
                   transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
                 <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={16} strokeWidth={st.done ? 3 : 2.2} />
@@ -13866,16 +13870,16 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             )}
             {timer ? (
               <ConReloj>{(now) => { const tiempo = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const frac = Math.max(0, Math.min(1, ((timer.endsAt - now) / 1000) / (timer.total || 1))); return (
-              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, ...vidrio(), border: `1.5px solid ${LIMA}`, borderRadius: 999, overflow: "hidden" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "8px 10px 8px 18px" }}>
-                  <span style={{ fontSize: 14.5, color: SES.faint, whiteSpace: "nowrap" }}>Descanso</span>
-                  <span className="num" style={{ flex: 1, fontSize: 23, fontWeight: 750, color: LIMA, whiteSpace: "nowrap" }}>{fmtClock(tiempo)}</span>
+              <div style={{ position: "fixed", left: 12, right: 12, bottom: rr ? `calc(${dockAlto} + 10px)` : "calc(var(--fj-tabbar-h, 92px) + 4px)", zIndex: 40, ...vidrio(), border: `1.5px solid ${LIMA}`, borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "6px 8px 6px 18px" }}>
+                  <span style={{ fontSize: 13, color: SES.faint, whiteSpace: "nowrap" }}>Descanso</span>
+                  <span className="num" style={{ flex: 1, fontSize: 17, fontWeight: 700, color: LIMA, whiteSpace: "nowrap" }}>{fmtClock(tiempo)}</span>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.campo, border: "none", color: SES.ink, fontSize: 14.5, fontWeight: 650 }}>−15s</button>
+                    style={{ height: 34, padding: "0 13px", flexShrink: 0, borderRadius: 17, background: SES.campo, border: "none", color: SES.ink, fontSize: 13, fontWeight: 650 }}>−15s</button>
                   <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: SES.campo, border: "none", color: SES.ink, fontSize: 14.5, fontWeight: 650 }}>+15s</button>
+                    style={{ height: 34, padding: "0 13px", flexShrink: 0, borderRadius: 17, background: SES.campo, border: "none", color: SES.ink, fontSize: 13, fontWeight: 650 }}>+15s</button>
                   <button aria-label="Saltar el descanso" onClick={onDismissRest}
-                    style={{ height: 44, padding: "0 12px", flexShrink: 0, borderRadius: 22, background: PLATE_GRAD, border: "none", color: PLATE_FG, fontSize: 14.5, fontWeight: 700 }}>Omitir</button>
+                    style={{ height: 34, padding: "0 13px", flexShrink: 0, borderRadius: 17, background: PLATE_GRAD, border: "none", color: PLATE_FG, fontSize: 13, fontWeight: 700 }}>Omitir</button>
                 </div>
               </div>
             ); }}</ConReloj>
@@ -14571,11 +14575,14 @@ const StatResumen = ({ label, texto, edit, onSave, aria }) => {
     </Card>
   );
 };
+// El descanso en curso no se pierde al pasar por otra pestaña.
+let _descanso = null;
 const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, setActive, saveActive, savePlan, finishSession, discardSession, onInfo, toast, savedAt, allowedRoutines, abrirDiaId, onAutoStartConsumed, pedirSalida, onSalidaConsumida, fxRestSeg, onOpenAIChat, onLeave, onOpenDevices, sid, library }) => {
   const [periodoOpen, setPeriodoOpen] = useState(false);
   const [ordenDias, setOrdenDias] = useState(false);
   const [summary, setSummary] = useState(null);
-  const [timer, setTimer] = useState(null);
+  const [timer, setTimer] = useState(() => (_descanso && _descanso.endsAt > Date.now() ? _descanso : null));
+  useEffect(() => { _descanso = timer; }, [timer]);
   // Marca de tiempo del último fin de descanso: dispara el destello en
   // pantalla (el canal "aviso visual" de las preferencias).
   const [finDescanso, setFinDescanso] = useState(0);
@@ -15038,6 +15045,15 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
       // RIR con algo al abrir la sesión; esto cubre lo que se le escape
       // (una serie agregada a mano en plena sesión, por ejemplo).
       if (willDone) {
+        // El peso tampoco queda en blanco: el de la serie anterior de hoy o el de la última vez.
+        if (st.weight === "" || st.weight == null) {
+          const warm = st.type === "warmup", ex = a.exs[ei];
+          const hoy = ex.sets.slice(0, si).reverse().find((x) => (x.type === "warmup") === warm && x.done && x.weight !== "" && x.weight != null);
+          const en = exEntries(history, ex), ult = en.length ? en[en.length - 1] : null;
+          const pos = ex.sets.slice(0, si).filter((x) => (x.type === "warmup") === warm).length;
+          const prev = hoy || (ult ? (ult.sets || []).filter((x) => (x.type === "warmup") === warm)[pos] : null);
+          if (prev && prev.weight !== "" && prev.weight != null) st.weight = prev.weight;
+        }
         if (st.reps === "" || st.reps == null) { const n = st.sugReps != null ? st.sugReps : repsTargetNum(st.repsT); if (n != null) st.reps = String(n); }
         st.prefilled = false;
         if ((st.rir === "" || st.rir == null) && st.rirT !== "" && st.rirT != null) st.rir = String(st.rirT);
@@ -16941,8 +16957,8 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
           {comidas.length > 0 && plegable("Comidas", (
             comidas.map((m) => (
               <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: mc[m.id] ? P.text : P.faint }}>
-                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mc[m.id] ? COL_M.comidas : "transparent", border: mc[m.id] ? "none" : `1.5px solid ${P.chevron}` }}>
-                  {mc[m.id] && <Check size={12} color={LIMA_FG} strokeWidth={3} />}
+                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mc[m.id] ? VERDE_OK : "transparent", border: mc[m.id] ? "none" : `1.5px solid ${P.chevron}` }}>
+                  {mc[m.id] && <Check size={12} color={VERDE_FG} strokeWidth={3} />}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>{m.name}</span>
                 {+m.kcal > 0 && <span className="num" style={{ fontWeight: 800 }}>{Math.round(+m.kcal).toLocaleString("es-CL")} kcal</span>}
@@ -16953,8 +16969,8 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
           {supps.length > 0 && plegable("Suplementos", (
             supps.map((sp) => (
               <div key={sp.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 14.5, color: sc[sp.id] ? P.text : P.faint }}>
-                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sc[sp.id] ? COL_M.comidas : "transparent", border: sc[sp.id] ? "none" : `1.5px solid ${P.chevron}` }}>
-                  {sc[sp.id] && <Check size={12} color={LIMA_FG} strokeWidth={3} />}
+                <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sc[sp.id] ? VERDE_OK : "transparent", border: sc[sp.id] ? "none" : `1.5px solid ${P.chevron}` }}>
+                  {sc[sp.id] && <Check size={12} color={VERDE_FG} strokeWidth={3} />}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>{sp.name}</span>
                 {sp.dose && <span style={{ fontSize: 13 }}>{sp.dose}</span>}
@@ -17066,7 +17082,7 @@ const CheckinDesplegable = ({ n, filas, onAbrir }) => {
       </button>
       {ab && filas.map(([l, ok]) => (
         <button key={l} onClick={onAbrir} style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, minHeight: 46, padding: "0 16px", textAlign: "left", color: P.text, borderTop: `1px solid ${P.line}` }}>
-          <span aria-hidden style={{ width: 20, height: 20, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: ok ? LIMA : "transparent", color: LIMA_FG, border: ok ? "none" : `1.5px solid ${P.separatorStrong}` }}>{ok && <Check size={12} strokeWidth={3} />}</span>
+          <span aria-hidden style={{ width: 20, height: 20, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: ok ? VERDE_OK : "transparent", color: VERDE_FG, border: ok ? "none" : `1.5px solid ${P.separatorStrong}` }}>{ok && <Check size={12} strokeWidth={3} />}</span>
           <span style={{ fontSize: 14.5, fontWeight: 500 }}>{l}</span>
         </button>
       ))}
@@ -18140,8 +18156,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
                 {tareasHoy.map((t, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: t.done ? P.faint2 : P.text }}>
                     <span style={{ width: 18, height: 18, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                      background: t.done ? PLATE_GRAD : "transparent", border: t.done ? "none" : `1.5px solid ${P.faint}` }}>
-                      {t.done && <Check size={11} color={PLATE_FG} strokeWidth={3} />}
+                      background: t.done ? VERDE_OK : "transparent", border: t.done ? "none" : `1.5px solid ${P.faint}` }}>
+                      {t.done && <Check size={11} color={VERDE_FG} strokeWidth={3} />}
                     </span>
                     <span style={{ textDecoration: t.done ? "line-through" : "none" }}>{t.label}</span>
                   </div>
@@ -22113,8 +22129,8 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
               return (
                 <div key={s.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 10px", minHeight: 70 }}>
                   <button onClick={() => marcar([s.id], !done)} aria-label={`${s.name}: ${done ? "tomado" : "pendiente"}`} style={{ width: 50, height: 50, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <span style={{ width: 34, height: 34, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? LIMA : "transparent", border: done ? "none" : `2px solid ${P.chevron}` }}>
-                      {done && <Check size={19} color={LIMA_FG} strokeWidth={3} />}
+                    <span style={{ width: 34, height: 34, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? VERDE_OK : "transparent", border: done ? "none" : `2px solid ${P.chevron}` }}>
+                      {done && <Check size={19} color={VERDE_FG} strokeWidth={3} />}
                     </span>
                   </button>
                   <button onClick={() => (savePlan ? setEditId(s.id) : marcar([s.id], !done))} aria-label={`Editar ${s.name}`} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
@@ -22382,8 +22398,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                 <div key={m.id} data-meal={m.id} style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 8px", minHeight: 69 }}>
                   <button onClick={() => (rapido ? toggleVarias(extrasHoy.map((x) => x.id), !done) : toggleMeal(m.id))} aria-pressed={done} aria-label={`${done ? "Desmarcar" : "Marcar como hecha"} ${m.name}`}
                     style={{ width: 40, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <span style={{ width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? LIMA : "transparent", border: done ? "none" : `1.5px solid ${P.separatorStrong}` }}>
-                      {done && <Check size={12} color={LIMA_FG} strokeWidth={3} />}
+                    <span style={{ width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: done ? VERDE_OK : "transparent", border: done ? "none" : `1.5px solid ${P.separatorStrong}` }}>
+                      {done && <Check size={12} color={VERDE_FG} strokeWidth={3} />}
                     </span>
                   </button>
                   <button onClick={() => (rapido ? setRapidoOpen(true) : setDetalle({ t: "comida", id: m.id }))} aria-label={`Abrir ${m.name}`} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
@@ -22441,8 +22457,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                     const r = kcalComida(m);
                     return (
                       <button key={m.id} onClick={() => setDetalle({ t: "comida", id: m.id })} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: i ? `1px solid ${P.line}` : "none", textAlign: "left" }}>
-                        <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mealChecks[m.id] ? PLATE_GRAD : "transparent", border: mealChecks[m.id] ? "none" : `2px solid ${P.chevron}` }}>
-                          {mealChecks[m.id] && <Check size={14} color={PLATE_FG} strokeWidth={3} />}
+                        <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: mealChecks[m.id] ? VERDE_OK : "transparent", border: mealChecks[m.id] ? "none" : `2px solid ${P.chevron}` }}>
+                          {mealChecks[m.id] && <Check size={14} color={VERDE_FG} strokeWidth={3} />}
                         </span>
                         <span style={{ flex: 1, minWidth: 0 }}>
                           <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>{m.name}</span>
@@ -22577,7 +22593,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           {extrasHoy.map((x, i) => { const q = kcalComida(x); const hecha = !!mealChecks[x.id]; return (
             <FilaDeslizable key={x.id} onBorrar={() => { borrarExtras([x.id]); if (extrasHoy.length <= 1) setRapidoOpen(false); }}><div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "0 14px 0 8px", minHeight: 64 }}>
               <button onClick={() => toggleVarias([x.id], !hecha)} aria-label={hecha ? "Desmarcar" : "Marcar"} style={{ width: 46, height: 46, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <span style={{ width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: hecha ? LIMA : "transparent", border: hecha ? "none" : `2px solid ${P.chevron}` }}>{hecha && <Check size={18} color={LIMA_FG} strokeWidth={3} />}</span>
+                <span style={{ width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: hecha ? VERDE_OK : "transparent", border: hecha ? "none" : `2px solid ${P.chevron}` }}>{hecha && <Check size={18} color={VERDE_FG} strokeWidth={3} />}</span>
               </button>
               <button onClick={() => { setRapidoOpen(false); setDetalle({ t: "comida", id: x.id }); }} style={{ flex: 1, minWidth: 0, textAlign: "left", display: "flex", alignItems: "center", gap: 8, padding: "10px 0" }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.name}</span>
@@ -42753,7 +42769,7 @@ const App = () => {
       {plan && <ReminderScheduler plan={plan} />}
       {history && <AchievementUnlockWatcher history={history} saveHistory={saveHistory} />}
       {active && !enSesion && <MiniSesion active={active} onOpen={() => irSesion()} onClose={() => { setPedirSalida(true); irSesion(); }} />}
-      {!enSesion && <TabBar tabs={tabs} tab={tab} setTab={setTab} />}
+      <TabBar tabs={tabs} tab={tab} setTab={setTab} />
       <GlobalSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} items={searchItems} />
       <AccessProfilesSheet open={accessOpen} onClose={() => setAccessOpen(false)}
         onEnterAs={(prof) => { setAccessOpen(false); enterDelegate(prof); }} />
