@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v656";
+const BUILD = "v657";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -6993,14 +6993,14 @@ const GlobalStyle = () => {
     @keyframes fjOkPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.3) rotate(4deg); opacity: 1; } 100% { transform: none; } }
     .fj .fj-okpop { animation: fjOkPop 420ms cubic-bezier(.22,1,.36,1); }
     @keyframes fjTabIn2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-    .fj .tabIn { animation: fjTabIn2 300ms cubic-bezier(.22,1,.36,1) backwards; }
+    .fj .tabIn { animation: fjTabIn2 200ms cubic-bezier(.22,1,.36,1) backwards; }
     @keyframes fjSheetUp2 { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .fj .sheetIn { animation: fjSheetUp2 360ms cubic-bezier(.32,.72,0,1); }
+    .fj .sheetIn { animation: fjSheetUp2 300ms cubic-bezier(.32,.72,0,1); }
     .fj .sheetOut { animation-duration: 260ms; }
-    .fj .scrimIn { animation-duration: 300ms; }
+    .fj .scrimIn { animation-duration: 220ms; }
     .fj .scrimOut { animation-duration: 240ms; }
     .fj .modalIn { animation-duration: 280ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
-    .fj .paneIn { animation-duration: 340ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+    .fj .paneIn { animation-duration: 260ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
     .fj { -webkit-tap-highlight-color: transparent; }
     .fj button, .fj [role="button"], .fj a, .fj input, .fj .fj-card { transition-property: transform, opacity, background-color, border-color, box-shadow; transition-duration: 220ms; transition-timing-function: cubic-bezier(.22,1,.36,1); }
     .fj button:not(:disabled):active, .fj [role="button"]:active { transform: scale(.96); transition-duration: 90ms; }
@@ -8227,10 +8227,10 @@ const Empty = ({ icon: Icon, title, body }) => (
   <div style={{ textAlign: "center", padding: "28px 20px", color: P.faint }}>
     <div style={{ width: 48, height: 48, borderRadius: "50%", background: P.s2, border: `1px solid ${P.line}`,
       display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
-      <Icon size={21} style={{ opacity: .75 }} />
+      <Icon size={21} style={{ color: LIMA }} />
     </div>
     <div style={{ ...TYPE.headline, color: P.dim, marginBottom: 4 }}>{title}</div>
-    <div style={{ ...TYPE.footnote, lineHeight: 1.5, maxWidth: 300, margin: "0 auto" }}>{body}</div>
+    {body ? <div style={{ ...TYPE.footnote, lineHeight: 1.5, maxWidth: 300, margin: "0 auto" }}>{(() => { const f = String(body).split(/(?<=[.!?])\s/)[0]; return f.length > 72 ? f.slice(0, 70).replace(/\s+\S*$/, "") + "…" : f; })()}</div> : null}
   </div>
 );
 
@@ -10100,7 +10100,7 @@ const ExerciseProgress = ({ entries, sessions }) => {
       let titulo, detalle, tono;
       if (dE >= 2) { titulo = "Más fuerte"; detalle = "Subió tu fuerza estimada."; tono = "up"; }
       else if (dE > -2) { titulo = "Fuerza estable"; detalle = dV >= 3 ? "Mismo nivel con más trabajo." : "Mismo nivel que la vez anterior."; tono = "flat"; }
-      else if (dV >= 3) { titulo = "Más trabajo, menos carga"; detalle = "Más reps y volumen, pero con menos peso: la fuerza estimada no subió."; tono = "mix"; }
+      else if (dV >= 3) { titulo = "Más trabajo, menos carga"; detalle = "Más reps, menos peso."; tono = "mix"; }
       else { titulo = "Rendimiento más bajo"; detalle = "Bajó la fuerza estimada y el volumen."; tono = "down"; }
       // Qué hace falta para superar de verdad la vez anterior, con cada carga.
       const repsPara = (w) => { for (let r = 1; r <= 40; r++) if ((e1rmDe(w, r, 0) || 0) > bA.e * 1.005) return r; return null; };
@@ -11709,7 +11709,7 @@ function prontitudDelDia(history) {
   const chk = ultimoReciente(h.recovery);
   if (!fis && !sue && !chk) {
     return { estado: "sin datos", titulo: "Sin datos de hoy",
-      detalle: "Conectá el reloj o llená el check-in y acá vas a ver si hoy conviene empujar o aflojar.",
+      detalle: "Conecta el reloj o haz el check-in.",
       señales: [], puntos: 0 };
   }
 
@@ -11779,13 +11779,13 @@ function prontitudDelDia(history) {
     detalle = "Bajá un 10-15 % la carga y no lleves ninguna serie al fallo. Entrenar igual no te va a hacer progresar más rápido; te va a hundir la semana.";
   } else if (puntos <= -1) {
     estado = "ambar"; titulo = "Día normal, sin heroísmos";
-    detalle = "Mantené la carga de la última vez en vez de subirla, y dejá 1-2 repeticiones en el tanque en las series pesadas.";
+    detalle = "Misma carga, deja 1-2 reps en el tanque.";
   } else if (puntos >= 3) {
     estado = "verde"; titulo = "Día para empujar";
-    detalle = "Es el día para ir por el peso que venías postergando: subí la carga o sumá una repetición donde venías cómodo.";
+    detalle = "Día para subir carga o una rep.";
   } else {
     estado = "neutro"; titulo = "Día normal";
-    detalle = "Nada fuera de lo común. Seguí la progresión que tenías planeada.";
+    detalle = "Sigue tu progresión.";
   }
 
   // Cuando la correa y el atleta no coinciden, se dice — esconderlo
@@ -13880,7 +13880,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             const nota = (exs[r.ei].sug && exs[r.ei].sug.porTipo && exs[r.ei].sug.porTipo[st.type || "normal"] && exs[r.ei].sug.porTipo[st.type || "normal"].nota) || "";
             objetivo = { principal: `${hasW ? wTxt(st.sugW) + " × " : ""}${st.sugReps} reps${rirT}`, detalle: [ant ? `Antes ${ant}` : "", nota].filter(Boolean).join(" · "), w: hasW ? +pesoMostrado(st.sugW, u) : null, reps: st.sugReps };
           } else if (st.repsT) {
-            objetivo = { principal: `${String(st.repsT).replace(/-/g, "–")} reps${rirT}`, detalle: "Primera vez con este ejercicio: elige un peso con el que llegues a ese esfuerzo. La próxima sesión se calcula sola.", w: null, reps: null };
+            objetivo = { principal: `${String(st.repsT).replace(/-/g, "–")} reps${rirT}`, detalle: "Primera vez: elige un peso.", w: null, reps: null };
           }
         }
         const aplicarObjetivo = () => {
@@ -14462,18 +14462,18 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <SalidaRow icon={Play} title="Seguir entrenando" body="Volver a la serie que estabas haciendo."
             onClick={() => setSalida(false)} />
-          <SalidaRow icon={Pause} title="Salir y seguir después" body="La sesión queda abierta y guardada tal cual está. La retomas desde Entrenar."
+          <SalidaRow icon={Pause} title="Salir y seguir después" body="Se retoma desde Entrenar."
             onClick={() => { setSalida(false); onLeave(); }} />
-          <SalidaRow icon={Check} title="Finalizar sesión" body="Se guarda en el historial con lo que lleves registrado."
+          <SalidaRow icon={Check} title="Finalizar sesión" body="Se guarda en el historial."
             onClick={() => { setSalida(false); onFinish(); }} />
           <div style={{ height: 1, background: P.line, margin: "4px 0" }} />
-          <SalidaRow icon={Trash2} danger title="Descartar la sesión" body="Se borra todo lo de esta sesión. No queda en el historial."
+          <SalidaRow icon={Trash2} danger title="Descartar la sesión" body="Se borra, sin historial."
             onClick={() => { setSalida(false); setConfirmDiscard(true); }} />
         </div>
       </Sheet>
 
       <Confirm open={confirmDiscard} danger title="Descartar sesión"
-        body="Se borrará todo lo registrado en esta sesión y no quedará en el historial. Esta acción no se puede deshacer."
+        body="Se borra todo, sin deshacer."
         okLabel="Descartar" onOk={() => { setConfirmDiscard(false); onDismissRest(); onDiscard(); }} onCancel={() => setConfirmDiscard(false)} />
       <ExerciseInfoSheet ex={ficha != null ? exs[ficha] : null} open={ficha != null} onClose={() => setFicha(null)}
         onPatchEx={ficha != null && patchEx ? (p) => patchEx(ficha, p) : null} onOpenImg={setViewImg} onError={onError} history={history} />
@@ -15157,7 +15157,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               {summary.prs.map((p) => <div key={p} style={{ fontSize: 15, color: P.text, padding: "2px 0" }}>• {p}</div>)}
             </div>
           )}
-          <div style={{ fontSize: 14.5, color: P.dim, lineHeight: 1.5 }}>Todo quedó en tu historial: pesos, repeticiones, RIR, comentarios y fotos. La próxima vez que hagas estos ejercicios los verás como referencia.</div>
+          <div style={{ fontSize: 14.5, color: P.dim, lineHeight: 1.5 }}>Guardado en tu historial.</div>
           <Btn kind="ember" onClick={() => setSummary(null)} style={{ width: "100%", marginTop: 16 }}>Listo</Btn>
         </div>
       )}
@@ -16222,7 +16222,7 @@ const RirPicker = ({ open, value, onClose, onPick, dock, dockKey }) => {
       <Sheet open={ayuda} onClose={() => setAyuda(false)} title="">
         <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: ".12em", color: SES.faint }}>¿QUÉ ES ESTO?</div>
         <div style={{ fontSize: 26, fontWeight: 800, margin: "10px 0" }}>RIR (repeticiones en reserva)</div>
-        <div style={{ fontSize: 18, color: P.dim, lineHeight: 1.5, marginBottom: 18 }}>Cuántas repeticiones más podías hacer al terminar la serie. 0 es que no podías hacer ni una más; 2 es que te quedaban unas 2.</div>
+        <div style={{ fontSize: 18, color: P.dim, lineHeight: 1.5, marginBottom: 18 }}>Reps que te quedaban al terminar. 0 = ninguna.</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {[0, 1, 2, 4].map((n) => { const v = rirNivel(n); return (
             <div key={n} style={{ display: "flex", alignItems: "center", gap: 16, padding: "12px 14px", borderRadius: 22, background: P.s2 }}>
@@ -17730,7 +17730,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const hayEntrenoSecundario = d.suggested2 && !d.suggested2Done && d.suggested2.id !== (d.suggested && d.suggested.id);
   const exsCombinados = d.suggested ? [...d.suggested.exs, ...(hayEntrenoSecundario ? d.suggested2.exs : [])] : null;
   const workout = active
-    ? { eyebrow: "Sesión en curso", title: active.dayName, sub: "Guardada donde la dejaste, aunque cierres la app", exs: null, sets: null, cta: "Continuar sesión" }
+    ? { eyebrow: "Sesión en curso", title: active.dayName, sub: "Se guarda sola", exs: null, sets: null, cta: "Continuar sesión" }
     : d.suggested
       ? { eyebrow: `Entreno de hoy · ${routineLabel(routineOf(d.suggested), plan.routineNames)}`,
           title: hayEntrenoSecundario ? `${d.suggested.name} + ${d.suggested2.name}` : d.suggested.name,
@@ -17848,7 +17848,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <ChevronRight size={18} color={P.faint} />
       </button>
     ) },
-    dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Sube el export de WHOOP, Garmin, Apple Salud u otros", flex: true,
+    dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Importar datos", flex: true,
       nodoMedio: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />, nodo: (
       <button onClick={() => onOpenDevices && onOpenDevices()} aria-label="Abrir dispositivos y subir datos"
         style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
@@ -17860,7 +17860,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         <Upload size={20} color={COL_M.recup} />
       </button>
     ) },
-    alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Busca o escanea un alimento y súmalo a tus comidas", flex: true,
+    alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Buscar o escanear", flex: true,
       nodoMedio: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />, nodo: (
       <button onClick={() => setFoodHoy(true)} aria-label="Escanear o buscar un alimento"
         style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
@@ -18348,7 +18348,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
 
       <Sheet open={metaPesoOpen} onClose={() => setMetaPesoOpen(false)} title="Peso objetivo">
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.45 }}>El anillo del inicio mide cuánto te falta para llegar a este peso desde donde empezaste (sube o baja según tu meta).</div>
+          <div style={{ fontSize: 14.5, color: P.faint, lineHeight: 1.45 }}>Meta del anillo del inicio.</div>
           <input value={metaPesoTxt} onChange={(e) => setMetaPesoTxt(e.target.value)} inputMode="decimal" placeholder="Ej.: 82,5" aria-label="Peso objetivo en kilos" autoFocus
             style={{ height: 56, borderRadius: 16, background: P.s3, border: `1px solid ${P.line}`, color: P.text, fontSize: 24, fontWeight: 800, padding: "0 16px", outline: "none", textAlign: "center" }} />
           <Btn kind="ember" onClick={() => {
@@ -20875,7 +20875,7 @@ const RegistrosSheet = ({ open, onClose, history, saveHistory, toast }) => {
             </div>
           );
         })}
-        <div style={{ fontSize: 12, color: P.faint2, lineHeight: 1.4, padding: "4px 2px" }}>Las sesiones de entrenamiento se eliminan desde Progreso › Historial, y los exámenes desde Más › Exámenes con IA.</div>
+        <div style={{ fontSize: 12, color: P.faint2, lineHeight: 1.4, padding: "4px 2px" }}>Sesiones: Progreso › Historial.</div>
       </div>
       <Confirm open={!!del} danger title="Eliminar registro" okLabel="Eliminar"
         body={del ? `Se borra «${del.label}» de forma definitiva. No se puede deshacer.` : ""}
@@ -22230,7 +22230,7 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
             ))}
           </div>
         )}
-        <div style={{ fontSize: 11, color: P.faint2, textAlign: "center", lineHeight: 1.4 }}>Open Food Facts · USDA · valores por 100 g; las marcas locales son aproximadas, confirma con la etiqueta</div>
+        <div style={{ fontSize: 11, color: P.faint2, textAlign: "center", lineHeight: 1.4 }}>Valores por 100 g</div>
       </div>
     </Sheet>
   );
@@ -22958,13 +22958,13 @@ const ExerciseEditorSheet = ({ ex, onSave, onClose, onInfo, meso, history }) => 
   return (
     <Sheet open={!!ex} onClose={onClose} title={ex.isNew ? "Nuevo ejercicio" : "Editar ejercicio"} tall>
       <Field label="Imagen del catálogo"
-        hint="Sale del catálogo de 2.199 ejercicios. Se ve en la rutina y al entrenar, y trae los pasos de ejecución.">
+        hint="Del catálogo de ejercicios.">
         <CatalogLinkRow catId={d.catId} nombre={d.name} onOpen={() => setPickerOpen(true)} />
       </Field>
       <CatalogPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} nombre={d.name}
         actual={d.catId} onElegir={(id) => set({ catId: id || undefined })} />
 
-      <Field label="Icono del ejercicio (opcional)" hint="Aparece en la esquina superior izquierda del ejercicio. Podés subir la foto que descargaste desde este chat.">
+      <Field label="Icono del ejercicio (opcional)" hint="Esquina del ejercicio.">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <ExerciseIconTile iconAttachId={d.iconAttachId} editable size={44} onChange={(id) => set({ iconAttachId: id })} />
           <div style={{ fontSize: 12.5, color: P.faint }}>{d.iconAttachId ? "Toca el lápiz para cambiarlo." : "Toca para subir una foto de la galería."}</div>
@@ -22984,7 +22984,7 @@ const ExerciseEditorSheet = ({ ex, onSave, onClose, onInfo, meso, history }) => 
           antes de activar Easy Mode, el dato se mantiene, solo deja de
           mostrarse el campo. */}
       {!easy && <>
-      <Field label="Equipo (opcional)" hint="Sirve para buscar y filtrar en la biblioteca de ejercicios.">
+      <Field label="Equipo (opcional)" hint="Para buscar en la biblioteca.">
         <select value={d.equipment || ""} onChange={(e) => set({ equipment: e.target.value })} style={{ width: "100%", padding: "10px 10px" }}>
           <option value="">— Sin especificar —</option>
           {EQUIPMENT.map((eq) => <option key={eq}>{eq}</option>)}
@@ -23055,7 +23055,7 @@ const ExerciseEditorSheet = ({ ex, onSave, onClose, onInfo, meso, history }) => 
       <Field label="Indicaciones técnicas (las verá el alumno en cada sesión)"><Txt value={d.notes} placeholder="Ej: agarre neutro, controla 3 s la bajada, pausa de 1 s abajo…" onChange={(e) => set({ notes: e.target.value })} /></Field>
       {!easy && <>
       <Field label="Video de técnica (link opcional)"><Inp value={d.video} placeholder="https://youtube.com/…" onChange={(e) => set({ video: e.target.value })} /></Field>
-      <Field label="Videos y fotos de demostración" hint="Se suben a la plataforma y el alumno los ve dentro del ejercicio. Videos hasta 50 MB.">
+      <Field label="Videos y fotos de demostración" hint="Videos hasta 50 MB.">
         <div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap" }}>
           <AttachButton mode="photo" onError={setAttachErr} onAdd={(id) => set({ coachAttachIds: [...(d.coachAttachIds || []), id] })} />
           <AttachButton mode="video" onError={setAttachErr} onAdd={(id) => set({ coachAttachIds: [...(d.coachAttachIds || []), id] })} />
@@ -23073,7 +23073,7 @@ const ExerciseEditorSheet = ({ ex, onSave, onClose, onInfo, meso, history }) => 
       </>}
       {!easy && meso && meso.weeks.length > 1 && (
         <Field label="Objetivos por semana del mesociclo"
-          hint="Déjalo vacío para usar las reps y el RIR de arriba. Lo que escribas aquí manda en esa semana.">
+          hint="Vacío = usa las reps y RIR de arriba.">
           <div style={{ overflowX: "auto" }}>
             <div style={{ minWidth: 330 }}>
               <div style={{ display: "flex", gap: 6, fontSize: 11.5, color: P.faint, fontWeight: 800, textTransform: "uppercase", padding: "0 2px 4px" }}>
@@ -23336,7 +23336,7 @@ REGLAS ESTRICTAS:
    siguen llenando a mano (o quedan vacíos y usan los valores del propio
    ejercicio). ---- */
 const MESO_TEMPLATES = [
-  { id: "lineal", name: "Progresión lineal clásica", desc: "Sube la intensidad semana a semana y cierra con descarga. La opción más simple para empezar.",
+  { id: "lineal", name: "Progresión lineal clásica", desc: "Intensidad creciente y descarga.",
     weeks: [
       { name: "Semana 1", deload: false, notes: "RIR 3-4 · técnica y volumen base" },
       { name: "Semana 2", deload: false, notes: "RIR 2-3 · sube el peso levemente" },
@@ -23344,14 +23344,14 @@ const MESO_TEMPLATES = [
       { name: "Semana 4", deload: false, notes: "RIR 0-1 · semana pico" },
       { name: "Semana 5 · Descarga", deload: true, notes: "50% del volumen · RIR 4-5" },
     ] },
-  { id: "dup", name: "Ondulante diaria (DUP)", desc: "Alterna semanas de fuerza, hipertrofia y volumen dentro del mismo bloque.",
+  { id: "dup", name: "Ondulante diaria (DUP)", desc: "Fuerza, hipertrofia y volumen.",
     weeks: [
       { name: "Semana 1 · Fuerza", deload: false, notes: "3-5 reps · RIR 2" },
       { name: "Semana 2 · Hipertrofia", deload: false, notes: "8-12 reps · RIR 2" },
       { name: "Semana 3 · Volumen", deload: false, notes: "12-15 reps · RIR 1-2" },
       { name: "Semana 4 · Descarga", deload: true, notes: "50% del volumen · RIR 4-5" },
     ] },
-  { id: "bloques", name: "Periodización por bloques", desc: "Acumulación → Intensificación → Realización: el clásico de fuerza-hipertrofia.",
+  { id: "bloques", name: "Periodización por bloques", desc: "Acumulación → Intensificación → Realización.",
     weeks: [
       { name: "Semana 1 · Acumulación", deload: false, notes: "Alto volumen · RIR 3" },
       { name: "Semana 2 · Acumulación", deload: false, notes: "Alto volumen · RIR 2-3" },
@@ -23360,7 +23360,7 @@ const MESO_TEMPLATES = [
       { name: "Semana 5 · Realización", deload: false, notes: "Bajo volumen, pico de intensidad · RIR 0-1" },
       { name: "Semana 6 · Descarga", deload: true, notes: "50% del volumen · RIR 4-5" },
     ] },
-  { id: "autoreg", name: "Autorregulada por RIR", desc: "El RIR baja fijo cada semana; tú ajustas el peso del alumno según cómo responda.",
+  { id: "autoreg", name: "Autorregulada por RIR", desc: "RIR decreciente.",
     weeks: [
       { name: "Semana 1", deload: false, notes: "RIR 4" },
       { name: "Semana 2", deload: false, notes: "RIR 3" },
@@ -23570,7 +23570,7 @@ function recomendacionCiclo(plan, history) {
   let titulo, detalle, accion = CICLO_ACC.none, tono = "neutro";
   if (!m) {
     titulo = "Sin mesociclo en curso";
-    detalle = "Asigná o creá un mesociclo abajo para que la IA pueda recomendar cuándo avanzar de semana o de ciclo.";
+    detalle = "Asigna un mesociclo.";
   } else if (prog.estado === "inactivo") {
     titulo = "En pausa"; tono = "alerta";
     detalle = `${prog.nota} Retomá el entrenamiento antes de avanzar de semana.`;
@@ -24420,7 +24420,7 @@ const DraftsPanel = ({ toast, onInfo, roster }) => {
   // ---- Lista de borradores ----
   return (
     <div style={{ padding: `14px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
-      <ScreenTitle title="Borradores" sub="Rutinas en construcción, sin alumno asignado." />
+      <ScreenTitle title="Borradores" sub="Sin alumno asignado." />
       {drafts.length === 0 ? (
         <Card style={{ padding: 20 }}><Empty icon={ClipboardList} title="Sin borradores todavía" body="Crea uno para armar una rutina sin asignarla a ningún alumno." /></Card>
       ) : (
@@ -25808,7 +25808,7 @@ const InstructionsEditor = ({ plan, savePlan }) => {
   const mut = (fn) => { const p = structuredClone(plan); fn(p); p.updatedAt = todayISO(); savePlan(p); };
   return (
     <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Indicaciones" sub="Cardio, pasos, sueño, suplementos. El alumno las ve en su inicio." />
+      <ScreenTitle title="Indicaciones" sub="Lo que ve el alumno en su inicio." />
       {plan.instructions.map((it, i) => (
         <Card key={it.id} style={{ padding: 13, marginBottom: 10 }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 7 }}>
@@ -26632,7 +26632,7 @@ const RankingsTab = ({ roster, toast }) => {
 
   return (
     <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Rankings" sub="Compara a tus alumnos. Las calorías son una estimación." />
+      <ScreenTitle title="Rankings" sub="Comparativa de alumnos." />
 
       <Card style={{ padding: 14, marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
@@ -26757,7 +26757,7 @@ const EditPackForm = ({ row, onSave }) => {
           {PAY_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </Field>
-      <Field label="Ciclo de cobro" hint="Define cada cuánto vence el próximo pago al registrar uno nuevo.">
+      <Field label="Ciclo de cobro" hint="Frecuencia del pago.">
         <select value={cycle} onChange={(e) => setCycle(e.target.value)} style={{ width: "100%", padding: "9px 8px", fontSize: 14.5 }}>
           {Object.entries(CYCLES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
         </select>
@@ -26816,7 +26816,7 @@ const BillingConfigCard = () => {
             </button>
           ))}
         </Field>
-        <Field label="Public Key" hint="La clave pública (no la secreta) de tu cuenta de Mercado Pago o Stripe.">
+        <Field label="Public Key" hint="Clave pública.">
           <Inp value={draft.publicKey} onChange={(e) => setDraft({ ...draft, publicKey: e.target.value })} placeholder="APP_USR-... / pk_live_..." />
         </Field>
         <Btn kind="ember" onClick={save} style={{ width: "100%" }}>Guardar</Btn>
@@ -26854,7 +26854,7 @@ const DashboardTab = ({ roster, toast }) => {
   if (loading) return <LoadingBlock label="Cargando el panel de todo el equipo…" />;
 
   const header = (
-    <ScreenTitle title="Dashboard" sub="Actividad, check-ins y cumplimiento de todo el equipo." />
+    <ScreenTitle title="Dashboard" sub="Resumen del equipo." />
   );
 
   if (rows.length === 0) {
@@ -27226,7 +27226,7 @@ const SugerenciasCoach = ({ roster }) => {
   const visibles = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Sugerencias" sub="Peso y reps a buscar en la próxima sesión, por atleta."
+      <ScreenTitle title="Sugerencias" sub="Próxima sesión por atleta."
         tabs={<SectionSwitch value={filtro} onChange={setFiltro} items={[
           { id: "todos", label: "Todas" }, { id: "sube", label: `Suben ${cuenta("sube")}` }, { id: "ajusta", label: `Ajustan ${cuenta("ajusta")}` }, { id: "sin", label: `Sin hist. ${cuenta("sin")}` }]} />} />
       <div style={{ position: "relative", margin: "4px 0 12px" }}>
@@ -27698,7 +27698,7 @@ const LeadsTab = ({ onCreateStudent, onManageStudent, toast }) => {
 
   return (
     <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
-      <ScreenTitle title="Adquisición" sub="Embudo de prospectos hasta convertirse en alumno." />
+      <ScreenTitle title="Adquisición" sub="Prospectos." />
 
       <Btn kind="ember" onClick={() => setAdding(true)} style={{ width: "100%", marginBottom: 14 }}><Plus size={15} /> Nuevo lead</Btn>
 
@@ -29404,7 +29404,7 @@ const FichaCompleta = ({ plan, savePlan, history, currentStudent, toast }) => {
 
         {id === "puntosDebiles" && (
           <>
-            <Field label="Grupos musculares" hint="Los que el agente priorizará al proponer volumen o especializaciones.">
+            <Field label="Grupos musculares" hint="Prioridad del agente.">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {MUSCLES.filter((m) => m !== "Otro").map((m) => {
                   const on = (a.weakPoints || []).includes(m);
@@ -29892,7 +29892,7 @@ const MrvSheet = ({ open, onClose, days, refTable, etiqueta, perfil, toast }) =>
               : "."}
           </div>
 
-          <Field label="Nombre del borrador" hint="Se guarda en Borradores; la rutina original no se toca.">
+          <Field label="Nombre del borrador" hint="Se guarda como borrador.">
             <Inp value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={`${etiqueta} al MRV ${perfil === "asistido" ? "asistido" : "natural"}`} />
           </Field>
           <Btn kind="ember" onClick={guardar} disabled={guardando || !sel.length} style={{ width: "100%", marginTop: SP.md }}>
@@ -30648,7 +30648,7 @@ const BodybuildingChat = ({ plan, savePlan, history, currentStudent, apiKey, onN
       {messages.length > 0 && (
         <div style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Btn kind="line" small onClick={clearChat}><Trash2 size={12} /> Reiniciar conversación</Btn>
-          <div style={{ fontSize: 12.5, color: P.faint, alignSelf: "center" }}>La conversación se guarda por alumno. Las fotos se analizan con IA; los videos y archivos quedan adjuntos pero no se analizan.</div>
+          <div style={{ fontSize: 12.5, color: P.faint, alignSelf: "center" }}>Las fotos se analizan con IA.</div>
         </div>
       )}
       <ImageViewer src={viewImg} onClose={() => setViewImg(null)} />
@@ -30745,7 +30745,7 @@ const StudentAIChat = ({ plan, history, student, active, apiKey, toast, specId }
       <div style={{ textAlign: "center", padding: "30px 10px", color: P.faint }}>
         <Sparkles size={30} style={{ marginBottom: 10, opacity: .6 }} />
         <div style={{ fontWeight: 700, color: P.dim, marginBottom: 5 }}>El asistente todavía no está activo</div>
-        <div style={{ fontSize: 14.5, lineHeight: 1.5 }}>Tu coach necesita activarlo desde su pestaña IA. Avísale y en un momento vas a poder preguntarle lo que quieras acá mismo.</div>
+        <div style={{ fontSize: 14.5, lineHeight: 1.5 }}>Tu coach debe activarlo.</div>
       </div>
     );
   }
@@ -30759,7 +30759,7 @@ const StudentAIChat = ({ plan, history, student, active, apiKey, toast, specId }
           <StickyNote size={18} />
           <div style={{ flex: 1, fontSize: 17, fontWeight: 800 }}>Memoria</div>
         </div>
-        {!memDraft.trim() && <div style={{ fontSize: 15, color: P.faint, lineHeight: 1.45, marginBottom: 10 }}>Todavía no hay nada guardado. Aquí queda lo duradero que le cuentas a la IA: lesiones, preferencias y objetivos. Escríbelo tú o se irá llenando solo.</div>}
+        {!memDraft.trim() && <div style={{ fontSize: 15, color: P.faint, lineHeight: 1.45, marginBottom: 10 }}>Lesiones, preferencias y objetivos.</div>}
         <textarea value={memDraft} onChange={(e) => setMemDraft(e.target.value)} aria-label="Memoria de la IA"
           placeholder="Aquí la IA guarda lo duradero que le cuentas: lesiones, preferencias, objetivos. Puedes editarla o borrarla."
           style={{ flex: 1, minHeight: 0, width: "100%", padding: 12, fontSize: 14.5, lineHeight: 1.45, background: P.s4, borderRadius: R_TILE, border: "none", resize: "none" }} />
@@ -34094,9 +34094,9 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
           <Card style={{ padding: 22 }}>
             <span style={{ width: 62, height: 62, borderRadius: 31, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}><Trophy size={28} /></span>
             <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, marginBottom: 12 }}>¿En qué gym entrenas?</div>
-            <div style={{ fontSize: 17, color: P.dim, lineHeight: 1.45, marginBottom: 20 }}>Elige tu gym y compite con tu gente: cada mes gana quien más días entrena. Empieza de cero el día 1, así que cualquiera puede ganar.</div>
+            <div style={{ fontSize: 17, color: P.dim, lineHeight: 1.45, marginBottom: 20 }}>Gana quien más días entrena cada mes.</div>
             <button onClick={() => setGElegir("buscar")} style={{ width: "100%", height: 58, borderRadius: 29, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 800 }}>Elegir mi gym</button>
-            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45, marginTop: 16 }}>Los de tu gym ven tu nombre, tu foto, tus días entrenados y, en las tablas, tus mejores marcas. Puedes esconderte de las tablas cuando quieras.</div>
+            <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45, marginTop: 16 }}>Tu gym ve tu nombre, foto y días entrenados.</div>
           </Card>
           <Card style={{ padding: "14px 16px", display: "flex", alignItems: "center", gap: 14 }}>
             <span style={{ width: 46, height: 46, borderRadius: 23, background: P.s3, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Dumbbell size={22} /></span>
@@ -34317,7 +34317,7 @@ const ComunidadSheet = ({ open, onClose, sid, nombre, history, toast }) => {
       <Sheet open={gPanel === "vis"} onClose={() => setGPanel(null)} title="Tu visibilidad">
         {miGym && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Los de tu gym ven tu nombre, tus días entrenados y tus publicaciones. Aquí eliges si sales en las tablas.</div>
+            <div style={{ fontSize: 16, color: P.dim, lineHeight: 1.45 }}>Elige si sales en las tablas.</div>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <span style={{ flex: 1, fontSize: 18 }}>Aparecer en las tablas del gym</span>
               <button role="switch" aria-checked={!!miGym.vis} aria-label="Aparecer en las tablas del gym" onClick={() => gCambiarVis(!miGym.vis)} style={{ width: 64, height: 38, borderRadius: 19, background: miGym.vis ? P.text : P.s3, position: "relative", flexShrink: 0 }}>
@@ -34585,7 +34585,7 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
                 ) : (
                   <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: LIMA, color: "#000", fontSize: 18, fontWeight: 800, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
                 )}
-                <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>Registras tu tarjeta una sola vez en la página segura de Flow (tus datos no pasan por FORJA). Después el cobro se hace solo cada periodo.</div>
+                <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>Pago seguro con Flow, cobro automático.</div>
               </>
             )}
           </>
@@ -35091,7 +35091,7 @@ const AtajosTab = ({ toast, sid }) => {
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Atajos de iPhone"
-        sub="Anota una serie desde un ícono de tu pantalla de inicio." />
+        sub="Atajos en tu pantalla de inicio." />
 
       {/* Los atajos como en la app Atajos de iOS: fichas de color con ícono y nombre.
           Un toque copia la URL de esa acción (lista para pegar en el paso «Texto»). */}
@@ -35516,7 +35516,7 @@ const PeakWeekCopilot = ({ plan, history, savePlan }) => {
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {!a.compDate && <CompNote>Sin fecha de competencia cargada: la IA asumirá que el día 0 es el show. Cárgala en el perfil del atleta para mayor precisión.</CompNote>}
+      {!a.compDate && <CompNote>Sin fecha de competencia.</CompNote>}
       {pk && pk.dias && (
         <Card style={{ overflow: "hidden" }}>
           {pk.dias.map((d, i) => (
@@ -35799,7 +35799,7 @@ const PhysiqueAnalysis = ({ plan, history, saveHistory }) => {
         <button onClick={usarGuardadas} aria-label="Usar mis fotos de progreso" title="Usar mis fotos de progreso" style={{ height: 50, width: 50, borderRadius: 25, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><History size={20} /></button>
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}><CompBusyBtn busy={busy} onClick={analizar} disabled={!nFotos} Icon={ScanFace} label="Analizar físico" /></div>
       </div>
-      <CompNote>Luz pareja, relajado de pie, misma distancia, sin filtros. Cuantas más vistas, más zonas puntuables.</CompNote>
+      <CompNote>Luz pareja, misma distancia, sin filtros.</CompNote>
       <CompErr msg={err} />
       {res && (
         <Card style={{ padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
@@ -35843,7 +35843,7 @@ const PhysiqueAnalysis = ({ plan, history, saveHistory }) => {
           ))}
         </div>
       )}
-      <CompNote>Estimación visual por IA, orientativa. La luz, el ángulo y la pose cambian el resultado; compara siempre con las mismas condiciones.</CompNote>
+      <CompNote>Estimación por IA, orientativa.</CompNote>
     </div>
   );
 };
@@ -36004,7 +36004,7 @@ const ScienceFeedSheet = ({ open, onClose }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {err && <CompNote>No se pudo cargar. Revisa tu conexión.</CompNote>}
         {!feed && !err && <div style={{ textAlign: "center", padding: 24 }}><Loader2 size={22} color={P.faint} style={{ animation: "fjSpin 1s linear infinite" }} /></div>}
-        {feed && !items.length && <Empty icon={BookOpen} title="Todavía sin novedades" body="Cada día se revisan PubMed y blogs de preparadores; lo relevante aparece aquí." />}
+        {feed && !items.length && <Empty icon={BookOpen} title="Todavía sin novedades" body="Novedades diarias." />}
         {items.map((it, i) => (
           <Card key={(it.id || "") + i} style={{ padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".05em", color: it.evidence === "alta" ? P.ember : P.faint }}>
@@ -36570,7 +36570,7 @@ const UltimaVezSheet = ({ open, onClose, ex, unidad, onSave }) => {
   return (
     <Sheet open={open} onClose={onClose} title={ex ? `Última vez · ${ex.name || "ejercicio"}` : "Última vez"} tall>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>Anota lo que hiciste la última vez (aunque sea aproximado). Con eso se calcula qué peso, reps y RIR buscar hoy.</div>
+        <div style={{ fontSize: 13.5, color: P.faint, lineHeight: 1.45 }}>Anota la última vez, aunque sea aproximado.</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 14, color: P.dim }}>Hace</span>
           <input type="text" inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} aria-label="Días desde la última vez" style={{ ...inp, width: 72 }} />
@@ -37240,7 +37240,7 @@ const ExamsSheet = ({ open, onClose, history, saveHistory }) => {
 
           {exams.length === 0 && !busy && (
             <Card style={{ padding: 22, textAlign: "center" }}>
-              <div style={{ fontSize: 14, color: P.faint2, lineHeight: 1.5 }}>Todavía no subiste ningún examen. Cuando subas el primero vas a ver acá cada indicador y, con dos o más, su gráfico de evolución.</div>
+              <div style={{ fontSize: 14, color: P.faint2, lineHeight: 1.5 }}>Aún sin exámenes.</div>
             </Card>
           )}
 
@@ -43200,7 +43200,7 @@ const FX_COLORES = {
 // el ejecutor como la pantalla de ayuda que muestra las URLs.
 const FX_ACCIONES = [
   { id: "serie", label: "Registrar serie completa", icono: Dumbbell,
-    desc: "Anota peso y reps en la serie que toca y la marca como hecha.",
+    desc: "Anota la serie y la marca hecha.",
     params: [
       { k: "kg", label: "Peso", tipo: "número", req: false },
       { k: "reps", label: "Repeticiones", tipo: "número", req: false },
@@ -43216,7 +43216,7 @@ const FX_ACCIONES = [
     params: [{ k: "kg", label: "Peso", tipo: "número", req: true },
              { k: "ex", label: "Ejercicio", tipo: "texto", req: false }] },
   { id: "ejercicio", label: "Crear ejercicio", icono: Plus,
-    desc: "Agrega un ejercicio a la sesión en curso y lo deja listo para anotar.",
+    desc: "Agrega un ejercicio a la sesión.",
     params: [{ k: "ex", label: "Nombre", tipo: "texto", req: true },
              { k: "musculo", label: "Músculo", tipo: "texto", req: false },
              { k: "series", label: "Series", tipo: "número", req: false }] },
@@ -43224,7 +43224,7 @@ const FX_ACCIONES = [
     desc: "Pone en marcha el cronómetro de descanso.",
     params: [{ k: "seg", label: "Segundos", tipo: "número", req: false, nota: "por defecto, el descanso del ejercicio" }] },
   { id: "terminar", label: "Terminar sesión", icono: Check,
-    desc: "Cierra la sesión en curso y la guarda en el historial.", params: [] },
+    desc: "Cierra y guarda la sesión.", params: [] },
 ];
 
 // Lee los parámetros de la URL actual. Devuelve null si no hay acción.
@@ -43259,7 +43259,7 @@ function ejecutarFx(args, ctx) {
     return { ok: true, titulo: "Sesión terminada", detalle: "Quedó guardada en tu historial." };
   }
   if (!active) {
-    return { ok: false, titulo: "No hay sesión en curso", detalle: "Abrí FORJA, empezá tu entrenamiento y el atajo va a registrar sobre esa sesión." };
+    return { ok: false, titulo: "No hay sesión en curso", detalle: "Inicia un entrenamiento primero." };
   }
 
   const snap = structuredClone(active);
