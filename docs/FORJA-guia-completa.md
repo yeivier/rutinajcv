@@ -1,4 +1,4 @@
-# FORJA — guía completa de la app (versión v661)
+# FORJA — guía completa de la app (versión v662)
 
 Documento autocontenido para que una persona u otra IA entienda **qué hace la app, cómo se navega y cómo se usa**, sin ver el código.
 
@@ -85,7 +85,7 @@ Temas claro, oscuro y rosa · unidades kg/lb y cm/in · descanso por defecto · 
 ## 4. Hoy
 - **Cabecera**: fecha, clima y título.
 - **Semana**: toca un día para ver su detalle o marcar descanso. Un punto indica entrenado o programado.
-- **Entreno de hoy**: rutina, ejercicios, series y duración; botón **Entrenar ahora**.
+- **Entreno de hoy**: rutina, ejercicios, series y duración; **botón redondo ▶** para empezar.
 - **Check-in de hoy**: peso, sueño, pasos y sensaciones.
 - **Widgets**
   - **Editar**: cada ficha muestra «−» para quitarla. Se reordena **arrastrando** (no hay flechas). Soltar una ficha sobre otra crea una **carpeta**.
@@ -101,19 +101,19 @@ Temas claro, oscuro y rosa · unidades kg/lb y cm/in · descanso por defecto · 
 - **+** y **···**: entreno libre, nueva rutina, importar con IA, programa conocido, historial, ejercicios, temporizador, indicaciones del plan, comparar rutinas.
 
 ## 6. Sesión en vivo
-**Arriba**: minimizar (la sesión sigue en curso), nombre, tiempo, kg y series hechas, ··· (herramientas) y **Terminar**.
+**Arriba**: ‹ volver (la sesión sigue en curso, queda como píldora sobre el menú), nombre, tiempo, kg y series hechas, ··· (herramientas) y **Terminar**.
 
 **Cada ejercicio es una tarjeta** plegable. La barra superior de la tarjeta tiene un tramo por serie y se pinta al completarlas. Al abrirla:
 - Nombre, demostración, ··· (opciones: reemplazar, mover, superserie, unilateral, quitar, etc.).
 - Indicaciones del coach y tempo.
-- Cronómetro de descanso, comparación con la vez anterior («Ant:») y **+ Nota**.
+- Cronómetro de descanso, tabla Serie · kg · Repes · RIR · ✓ y **+ Nota**.
 - Tabla: **Serie · Anterior · kg · Repes · RIR · ✓**.
   - Tocar el número de serie cambia su tipo; mantener pulsado abre más opciones (nota, foto, unidad, borrar, mover).
   - Tocar kg, repes o RIR abre una rueda de selección.
   - Tocar ✓ marca la serie, la colorea y arranca el descanso.
 - **Agregar serie**.
 
-**Barra de descanso**: −15 s · tiempo · +15 s · Omitir.
+**Barra de descanso**: Descanso · tiempo · −15 s · +15 s · Omitir.
 
 **Tipos de serie**: calentamiento, trabajo, top set, al fallo, back-off, drop set, rest-pause, AMRAP, cluster, VMA (isométrico final), isométrico medio, pre-fatiga, densidad y FST-7.
 
@@ -185,6 +185,8 @@ Calendario del coach (semana, mes, temporada; reservas y eventos), alumnos, equi
 ---
 
 ## 11. Configuración (avatar)
+
+Arriba: tres tarjetas de apariencia (**Claro · B&N, Oscuro, Rosado**) que cambian el tema con un toque.
 - **Cuenta**: perfil y suscripción.
 - **Entreno**: descanso por defecto, avisos al terminar, fórmula de 1RM.
 - **General**: apariencia, unidades, dispositivos y salud, Mi IA, botón flotante.
@@ -200,7 +202,7 @@ Calendario del coach (semana, mes, temporada; reservas y eventos), alumnos, equi
 ## 12. Tareas frecuentes
 | Quiero… | Camino |
 |---|---|
-| Entrenar hoy | Hoy → Entrenar ahora → gimnasio → marcar ✓ → Terminar |
+| Entrenar hoy | Hoy → ▶ → gimnasio → marcar ✓ → Terminar |
 | Anotar mi peso | Hoy → Check-in de hoy |
 | Ver un indicador de salud | Progreso → Salud → tocar la ficha |
 | Comparar mi recuperación con el mes pasado | Progreso → Salud → Tendencias → 30 d → Anterior |
