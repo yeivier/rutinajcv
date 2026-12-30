@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v674";
+const BUILD = "v675";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7674,11 +7674,11 @@ function arrastrable(clave, ids, i, alSoltar, opts) {
   };
   return {
     onTouchStart: (e) => {
-      const t = e.touches[0]; if (!t) return;
+      const t = e.touches[0]; if (!t || !e.currentTarget.contains(e.target)) return;
       empezar(e.currentTarget, t.clientX, t.clientY);
     },
     onMouseDown: (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || !e.currentTarget.contains(e.target)) return;
       empezar(e.currentTarget, e.clientX, e.clientY);
     },
     // Evita que el tap que sigue a un arrastre (o cualquier tap en edición)
@@ -7751,15 +7751,60 @@ const OrderDoneBar = ({ show, onDone }) => show ? (
   </div>
 ) : null;
 // Columna de tarjetas reordenables (mantener pulsado y arrastrar): `items` = [{ key, node }]; lo falso se omite.
-const OrdenCol = ({ clave, items, gap = 16, modoOrden, setModoOrden }) => (
-  <>
-    <div className="ord-group">
-      <OrderableGrid clave={clave} cols={1} gap={gap} modoOrden={modoOrden} setModoOrden={setModoOrden} render={(it) => it.node}
-        items={items.filter((x) => x && x.node)} />
-    </div>
-    <OrderDoneBar show={modoOrden === clave} onDone={() => setModoOrden(null)} />
-  </>
-);
+const leerOrg = (clave) => { try { const j = JSON.parse(localStorage.getItem("fj-org-" + clave) || "null"); if (j && Array.isArray(j.carpetas)) return j; } catch {} return { orden: null, carpetas: [] }; };
+// Cualquier sección: mantener pulsado = tiemblan; arrastrar ordena; soltar una sobre otra crea una carpeta.
+const OrdenCol = ({ clave, items, gap = 16, cols = 1 }) => {
+  const [modo, setModo] = useState(null);
+  const [org, setOrg] = useState(() => leerOrg(clave));
+  const [abierta, setAbierta] = useState(null);
+  useExitEditOnOutside(!!modo, () => setModo(null));
+  const vivos = items.filter((x) => x && x.node);
+  const porK = new Map(vivos.map((x) => [x.key, x]));
+  const carpetas = org.carpetas.filter((c) => c.items.some((k) => porK.has(k)));
+  const dentro = new Set(carpetas.flatMap((c) => c.items));
+  const lista = [...vivos.filter((x) => !dentro.has(x.key)), ...carpetas.map((c) => ({ key: "f:" + c.id, carpeta: c }))];
+  const keys = lista.map((x) => x.key);
+  const orden = reconcileOrd(org.orden || loadOrdIds(clave, keys), keys);
+  const guardar = (o, car) => { const n = { orden: o, carpetas: car }; setOrg(n); try { localStorage.setItem("fj-org-" + clave, JSON.stringify(n)); } catch {} };
+  const puedeUnir = (a, b) => a !== b && !a.startsWith("f:");
+  const unir = (a, b) => {
+    if (!puedeUnir(a, b)) return;
+    if (b.startsWith("f:")) guardar(orden.filter((k) => k !== a), org.carpetas.map((c) => "f:" + c.id === b ? { ...c, items: [...c.items, a] } : c));
+    else { const id = uid(); guardar(orden.filter((k) => k !== a).map((k) => k === b ? "f:" + id : k), [...org.carpetas, { id, nombre: "Carpeta", items: [b, a] }]); setAbierta(id); }
+  };
+  const sel = carpetas.find((c) => c.id === abierta);
+  const sacar = (k) => {
+    const resto = sel.items.filter((x) => x !== k), f = "f:" + sel.id, o = [...orden], p = o.indexOf(f);
+    if (resto.filter((x) => porK.has(x)).length <= 1) { o.splice(p, 1, ...resto, k); guardar(o, org.carpetas.filter((c) => c.id !== sel.id)); setAbierta(null); }
+    else { o.splice(p + 1, 0, k); guardar(o, org.carpetas.map((c) => c.id === sel.id ? { ...c, items: resto } : c)); }
+  };
+  return (
+    <>
+      <div className="ord-group">
+        <OrderableGrid clave={clave} cols={cols} gap={gap} modoOrden={modo} setModoOrden={setModo} orden={orden} onOrden={(o) => guardar(o, org.carpetas)} onUnir={unir} puedeUnir={puedeUnir}
+          items={lista.map((x) => ({ ...x }))}
+          render={(it) => it.carpeta
+            ? <CarpetaFicha nombre={it.carpeta.nombre} iconos={it.carpeta.items.map((k) => porK.get(k) && (porK.get(k).Icon || LayoutGrid)).filter(Boolean).slice(0, 4)} onAbrir={() => setAbierta(it.carpeta.id)} />
+            : <div style={{ minWidth: 0, height: "100%" }}>{it.node}</div>} />
+      </div>
+      <Sheet open={!!sel} onClose={() => setAbierta(null)} title="" tall>
+        {sel && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <input value={sel.nombre} maxLength={24} aria-label="Nombre de la carpeta" onChange={(e) => guardar(orden, org.carpetas.map((c) => c.id === sel.id ? { ...c, nombre: e.target.value } : c))}
+              style={{ textAlign: "center", fontSize: 22, fontWeight: 800, background: "transparent", border: "none", outline: "none", color: P.text, width: "100%" }} />
+            {sel.items.filter((k) => porK.has(k)).map((k) => (
+              <div key={k} style={{ position: "relative" }}>
+                {porK.get(k).node}
+                <button onClick={() => sacar(k)} aria-label="Sacar de la carpeta" style={{ position: "absolute", top: -8, left: -8, width: 28, height: 28, borderRadius: 14, background: P.text, color: P.s1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}><X size={15} strokeWidth={3} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Sheet>
+      <OrderDoneBar show={modo === clave} onDone={() => setModo(null)} />
+    </>
+  );
+};
 function useExitEditOnOutside(active, onExit) {
   useEffect(() => {
     if (!active) return;
@@ -11988,9 +12033,9 @@ const DayPreviewSheet = ({ day, open, onClose, onContinue, onStart, history, war
   const reps = (e) => { const v = [...new Set((e.sets || []).map((s) => (s.repsT || "").trim()).filter(Boolean))]; return v.length ? v.join(" / ") : null; };
   const warm = (warmup || "").trim();
   return (
-    <Sheet open={open} onClose={onClose} title={day ? day.name : "Sesión"} tall>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ fontSize: 13.5, color: P.faint2 }}>
+    <Sheet open={open} onClose={onClose} title={day ? day.name : "Sesión"}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: "0 6px" }}>
+        <div style={{ fontSize: 12.5, color: P.faint2 }}>
           {exs.length} ejercicio{exs.length !== 1 ? "s" : ""} · {totalSets} series
           {lastDone ? ` · última vez ${fmtDate(lastDone.date)}` : " · nunca realizada"}
         </div>
@@ -12023,32 +12068,30 @@ const DayPreviewSheet = ({ day, open, onClose, onContinue, onStart, history, war
         )}
         {exs.length === 0 ? (
           <Empty icon={Dumbbell} title="Sin ejercicios" body="Este día no tiene ejercicios cargados todavía." />
-        ) : exs.map((e, ei) => {
-          const gi = exGroupInfo(exs, ei);
-          const r = reps(e);
-          return (
-            <div key={e.id || ei} style={{ display: "flex", alignItems: "flex-start", gap: 12,
-              padding: "12px 14px", borderRadius: R_TILE, background: P.s3, border: `1px solid ${P.line}` }}>
-              <span style={{ flexShrink: 0, minWidth: 30, height: 30, borderRadius: 9, padding: "0 4px",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                background: P.accWell, color: P.ember, fontWeight: 800, fontSize: 13 }}>{gi.posLabel}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                {gi.first && gi.kind && (
-                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase",
-                    color: P.faint2, marginBottom: 2 }}>{GROUP_KINDS[gi.kind].label}{gi.rounds > 1 ? ` · ${gi.rounds} rondas` : ""}</div>
-                )}
-                <div style={{ fontSize: 15.5, fontWeight: 800, color: P.text, lineHeight: 1.25 }}>{e.name || "Ejercicio sin nombre"}</div>
-                <div style={{ fontSize: 12.5, color: P.faint, marginTop: 1 }}>
-                  {(e.sets || []).length} serie{(e.sets || []).length !== 1 ? "s" : ""}{r ? ` · ${r} reps` : ""}{e.muscle ? ` · ${e.muscle}` : ""}
+        ) : (
+          <div>
+            {exs.map((e, ei) => {
+              const gi = exGroupInfo(exs, ei), r = reps(e), ns = (e.sets || []).filter((x) => x.type !== "warmup").length;
+              return (
+                <div key={e.id || ei} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: ei ? `0.5px solid ${P.line}` : "none" }}>
+                  <span aria-hidden className="num" style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, border: `1.5px solid ${P.faint}`, color: P.faint, fontSize: 10.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{ei + 1}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: P.text, lineHeight: 1.3 }}>{e.name || "Ejercicio sin nombre"}</div>
+                    <div style={{ fontSize: 11.5, color: P.faint }}>{[gi.first && gi.kind ? GROUP_KINDS[gi.kind].label : null, e.muscle].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div className="num" style={{ flexShrink: 0, textAlign: "right" }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: P.text }}>{ns || (e.sets || []).length} series</div>
+                    {r && <div style={{ fontSize: 11, color: P.faint, maxWidth: 110 }}>{r.split(" / ").join(" · ")}</div>}
+                  </div>
                 </div>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
         <div style={{ height: 2 }} />
-        <div style={{ position: "sticky", bottom: 0, display: "flex", gap: 8, alignItems: "stretch", paddingTop: 6, background: P.s1 }}>
-          <Btn kind="ember" onClick={() => { if (sede && onStart) { recordarGimnasio(sede); onStart(sede); } else onContinue(); }} style={{ flex: 1 }}>
-            <Play size={16} fill="currentColor" /> Empezar{sede ? ` · ${sede}` : ""}
+        <div style={{ position: "sticky", bottom: 0, display: "flex", gap: 8, alignItems: "stretch", paddingTop: 6, background: P.bg }}>
+          <Btn kind="ember" onClick={() => { if (sede && onStart) { recordarGimnasio(sede); onStart(sede); } else onContinue(); }} style={{ flex: 1, padding: "13px 16px", fontSize: 15, whiteSpace: "nowrap", overflow: "hidden" }}>
+            <Play size={14} fill="currentColor" /> Empezar
           </Btn>
           {sede && (
             <button onClick={onContinue} aria-label="Cambiar de gimnasio" title="Cambiar de gimnasio"
@@ -13125,8 +13168,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
     return (
       <div key={key} style={{ marginTop: 12 }}>
         <button onClick={() => setHistAbiertos((prev) => { const n = new Set(prev); if (n.has(key)) n.delete(key); else n.add(key); return n; })} aria-expanded={abiertoH} aria-label={`Historial de ${ex.name}`}
-          style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", padding: "10px 12px", borderRadius: 14, background: SES.campo, border: `1px solid ${SES.line}`, color: SES.ink }}>
-          <History size={16} color={SES.faint} style={{ flexShrink: 0 }} />
+          style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", padding: "10px 2px", background: "none", border: "none", borderTop: `0.5px solid ${SES.line}`, color: SES.ink }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.35 }}>
             <span style={{ color: SES.faint }}>{fmtDate(last.date)} · </span>
             <span style={{ fontWeight: 700 }}>{lineaSets(last.sets) || "sin series"}</span>
@@ -13140,7 +13182,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </button>
         {abiertoH && (
           <div className="deployIn" style={{ marginTop: 6 }}>
-            <HistoryRows entries={en.slice(-4)} onOpenImg={setViewImg} sessions={history.sessions} />
+            <HistorialLimpio entries={en.slice(-4)} onOpenImg={setViewImg} />
             {en.length > 4 && (
               <button onClick={() => setHistEx(ei)} style={{ fontSize: 12.5, fontWeight: 700, color: SES.dim, padding: "6px 2px" }}>Ver las {en.length} sesiones</button>
             )}
@@ -14584,7 +14626,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           onError && onError(`Reemplazado por ${pick.name}`);
         }} />
       <Sheet open={histEx != null} onClose={() => setHistEx(null)} title={histEx != null ? `Historial · ${exs[histEx].name}` : "Historial"} tall>
-        <ExHistorySheetInline entries={histEx != null ? exEntries(history, exs[histEx]) : []} onOpenImg={setViewImg} sessions={history.sessions} />
+        <HistorialLimpio entries={histEx != null ? exEntries(history, exs[histEx]) : []} onOpenImg={setViewImg} />
         {histEx != null && saveHistory && (
           <button onClick={() => setVincularOpen(true)}
             style={{ width: "100%", marginTop: 6, padding: "14px 16px", borderRadius: 20, background: P.s2, color: P.dim, fontSize: 14.5, fontWeight: 700, textAlign: "left", display: "flex", alignItems: "center", gap: 10 }}>
@@ -15232,7 +15274,11 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
         )}
         <ProgramasSheet open={programasOpen} onClose={() => setProgramasOpen(false)}
           onCopiar={copiarPrograma} />
-        {(() => {
+        <Sheet open={periodoOpen} onClose={() => setPeriodoOpen(false)} title="Periodización" tall>
+          <PeriodizacionView plan={plan} savePlan={savePlan} history={history} toast={toast} />
+        </Sheet>
+        <OrdenCol clave="entrenar" gap={18} items={[
+          { key: "meso", Icon: TrendingUp, node: (() => {
           const ms = currentMesociclo(plan);
           if (!ms || !(ms.weeks || []).length) return null;
           const act = Math.min(ms.current || 0, ms.weeks.length - 1);
@@ -15253,12 +15299,8 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               </div>
             </div>
           );
-        })()}
-        <Sheet open={periodoOpen} onClose={() => setPeriodoOpen(false)} title="Periodización" tall>
-          <PeriodizacionView plan={plan} savePlan={savePlan} history={history} toast={toast} />
-        </Sheet>
-        {/* Lo siguiente, a un toque: el día que toca, con su botón de empezar. */}
-        {!active && proximo && (
+        })() },
+          { key: "hoy", Icon: Play, node: !active && proximo && (
           <div style={{ background: P.s1, borderRadius: 22, padding: "18px 18px 16px", marginBottom: 20 }}>
             <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint }}>{proximo._hoy ? "Hoy toca" : "Siguiente"} · {proximo._rutina}</div>
             <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.15, marginTop: 6, overflowWrap: "anywhere" }}>{proximo.name}</div>
@@ -15271,8 +15313,8 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               <Play size={18} fill="currentColor" /> Empezar entrenamiento
             </button>
           </div>
-        )}
-        {plan.days.length === 0 ? (
+        ) },
+          { key: "dias", Icon: Dumbbell, node: <div>{plan.days.length === 0 ? (
           <Empty icon={Dumbbell} title="Aún no hay rutina" body="Tu coach todavía no carga días de entrenamiento. Pídele que entre en modo Coach y arme el plan." />
         ) : (
           <>
@@ -15303,7 +15345,8 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               </div>
             ))}
           </>
-        )}
+        )}</div> },
+        ]} />
 
         <GymPickerSheet open={cambiandoGym} dayName="" onClose={() => setCambiandoGym(false)}
           onElegir={(g) => { setGymDef(g); setCambiandoGym(false); }} />
@@ -17385,7 +17428,8 @@ const leerWidgets = () => { const vacio = { orden: [], ocultos: [], extra: ["des
 const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify(w)); } catch {} };
 /* ═══ HOY — diseño de referencia (iPhone): cabecera con fecha y clima, tira semanal, entreno, estado corporal y cuatro fichas ═══ */
 // Arriba quedan fijos el entreno, el check-in y el último entreno; todo lo demás vuelve a ser ficha (anillos, clima, calendario…). calsueno/esfuerzo ya se ven en «Estado corporal».
-const HOY_FIJOS = ["entreno", "checkin", "calsueno", "esfuerzo", "ultimo", "reto", "competencia"];
+const HOY_FIJOS = ["calsueno", "esfuerzo", "reto", "competencia"];
+const HOY_CABEZA = ["entreno", "checkin", "estado", "ultimo"];
 const ORDEN_FICHAS = ["clima", "calendario", "peso", "sueno", "pasos", "volumen", "alimentos", "dispositivos", "racha", "comidas", "recup", "descanso"];
 const HoyEncabezado = ({ onAbrir }) => {
   const { pos } = usePosicion();
@@ -18020,6 +18064,16 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     }
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t }; });
+  if (WID.entreno) WID.entreno.full = true;
+  if (WID.ultimo) { WID.ultimo.full = true; WID.ultimo.opcional = false; }
+  if (ciDoneCount < 4) WID.checkin = { Icon: Check, label: "Check-in", full: true, nodo: (
+            <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
+              <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
+              <span style={{ flex: 1, fontSize: 19, fontWeight: 700 }}>Check-in de hoy</span>
+              <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
+              <ChevronRight size={18} color={P.chevron || P.faint} />
+            </button>) }; else delete WID.checkin;
+  WID.estado = { Icon: HeartPulse, label: "Estado corporal", full: true, nodo: <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} /> };
   const carpetas = wCfg.carpetas || [];
   const enCarpeta = new Set(carpetas.flatMap((c) => c.items));
   carpetas.forEach((c) => { WID["f:" + c.id] = { Icon: FolderOpen, label: c.nombre || "Carpeta", carpeta: c }; });
@@ -18027,7 +18081,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   const habilitado = (k) => !!WID[k] && k !== "semana" && k !== "records" && !HOY_FIJOS.includes(k) && !enCarpeta.has(k) && (!esOpc(k) || wCfg.extra.includes(k));
   const idsTodos = Object.keys(WID);
   const ordenBase = wCfg.orden.length ? wCfg.orden : ORDEN_FICHAS;
-  const idsOrden = [...ordenBase.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !ordenBase.includes(k))];
+  const idsOrden = [...HOY_CABEZA.filter((k) => habilitado(k) && !ordenBase.includes(k)), ...ordenBase.filter(habilitado), ...idsTodos.filter((k) => habilitado(k) && !ordenBase.includes(k) && !HOY_CABEZA.includes(k))];
   const idsVisibles = idsOrden.filter((k) => !wCfg.ocultos.includes(k));
   const setW = (orden, ocultos, extra, car) => { const n = { orden, ocultos, extra: extra || wCfg.extra, carpetas: car || wCfg.carpetas || [] }; setWCfg(n); guardarWidgets(n); };
   const mover = (k, dlt) => { const o = [...idsOrden], i = o.indexOf(k), j = i + dlt; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setW(o, wCfg.ocultos); };
@@ -18245,24 +18299,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             : tv && <TileHoy key="v" label="Volumen semanal" value={tv.value} unit={tv.unit} Icon={Dumbbell} sub={tv.meta.l2} onClick={tv.on} />,
         ].filter(Boolean);
         // Todas las fichas de Hoy se pueden reordenar manteniendo pulsado (el orden queda guardado en este teléfono).
-        const bloques = [
-          WID.entreno && { key: "entreno", span: "full", node: WID.entreno.nodo },
-          ciDoneCount < 4 && { key: "checkin", span: "full", node: (
-            <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
-              <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
-              <span style={{ flex: 1, fontSize: 19, fontWeight: 700 }}>Check-in de hoy</span>
-              <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
-              <ChevronRight size={18} color={P.chevron || P.faint} />
-            </button>) },
-          { key: "estado", span: "full", node: <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} /> },
-          WID.ultimo && { key: "ultimo", span: "full", node: WID.ultimo.nodo },
-        ].filter(Boolean);
         return (
           <>
-            <div className="ord-group">
-              <OrderableGrid clave={claveHome + "-fijos"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden} items={bloques}
-                render={(it) => <div style={{ minWidth: 0, height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: "minmax(0,1fr)" }}>{it.node}</div>} />
-            </div>
             {widgetsNodo}
           </>
         );
@@ -19000,6 +19038,8 @@ const MetricSheet = ({ open, onClose, title, serie, unit = "", kind = "line", de
   return (
     <Sheet open={open} onClose={onClose} title={title} tall>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {all.length > 0 && (() => { const u = all[all.length - 1]; const top = goal || Math.max(...all.map((x) => x.v), 1);
+          return <AnilloHeroe pct={(u.v / top) * 100} valor={`${fmt(u.v)}${unit === "%" ? "%" : ""}`} nombre={unit && unit !== "%" ? unit : title} fecha={u.date ? fmtDate(u.date) : ""} />; })()}
         {all.length >= 8 && (
           <div style={{ display: "flex", gap: 6 }}>
             {RANGOS_METRICA.map((r) => (
@@ -20099,226 +20139,120 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
   );
 };
 
-const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
-  const { rendered, closing } = useMountedWhileOpen(open, DUR_SHEET);
-  const [vista, setVista] = useState("hoy");        // "hoy" | "tend"
-  const [met, setMet] = useState("rec");
-  const [per, setPer] = useState("S");               // S | M | 6M
-  const [off, setOff] = useState(0);
-  const [menu, setMenu] = useState(false);
-  const [foco, setFoco] = useState("rec");
-  useEffect(() => { if (open) { setVista("hoy"); setMet("rec"); setPer("S"); setOff(0); setMenu(false); setFoco(REC_METRICAS[focoInicial] ? focoInicial : "rec"); } }, [open]); // eslint-disable-line
-  const por = useMemo(() => recSeries(history || {}), [history]);
-  if (!rendered) return null;
-  // Se ancla al día más reciente con datos: si lo último importado es de hace semanas, se muestra eso (con aviso) y no un panel vacío.
-  const hoyReal = diaCL(Date.now());
-  const hoyKey = recAncla(por);
-  const desactualizado = hoyKey < hoyReal;
-  const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
-  const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
-  const base30 = (m) => recMedia(recRango(por[m], recAddDias(hoyKey, -30), recAddDias(hoyKey, -1)));
-  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "#000000", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
-  const cab = (titulo, atras) => (
-    <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
-      <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
-      <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
+// Anillo grande del detalle: el mismo en todas las fichas.
+const AnilloHeroe = ({ pct, valor, nombre, fecha }) => (
+  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+    <Anillo pct={pct} size={220} stroke={11} color={ACC_ALL ? LIMA : P.text}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, lineHeight: 1 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".3em", color: P.faint }}>FORJA</span>
+        <span className="num" style={{ fontSize: String(valor).length > 5 ? 40 : 56, fontWeight: 800, color: P.text }}>{valor}</span>
+        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".2em", textTransform: "uppercase", color: ACC_ALL ? LIMA : P.text, maxWidth: 170, textAlign: "center" }}>{nombre}</span>
+      </span>
+    </Anillo>
+    {fecha && <span className="num" style={{ fontSize: 13, color: P.faint, letterSpacing: ".06em", textTransform: "uppercase" }}>{fecha}</span>}
+  </div>
+);
+const RANGOS_DATO = [[7, "7D"], [30, "30D"], [90, "90D"], [180, "6M"], [0, "Todo"]];
+const chipRango = (on) => ({ flex: 1, height: 34, borderRadius: 17, fontSize: 13, fontWeight: 800, background: on ? (ACC_ALL ? LIMA : P.text) : P.s2, color: on ? P.bg : P.dim });
+const txtDato = (m, v) => v == null ? "—" : m === "horas" ? `${recNum(v, 1)}h` : m === "pasos" ? (v >= 1000 ? `${recNum(v / 1000, 1)}k` : String(Math.round(v))) : (m === "rec" || m === "sueno") ? `${Math.round(v)}%` : recNum(v, REC_METRICAS[m].dec);
+const serieDato = (por, m, desde, hasta) => Object.keys(por[m]).sort().filter((k) => (!desde || k >= desde) && (!hasta || k <= hasta)).map((k) => ({ date: k + "T12:00:00", d: fmtDate(k + "T12:00:00"), v: por[m][k] }));
+
+// Tendencias: todos los gráficos juntos, con rango a elegir y comparación contra el periodo anterior.
+const TendenciasTodas = ({ por, ancla }) => {
+  const [dias, setDias] = useState(30);
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const manual = !!(desde || hasta);
+  const fin = manual ? (hasta || ancla) : ancla;
+  const ini = manual ? desde : (dias ? recAddDias(ancla, -(dias - 1)) : "");
+  const largo = ini ? Math.max(1, Math.round((new Date(fin) - new Date(ini)) / 864e5) + 1) : 0;
+  const prevIni = largo ? recAddDias(ini, -largo) : "", prevFin = largo ? recAddDias(ini, -1) : "";
+  const fecha = { flex: 1, minWidth: 0, height: 38, borderRadius: 12, border: "none", background: P.s2, color: P.text, padding: "0 10px", fontSize: 14 };
+  const lista = REC_ORDEN.filter((m) => Object.keys(por[m]).length);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", gap: 6 }}>
+        {RANGOS_DATO.map(([d, l]) => <button key={l} onClick={() => { setDias(d); setDesde(""); setHasta(""); }} aria-pressed={!manual && dias === d} style={chipRango(!manual && dias === d)}>{l}</button>)}
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <input type="date" aria-label="Desde" value={desde} max={ancla} onChange={(e) => setDesde(e.target.value)} style={fecha} />
+        <span style={{ color: P.faint }}>→</span>
+        <input type="date" aria-label="Hasta" value={hasta} max={ancla} onChange={(e) => setHasta(e.target.value)} style={fecha} />
+      </div>
+      {lista.map((m) => {
+        const cfg = REC_METRICAS[m], serie = serieDato(por, m, ini, fin);
+        const prom = recMedia(serie.map((x) => x.v)), ant = largo ? recMedia(serieDato(por, m, prevIni, prevFin).map((x) => x.v)) : null;
+        const delta = prom != null && ant ? Math.round(((prom - ant) / ant) * 100) : null;
+        return (
+          <Card key={m} style={{ padding: "14px 14px 8px" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: P.text }}>{cfg.n}</span>
+              <span className="num" style={{ fontSize: 17, fontWeight: 800 }}>{txtDato(m, prom)}</span>
+              {delta != null && <span className="num" style={{ fontSize: 12.5, fontWeight: 800, color: P.faint }}>{delta > 0 ? "↑" : delta < 0 ? "↓" : "="} {Math.abs(delta)}%</span>}
+            </div>
+            {serie.length > 1 ? <ScrubChart data={serie} unit={cfg.unit} color={ACC_ALL ? LIMA : P.text} kind={cfg.bar ? "bar" : "line"} dec={cfg.dec} height={120} />
+              : <div style={{ fontSize: 13, color: P.faint, padding: "10px 0" }}>Sin datos en este rango</div>}
+          </Card>
+        );
+      })}
     </div>
   );
-  const tarjeta = { background: "#1C1C1E", border: "1px solid #2C2C2E", borderRadius: 28 };
-  const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
+};
 
-  let cuerpo;
-  if (!hayDatos) {
-    cuerpo = (
-      <div style={{ ...bg }}>
-        {cab("Hoy", onClose)}
-        <div style={{ ...tarjeta, margin: "40px 20px", padding: 26, textAlign: "center", color: "#BDBDBD", fontSize: 16, lineHeight: 1.5 }}>
-          Todavía no hay datos de recuperación. Conecta tu reloj o importa su archivo desde Más → Dispositivos y aquí verás tu anillo, tus métricas y tus tendencias.
-        </div>
-      </div>
-    );
-  } else if (vista === "hoy") {
-    const fk = REC_METRICAS[foco] ? foco : "rec", cfgF = REC_METRICAS[fk];
-    const rv = fk === "rec" ? valorHoy("rec") : recUltimo(por, fk, hoyKey);
-    const pctF = rv == null ? 0 : Math.max(0, Math.min(100, (rv / cfgF.ringMax) * 100));
-    const col = rv != null ? (fk === "rec" ? recZona(rv) : cfgF.color) : "#555";
-    const R = 136, C = 2 * Math.PI * R;
-    const filas = ["hrv", "rhr", "resp", "sueno"].map((m) => {
-      const cfg = REC_METRICAS[m], v = valorHoy(m), b = base30(m);
-      let flecha = null;
-      if (v != null && b != null) {
-        const d = v - b, umbral = Math.max(0.0001, Math.abs(b) * 0.01);
-        if (Math.abs(d) < umbral) flecha = { t: "●", c: "#8A8A8A" };
-        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? "#8A8A8A" : bueno ? "#34D85D" : "#FFE06B" }; }
-      }
-      return { m, cfg, v, b, flecha };
-    });
-    cuerpo = (
-      <div style={bg}>
-        {cab(desactualizado ? "Último dato" : "Hoy", onClose)}
-        <button onClick={() => { setMet(fk); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} key={fk} className="tabIn"
-          style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: "#fff" }}>
-          <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
-            <circle cx="150" cy="150" r={R} fill="none" stroke="#2C2C2E" strokeWidth="22" />
-            <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${(pctF / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
-          </svg>
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ fontSize: 22, letterSpacing: ".2em", color: "#8A8A8A", fontWeight: 700 }}>{BRAND.name}</div>
-            <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 800, lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
-            <div style={{ fontSize: fk === "rec" ? 19 : 17, fontWeight: 800, letterSpacing: ".16em" }}>{cfgF.etq}</div>
-            {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: "#8A8A8A", marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
-          </div>
-        </button>
-        <div style={{ display: "flex", justifyContent: "space-around", gap: 6, margin: "20px 14px 0" }}>
-          {REC_ANILLOS.map((m) => {
-            const c = REC_METRICAS[m], v = m === "rec" ? valorHoy("rec") : recUltimo(por, m, hoyKey);
-            const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || "#8A8A8A";
-            const on = m === fk;
-            return (
-              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#2C2C2E" : "transparent", border: `1px solid ${on ? "#2C2C2E" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
-                <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
-                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
-              </button>
-            );
-          })}
-        </div>
-        {desactualizado && (
-          <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: "#BDBDBD", lineHeight: 1.45 }}>
-            Último dato: <b style={{ color: "#fff" }}>{recFechaCorta(hoyKey)}</b> Importa un archivo más reciente de WHOOP (Más → Dispositivos) para actualizar.
-          </div>
-        )}
-        <div style={{ ...tarjeta, margin: "26px 18px 0", padding: "6px 20px 14px" }}>
-          {filas.map((f, i) => (
-            <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? "1px solid #232323" : "none" }}>
-              <f.cfg.Icon size={26} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
-              <div style={{ flex: 1, fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{f.cfg.n}</div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-                  <span className="num" style={{ fontSize: 30, fontWeight: 800 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
-                  {f.flecha && <span style={{ color: f.flecha.c, fontSize: 13 }}>{f.flecha.t}</span>}
-                </div>
-                <div className="num" style={{ fontSize: 17, color: "#8A8A8A", fontWeight: 700 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
-              </div>
-            </div>
-          ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#2C2C2E", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
-            <span style={{ color: "#34D85D", fontSize: 11 }}>▲</span><span style={{ color: "#FFE06B", fontSize: 11, marginLeft: -6 }}>▼</span>
-            <span><b style={{ color: "#fff", fontWeight: 700 }}>Hoy</b> vs. los últimos 30 días</span>
-          </div>
-        </div>
-        <div style={{ fontSize: 30, fontWeight: 800, margin: "34px 22px 14px" }}>Tendencias semanales</div>
-        {REC_ORDEN.map((m) => {
-          const cfg = REC_METRICAS[m], s = semana(m), eje = recEje(m, s.pts);
-          if (!s.pts.some((v) => v != null)) return null;
-          return (
-            <button key={m} onClick={() => { setMet(m); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfg.nomCorto}`}
-              style={{ ...tarjeta, display: "block", width: "calc(100% - 36px)", margin: "0 18px 16px", padding: "20px 18px 10px", textAlign: "left", color: "#fff" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
-                <span style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase" }}>{cfg.n}</span>
-                <ChevronRight size={22} color="#9A9A9A" />
-              </div>
-              <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={cfg.lbl} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
-            </button>
-          );
-        })}
-      </div>
-    );
-  } else {
-    const cfg = REC_METRICAS[met], serie = por[met];
-    const largo = per === "S" ? 7 : per === "M" ? 30 : 182;
-    const fin = recAddDias(hoyKey, -off * largo), ini = recAddDias(fin, -(largo - 1));
-    const ptsDia = recRango(serie, ini, fin);
-    let pts = ptsDia, claves = ptsDia.map((_, i) => recAddDias(ini, i));
-    if (per === "6M") { pts = []; claves = []; for (let i = 0; i < 26; i++) { const a = ini && recAddDias(ini, i * 7); const sl = ptsDia.slice(i * 7, i * 7 + 7); pts.push(recMedia(sl)); claves.push(a); } }
-    const prom = recMedia(ptsDia);
-    const ant = recMedia(recRango(serie, recAddDias(ini, -largo), recAddDias(ini, -1)));
-    const reciente = recMedia(recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)));
-    const delta = prom != null && ant ? ((prom - ant) / Math.abs(ant)) * 100 : null;
-    const buenoDelta = delta == null || cfg.mejorAlto == null ? null : (delta >= 0) === cfg.mejorAlto;
-    const previo = recRango(serie, recAddDias(ini, -30), recAddDias(ini, -1)).filter((v) => v != null);
-    let rango = null;
-    if (!cfg.bar && previo.length >= 3) { const mu = previo.reduce((a, b) => a + b, 0) / previo.length; const sd = Math.sqrt(previo.reduce((a, b) => a + (b - mu) ** 2, 0) / previo.length); rango = [mu - sd, mu + sd]; }
-    const nDias = ptsDia.filter((v) => v != null).length;
-    const lblPer = per === "S" ? "la semana anterior" : per === "M" ? "el mes anterior" : "los 6 meses anteriores";
-    let frase = "";
-    if (prom == null) frase = `No hay datos de ${cfg.nomCorto} en este periodo.`;
-    else if (met === "rec") frase = reciente == null ? `Durante este periodo de ${largo} días, tu recuperación promedio fue ${Math.round(prom)} %.` : `Durante este periodo de ${largo} días, tu recuperación promedio (${Math.round(prom)} %) fue ${Math.abs(prom - reciente) < 2 ? "similar al" : prom < reciente ? "inferior al" : "superior al"} promedio reciente (${Math.round(reciente)} %).`;
-    else if (rango) frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días estaba ${prom < rango[0] ? "por debajo de" : prom > rango[1] ? "por encima de" : "dentro de"} su rango típico (${Math.round(rango[0])} - ${Math.round(rango[1])}) en ese momento.`;
-    else if (cfg.meta != null) { const cum = ptsDia.filter((v) => v != null && v >= cfg.meta).length; frase = `Tu promedio de ${cfg.nomCorto} durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit} (${Math.round((prom / cfg.meta) * 100)} % de tu meta). Cumpliste la meta ${cum} de ${nDias} días con datos.`; }
-    else frase = `Tu ${cfg.nomCorto} promedio durante este periodo de ${largo} días fue ${recNum(prom, cfg.dec)} ${cfg.unit}.`;
-    const conteo = { v: 0, a: 0, r: 0 };
-    if (met === "rec") ptsDia.forEach((v) => { if (v == null) return; if (v >= 67) conteo.v++; else if (v >= 34) conteo.a++; else conteo.r++; });
-    const tot = conteo.v + conteo.a + conteo.r;
-    const rangoTxt = per === "S" || per === "M" || per === "6M" ? `${recFechaCorta(ini)}${String(ini).slice(0, 4) !== String(fin).slice(0, 4) ? " " + String(ini).slice(0, 4) : ""} – ${recFechaCorta(fin)} ${String(fin).slice(0, 4)}` : "";
-    cuerpo = (
-      <div style={bg}>
-        {cab("Vista de tendencias", () => { setMenu(false); setVista("hoy"); })}
-        <div style={{ position: "relative", margin: "10px 18px 0" }}>
-          <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: "#fff", textAlign: "left", background: "#161616" }}>
-            <cfg.Icon size={28} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1, fontSize: 19, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
-            <ChevronDown size={28} strokeWidth={3} style={{ transform: menu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
-          </button>
-          {menu && (
-            <div style={{ ...tarjeta, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, overflow: "hidden", background: "#161616" }}>
-              {REC_ORDEN.map((m) => (
-                <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 14, padding: "16px 20px", color: "#fff", textAlign: "left", background: m === met ? "#222" : "transparent", fontSize: 16, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>
-                  {React.createElement(REC_METRICAS[m].Icon, { size: 22, strokeWidth: 1.6, color: "#9A9A9A" })}{REC_METRICAS[m].n}
+const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
+  const [met, setMet] = useState("rec");
+  const [dias, setDias] = useState(30);
+  useEffect(() => { if (open) { setMet(REC_METRICAS[focoInicial] ? focoInicial : "rec"); setDias(30); } }, [open, focoInicial]); // eslint-disable-line
+  const por = useMemo(() => recSeries(history || {}), [history]);
+  const ancla = recAncla(por);
+  const tend = focoInicial === "tend";
+  const cfg = REC_METRICAS[met];
+  const claves = Object.keys(por[met]).filter((k) => k <= ancla).sort();
+  const kUlt = claves[claves.length - 1];
+  const v = kUlt ? por[met][kUlt] : null;
+  const max = cfg.ringMax || (claves.length ? Math.max(...claves.map((k) => por[met][k])) : 1);
+  const serie = serieDato(por, met, dias ? recAddDias(ancla, -(dias - 1)) : "", ancla);
+  const chips = [["rec", "Rec"], ["sueno", "Cal"], ["horas", "Sueño"], ["esfuerzo", "Esf"], ["pasos", "Pasos"]];
+  if (!chips.some(([k]) => k === met)) chips.push([met, cfg.nomCorto]);
+  const filas = [["hrv", "Variabilidad FC", "ms"], ["rhr", "FC en reposo", "lpm"], ["resp", "Frec. respiratoria", "rpm"]];
+  return (
+    <Sheet open={open} onClose={onClose} title={tend ? "Tendencias" : "Último dato"} tall>
+      {tend ? <TendenciasTodas por={por} ancla={ancla} /> : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <AnilloHeroe pct={v != null ? (v / max) * 100 : 0} valor={v == null ? "—" : met === "horas" ? `${recNum(v, 1)}h` : met === "pasos" ? Math.round(v).toLocaleString("es-CL") : txtDato(met, v)}
+            nombre={{ rec: "Recuperación", sueno: "Calidad del sueño", horas: "Sueño", esfuerzo: "Esfuerzo", pasos: "Pasos" }[met] || cfg.nomCorto}
+            fecha={kUlt ? fmtDate(kUlt + "T12:00:00") : ""} />
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))`, gap: 7 }}>
+            {chips.map(([k, l]) => {
+              const on = met === k, ks = Object.keys(por[k]).filter((x) => x <= ancla).sort();
+              return (
+                <button key={k} onClick={() => setMet(k)} aria-pressed={on} style={{ padding: "10px 2px", borderRadius: 14, background: on ? (ACC_ALL ? LIMA : P.text) : P.s2, color: on ? P.bg : P.text, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>
+                  <span className="num" style={{ fontSize: 14, fontWeight: 800 }}>{txtDato(k, ks.length ? por[k][ks[ks.length - 1]] : null)}</span>
+                  <span style={{ fontSize: 11.5, opacity: .7 }}>{l}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+          <Card style={{ overflow: "hidden" }}>
+            {filas.map(([k, l, u], i) => { const ks = Object.keys(por[k]).filter((x) => x <= ancla).sort(); return (
+              <div key={k} style={{ display: "flex", alignItems: "center", padding: "13px 16px", borderTop: i ? `0.5px solid ${P.line}` : "none" }}>
+                <span style={{ flex: 1, fontSize: 15, color: P.text }}>{l}</span>
+                <span className="num" style={{ fontSize: 15.5, fontWeight: 800 }}>{ks.length ? `${recNum(por[k][ks[ks.length - 1]], REC_METRICAS[k].dec)} ${u}` : "—"}</span>
+              </div>
+            ); })}
+          </Card>
+          {serie.length > 1 && (
+            <Card style={{ padding: "12px 12px 8px" }}>
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                {RANGOS_DATO.map(([d, l]) => <button key={l} onClick={() => setDias(d)} aria-pressed={dias === d} style={chipRango(dias === d)}>{l}</button>)}
+              </div>
+              <ScrubChart data={serie} unit={cfg.unit} color={ACC_ALL ? LIMA : P.text} kind={cfg.bar ? "bar" : "line"} dec={cfg.dec} height={170} />
+            </Card>
           )}
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
-            <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 700, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
-          </div>
-          <div role="tablist" style={{ display: "flex", background: "#2C2C2E", borderRadius: 18, padding: 5, border: "1px solid #2C2C2E", marginTop: 4 }}>
-            {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
-              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
-            ))}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "14px 20px 0" }}>
-          {delta != null ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? "#262626" : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? "#E0E0E0" : buenoDelta ? "#7BE08A" : "#FFE06B" }}>
-              <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
-            </span>
-          ) : <span />}
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, letterSpacing: ".06em" }}>
-            <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: "#fff", display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
-            <span style={{ whiteSpace: "nowrap" }}>{rangoTxt}</span>
-            <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: "#fff", display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
-          </div>
-        </div>
-        <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: "#F2F2F2" }}>{frase}</p>
-        {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 800, letterSpacing: ".14em", color: "#E0E0E0" }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
-        <div style={{ margin: "0 10px" }}>
-          <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={recColorDe(met)} fmt={cfg.lbl} rango={rango} {...recEje(met, pts)} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
-        </div>
-        {met === "rec" && tot > 0 && (
-          <div style={{ margin: "26px 20px 0" }}>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: "#9A9A9A", fontWeight: 700 }}>(DÍAS)</span></div>
-            <div style={{ display: "flex", gap: 4, height: 24, margin: "14px 0 16px" }}>
-              {[["v", "#34D85D"], ["a", "#FDCA17"], ["r", "#FF3533"]].map(([k, c]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], background: c }} />)}
-            </div>
-            {[["v", "#34D85D", "Verde (67-99%)"], ["a", "#FDCA17", "Amarillo (34-66%)"], ["r", "#FF3533", "Rojo (1-33%)"]].map(([k, c, lb]) => (
-              <div key={k} style={{ display: "flex", alignItems: "center", gap: 14, padding: "7px 0", fontSize: 21 }}>
-                <span style={{ width: 20, height: 20, background: c, flexShrink: 0 }} />
-                <b className="num" style={{ width: 44 }}>{conteo[k]}x</b><span style={{ color: "#F2F2F2" }}>{lb}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#242426" }}>
-          <div style={{ fontSize: 23, fontWeight: 800, marginBottom: 14 }}>¿Qué es {cfg.art}?</div>
-          {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
-        </div>
-      </div>
-    );
-  }
-  return <SheetPortal><div key={vista} className={closing ? "scrimOut" : "scrimIn"}>{cuerpo}</div></SheetPortal>;
+      )}
+    </Sheet>
+  );
 };
 
 // Dashboard de salud: todo lo que vive repartido en check-ins e
@@ -21027,15 +20961,17 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
             <button onClick={() => setPanel("gym")} aria-label="Filtrar por gimnasio" title="Filtrar por gimnasio"
               style={{ width: 50, height: 50, borderRadius: 14, background: P.s1, color: gymF !== "todos" ? TAB_ACTIVO : P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><SlidersHorizontal size={21} /></button>
           </div>
-          <EntrenoGrafico entries={entries} sessions={history.sessions} gym={gymF} onGym={setGymF} />
-          <ProximaSugerida plan={plan} entries={entries} name={(allEx.find((x) => x[0] === exId) || [])[1]} />
-          <FilasPlanas filas={[
+          <OrdenCol clave="progreso-entreno" gap={14} items={[
+            { key: "grafico", Icon: TrendingUp, node: <EntrenoGrafico entries={entries} sessions={history.sessions} gym={gymF} onGym={setGymF} /> },
+            { key: "proxima", Icon: ArrowUp, node: <ProximaSugerida plan={plan} entries={entries} name={(allEx.find((x) => x[0] === exId) || [])[1]} /> },
+            { key: "filas", Icon: History, node: <FilasPlanas filas={[
             { key: "ult", label: ultimaEtq, badge: ultimaBadge, onClick: () => setPanel("detalle") },
             { key: "vol", label: `Volumen total · ${history.sessions.length} sesiones`, value: `${Math.round(history.sessions.reduce((s, x) => s + (+x.volume || 0), 0)).toLocaleString("es-CL")} kg`, onClick: () => setPanel("volumen") },
             { key: "rec", label: "Récords", value: recentPRs.length ? String(recentPRs.length) : "—", onClick: () => setPanel("records") },
             { key: "res", label: "Resumen semanal y mensual", onClick: () => setPanel("resumen") },
             { key: "log", label: "Logros y nivel", onClick: () => setPanel("logros") },
             { key: "his", label: "Historial", onClick: () => setPanel("historial") },
+          ]} /> },
           ]} />
         </>
       )}
@@ -21081,12 +21017,19 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
 
       {sub === "salud" && (
         <>
-          <SaludAnillos history={history} onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} />
-          <CumplimientoNutri plan={plan} history={history} />
-          <FilasIOS grupos={[{ label: "Salud & IA", rows: [
+          <OrdenCol clave="progreso-salud" gap={14} items={[
+            { key: "anillos", Icon: HeartPulse, node: <SaludAnillos history={history} onAbrir={(k) => { setRecupFoco(k); setRecupOpen(true); }} /> },
+            { key: "tend", Icon: TrendingUp, node: <button onClick={() => { setRecupFoco("tend"); setRecupOpen(true); }} aria-label="Tendencias" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), color: P.text }}>
+            <TrendingUp size={20} />
+            <span style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Tendencias</span>
+            <ChevronRight size={18} color={P.chevron || P.faint} />
+          </button> },
+            { key: "cumpl", Icon: Utensils, node: (((plan && plan.nutrition) || {}).meals || []).length ? <CumplimientoNutri plan={plan} history={history} /> : null },
+            { key: "labs", Icon: Activity, node: <FilasIOS grupos={[{ label: "Salud & IA", rows: [
             { key: "labs", Icon: Activity, color: IOS_COL.teal, label: "Analítica", sub: "Historial de biomarcadores y peso", onClick: () => TOOLS.openLabs && TOOLS.openLabs() },
             { key: "exam", Icon: FileText, color: IOS_COL.verde, label: "Exámenes con IA", sub: "Análisis inteligente de biomarcadores", onClick: () => TOOLS.openExams && TOOLS.openExams() },
-          ] }]} />
+          ] }]} /> },
+          ]} />
         </>
       )}
 
@@ -21143,6 +21086,40 @@ const ProgressTabRouter = (props) => <ProgressTabMono {...props} />;
 // Historial por ejercicio, en filas ordenadas (sin una tarjeta por registro):
 // fecha y día a la izquierda, la mejor serie a la derecha y debajo las series
 // de trabajo en una sola línea de "kg×reps". El calentamiento se resume.
+// Historial compacto: una línea por sesión (fecha · series) y la diferencia con la anterior.
+const HistorialLimpio = ({ entries, onOpenImg }) => {
+  const num = (v) => String(v).replace(".", ",");
+  const serie = (en, x) => {
+    if (esCardio({ name: en.exName })) return `${x.reps} min`;
+    const w = +x.weight; const u = x.unit || "kg";
+    return x.weight !== "" && x.weight != null && isFinite(w) && w > 0 ? `${num(u === "lb" ? Math.round(kgToLb(w) * 10) / 10 : w)}×${x.reps}` : `${x.reps}`;
+  };
+  const trabajo = (en) => seriesDeTrabajo(en.sets || []).filter((x) => x.reps !== "" && x.reps != null);
+  const top = (en) => trabajo(en).reduce((m, x) => Math.max(m, +x.weight || 0), 0);
+  const lista = [...entries].reverse();
+  return (
+    <div>
+      {lista.map((en, i) => {
+        const ant = lista[i + 1]; const a = top(en), b = ant ? top(ant) : 0;
+        const d = a && b ? Math.round((a - b) * 10) / 10 : 0;
+        const notas = [en.comment, ...(en.sets || []).map((x) => x.comment)].filter(Boolean);
+        const fotos = [...(en.attachIds || []), ...(en.sets || []).flatMap((x) => x.attachIds || [])];
+        return (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "52px minmax(0,1fr) 38px", columnGap: 10, alignItems: "baseline", padding: "11px 2px", borderTop: i ? `0.5px solid ${P.line}` : "none" }}>
+            <span className="num" style={{ fontSize: 12.5, color: P.faint, whiteSpace: "nowrap" }}>{fmtDate(en.date)}</span>
+            <span className="num" style={{ display: "flex", flexWrap: "wrap", columnGap: 14, rowGap: 4, fontSize: 15, fontWeight: 700, color: P.text }}>
+              {trabajo(en).map((x, j) => <span key={j}>{serie(en, x)}{x.rir !== "" && x.rir != null && <sup style={{ fontSize: 10, color: P.faint, marginLeft: 1 }}>{x.rir}</sup>}</span>)}
+            </span>
+            <span className="num" style={{ fontSize: 12, fontWeight: 800, textAlign: "right", color: d > 0 ? (ACC_ALL ? LIMA : P.text) : P.faint }}>{d ? `${d > 0 ? "↑" : "↓"}${num(Math.abs(d))}` : ""}</span>
+            {notas.length > 0 && <span style={{ gridColumn: "2 / -1", fontSize: 12.5, color: P.faint, marginTop: 4, overflowWrap: "anywhere" }}>{notas.join(" · ")}</span>}
+            {fotos.length > 0 && <span style={{ gridColumn: "2 / -1", display: "flex", gap: 6, marginTop: 6, overflowX: "auto" }}>{fotos.map((id) => <AttachThumb key={id} id={id} onOpen={onOpenImg} size={40} />)}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 const HistoryRows = ({ entries, onOpenImg, sessions }) => {
   if (!entries || entries.length === 0) {
     return <Empty icon={History} title="Sin registros todavía" body="Cuando completes este ejercicio en una sesión, acá verás tus pesos, repeticiones y RIR anteriores." />;
@@ -22513,7 +22490,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
       <SectionSwitch items={[{ id: "comidas", label: "Comidas" }, { id: "suplementos", label: "Suplementos" }]} value={seg} onChange={setSeg} />
       {seg === "suplementos" && <SuppLista plan={plan} history={history} saveHistory={saveHistory} onOpenLabs={null} savePlan={savePlan} />}
       {seg === "comidas" && (<>
-      <div style={{ background: P.s1, borderRadius: 20, padding: "18px 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
+      <OrdenCol clave="nutricion" gap={14} items={[
+        { key: "meta", Icon: Utensils, node: <div style={{ background: P.s1, borderRadius: 20, padding: "18px 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <Anillo pct={pctKcal} size={104} stroke={10} color={LIMA}>
             <span style={{ textAlign: "center", lineHeight: 1.05 }}>
@@ -22540,9 +22518,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
             ))}
           </div>
         )}
-      </div>
-
-      {n.meals.length === 0 ? (
+      </div> },
+        { key: "comidas", Icon: Check, node: <div>{n.meals.length === 0 ? (
         <Card style={{ padding: "18px 0" }}>
           <Empty icon={Utensils} title="Sin plan de comidas" body="Tu coach aún no carga las comidas del plan." />
         </Card>
@@ -22584,7 +22561,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
             })}
           </div>
         </div>
-      )}
+      )}</div> },
+      ]} />
       </>)}
 
       {(() => {
@@ -27106,14 +27084,14 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
       {/* Panel, a lo esencial: cuatro cifras, lo que hay que atender y lo que
           pasó hoy. Los accesos y las listas largas viven en sus pestañas. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <MetricCard Icon={Users} label="Atletas" value={String(activeCount)} sub="sesiones por semana"
-            spark={teamSes.map((x) => x.v)} sparkKind="bar" onClick={() => setDetalle("equipo")} />
-          <MetricCard Icon={Check} label="Esta semana" value={`${withCheckin}/${activeCount}`} ring={checkinPct}
-            sub={checkinPct === 100 ? "todos entrenaron" : "entrenaron"} onClick={() => setDetalle("semana")} />
-          <MetricCard Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : "al día"} onClick={onOpenMensajes} />
-          <MetricCard Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : "al día"} onClick={onOpenCobros} />
-        </div>
+        <OrdenCol clave="panel-cifras" cols={2} gap={12} items={[
+          { key: "atletas", Icon: Users, node: <MetricCard Icon={Users} label="Atletas" value={String(activeCount)} sub="sesiones por semana"
+            spark={teamSes.map((x) => x.v)} sparkKind="bar" onClick={() => setDetalle("equipo")} /> },
+          { key: "semana", Icon: Check, node: <MetricCard Icon={Check} label="Esta semana" value={`${withCheckin}/${activeCount}`} ring={checkinPct}
+            sub={checkinPct === 100 ? "todos entrenaron" : "entrenaron"} onClick={() => setDetalle("semana")} /> },
+          { key: "mensajes", Icon: MessageSquare, node: <MetricCard Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : "al día"} onClick={onOpenMensajes} /> },
+          { key: "cuotas", Icon: DollarSign, node: <MetricCard Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : "al día"} onClick={onOpenCobros} /> },
+        ]} />
 
         <RowGroup label="Por atender" rows={[
           stale.length > 0 && { label: `${stale.length} sin entrenar hace 5 días o más`, onClick: () => setStaleOpen(true) },
