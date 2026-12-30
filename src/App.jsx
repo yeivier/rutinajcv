@@ -18,7 +18,7 @@ import { CheckCheck,
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v667";
+const BUILD = "v668";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -123,7 +123,7 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 const TOKENS = {
   light: { "bg": "#F5F5F7", "card": "#FFFFFF", "surface-2": "#EFEFF2", "surface-hover": "#E4E4EA", "surface-3": "#E4E4EA", "text-1": "#09090B", "text-2": "#71717A", "text-3": "#A1A1AA", "accent": "#09090B", "accent-fg": "#FFFFFF", "accent-soft": "rgba(9,9,11,.06)", "border": "rgba(9,9,11,.09)", "border-strong": "rgba(9,9,11,.17)", "ring-track": "rgba(9,9,11,.10)", "ring-active": "#09090B", "switch-off": "rgba(120,120,128,.24)", "seg-bg": "rgba(118,118,128,.12)", "seg-pill": "#FFFFFF", "dock-bg": "#FFFFFF", "sheet-bg": "#F5F5F7", "done-bg": "rgba(9,9,11,.04)", "warmup-bg": "rgba(245,158,11,.14)", "warmup-fg": "#B45309", "alert-bg": "rgba(245,158,11,.14)", "alert-border": "rgba(9,9,11,.09)", "danger": "#DC2626", "ok": "#16A34A" },
   dark: { "bg": "#000000", "card": "#0F0F12", "surface-2": "#1A1A1F", "surface-hover": "#27272E", "surface-3": "#27272E", "text-1": "#FFFFFF", "text-2": "#8E8E93", "text-3": "#636366", "accent": "#FFFFFF", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.11)", "border-strong": "rgba(255,255,255,.22)", "ring-track": "rgba(255,255,255,.12)", "ring-active": "#FFFFFF", "switch-off": "rgba(120,120,128,.36)", "seg-bg": "#17171B", "seg-pill": "#2A2A30", "dock-bg": "#0F0F12", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "rgba(255,159,10,.18)", "warmup-fg": "#FF9F0A", "alert-bg": "rgba(255,159,10,.18)", "alert-border": "rgba(255,255,255,.11)", "danger": "#FF453A", "ok": "#30D158" },
-  rose: {"bg": "#000000", "card": "#141414", "surface-2": "#212121", "surface-hover": "#2E2E2E", "surface-3": "#2E2E2E", "text-1": "#FFFFFF", "text-2": "#B4B4B4", "text-3": "#7C7C7C", "accent": "#F6ADCB", "accent-fg": "#000000", "accent-soft": "rgba(255,255,255,.10)", "border": "rgba(255,255,255,.07)", "border-strong": "rgba(255,255,255,.20)", "ring-track": "rgba(255,255,255,.14)", "ring-active": "#F6ADCB", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#141414", "seg-pill": "#2E2E2E", "dock-bg": "#141414", "sheet-bg": "#000000", "done-bg": "rgba(255,255,255,.06)", "warmup-bg": "#F6ADCB", "warmup-fg": "#000000", "alert-bg": "rgba(255,255,255,.08)", "alert-border": "rgba(255,255,255,.07)", "danger": "#FF453A", "ok": "#F6ADCB"},
+  rose: { "bg": "#000000", "card": "#10090D", "surface-2": "#1C1017", "surface-hover": "#2C1924", "surface-3": "#2C1924", "text-1": "#FFFFFF", "text-2": "#A88E9B", "text-3": "#705865", "accent": "#FF4D9E", "accent-fg": "#000000", "accent-soft": "rgba(255,77,158,.14)", "border": "rgba(255,77,158,.20)", "border-strong": "rgba(255,77,158,.40)", "ring-track": "rgba(255,77,158,.16)", "ring-active": "#FF4D9E", "switch-off": "rgba(255,255,255,.18)", "seg-bg": "#160C12", "seg-pill": "#2B1522", "dock-bg": "rgba(16,9,13,.86)", "sheet-bg": "#000000", "done-bg": "rgba(255,77,158,.10)", "warmup-bg": "rgba(255,77,158,.16)", "warmup-fg": "#FF7AB8", "alert-bg": "rgba(255,77,158,.16)", "alert-border": "rgba(255,77,158,.20)", "danger": "#FF453A", "ok": "#FF4D9E" },
 };
 // `P` conserva los nombres de siempre (cientos de usos) pero cada uno apunta a un token.
 const paquete = (t, x) => ({
@@ -6659,8 +6659,6 @@ const GlobalStyle = () => {
     [data-theme="rose"] .fj .fj-rosa svg circle:first-child { stroke: rgba(0,0,0,.18) !important; }
     [data-theme="rose"] .fj .fj-rosa .fj-chip { background: #000 !important; }
     [data-theme="rose"] .fj .fj-rosa .fj-chip, [data-theme="rose"] .fj .fj-rosa .fj-chip * { color: var(--accent) !important; }
-    [data-theme="rose"] .fj .fj-rosa div:has(> .fj-barra) { background: rgba(0,0,0,.18) !important; }
-    [data-theme="rose"] .fj .fj-rosa .fj-barra { background: #000 !important; }
     .fj .fj-sello { font-size: 15px; font-weight: 800 !important; letter-spacing: -.01em; line-height: 1; }
     .fj .fj-tit-row { padding-right: var(--fj-hdr-r, 0px); min-height: 34px; }
     /* Hairline de 1px en toda superficie redondeada del color de tarjeta: va por dentro, así no mueve nada de lugar. */
@@ -14950,7 +14948,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
                     savePlan(np);
                   };
                   return (
-                    <button key={d.id} className="fj-rosa" onClick={() => (ordenDias ? mover() : empezarDia(d))} aria-label={ordenDias ? `Mover ${d.name}` : `Abrir ${d.name}`}
+                    <button key={d.id} onClick={() => (ordenDias ? mover() : empezarDia(d))} aria-label={ordenDias ? `Mover ${d.name}` : `Abrir ${d.name}`}
                       style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${esProx ? LIMA : P.line}`, outline: ordenDias ? `1px dashed ${LIMA}` : "none", padding: 16, textAlign: "left", color: P.text, display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
                       <span style={{ fontSize: 12.5, color: hecho || esProx ? TAB_ACTIVO : P.faint }}>{m ? m[1] : `Día ${i + 1}`}{hecho ? " · ✓" : ""}</span>
                       <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2, marginTop: 10, overflowWrap: "anywhere" }}>{m ? m[2] : d.name}</span>
@@ -18482,7 +18480,7 @@ const MetricCard = ({ label, value, unit, spark, sparkKind, ring, onClick, wide,
   const pct = meta ? meta.pct : ring, conSpark = pct == null && spark && spark.length > 1;
   const aria = `${label}: ${value}${unit ? " " + unit : ""}${meta ? `. ${meta.l1}. ${meta.l2}` : ""}. Ver detalle`;
   return (
-    <button className="fj-rosa" onClick={onClick} aria-label={aria} style={{ ...fichaAnillo(), gridColumn: wide ? "1 / -1" : undefined }}>
+    <button onClick={onClick} aria-label={aria} style={{ ...fichaAnillo(), gridColumn: wide ? "1 / -1" : undefined }}>
       {conSpark
         ? <span style={{ height: 74, alignSelf: "stretch", padding: "0 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}><Dato value={value} unit={unit} size={26} /><span style={{ alignSelf: "stretch" }}><Spark values={spark} kind={sparkKind} height={30} /></span></span>
         : <AnilloDato value={value} unit={unit} pct={pct} />}
@@ -22355,7 +22353,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
       <SectionSwitch items={[{ id: "comidas", label: "Comidas" }, { id: "suplementos", label: "Suplementos" }]} value={seg} onChange={setSeg} />
       {seg === "suplementos" && <SuppLista plan={plan} history={history} saveHistory={saveHistory} onOpenLabs={null} savePlan={savePlan} />}
       {seg === "comidas" && (<>
-      <div className="fj-rosa" style={{ background: P.s1, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ background: P.s1, borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Anillo pct={pctKcal} size={84} stroke={6} color={LIMA}>
             <span style={{ textAlign: "center", lineHeight: 1.1 }}>
@@ -22376,7 +22374,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                   <span style={{ fontSize: 12, color: P.text }}>{l}</span>
                   <span className="num" style={{ fontSize: 12, fontWeight: 600, color: P.faint, whiteSpace: "nowrap" }}>{Math.round(comido)}/{val ? Math.round(val) : "—"}g</span>
                 </div>
-                <div style={{ height: 6, borderRadius: 3, background: "var(--ring-track)", overflow: "hidden", marginTop: 6 }}><i className="fj-barra" style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: LIMA, opacity: op, borderRadius: 3 }} /></div>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--ring-track)", overflow: "hidden", marginTop: 6 }}><i style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: LIMA, opacity: op, borderRadius: 3 }} /></div>
               </div>
             ))}
           </div>
@@ -26929,7 +26927,7 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
             ["Adherencia", (() => { const l = rows.filter((r) => r.adh != null); return `${l.length ? Math.round(l.reduce((t, r) => t + r.adh, 0) / l.length) : checkinPct}%`; })(), () => setDetalle("semana")],
             ["Mensajes", pendCount, onOpenMensajes],
             ["Alertas", stale.length + avisos.length, () => (stale.length ? setStaleOpen(true) : onOpenProgresion && onOpenProgresion())]].map(([l, v, fn]) => (
-            <button key={l} className="fj-rosa" onClick={fn} style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${P.line}`, padding: 16, textAlign: "left", color: P.text }}>
+            <button key={l} onClick={fn} style={{ background: P.s1, borderRadius: 20, boxShadow: `inset 0 0 0 1px ${P.line}`, padding: 16, textAlign: "left", color: P.text }}>
               <span className="num" style={{ display: "block", fontSize: 24, fontWeight: 700 }}>{v}</span>
               <span style={{ display: "block", fontSize: 13, color: P.faint, marginTop: 4 }}>{l}</span>
             </button>
