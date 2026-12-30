@@ -189,7 +189,7 @@ Calendario del coach (semana, mes, temporada; reservas y eventos), alumnos, equi
 Arriba: tres tarjetas de apariencia (**Claro · B&N, Oscuro, Rosado**) que cambian el tema con un toque.
 - **Cuenta**: perfil y suscripción.
 - **Entreno**: descanso por defecto, avisos al terminar, fórmula de 1RM.
-- **General**: apariencia, unidades, dispositivos y salud, Mi IA, botón flotante.
+- **General**: unidades, dispositivos y salud, Mi IA, botón flotante.
 - **Ayuda y datos**: guía de términos, atajos de iPhone, centro de control, Coach IA, bandeja de entrada, recuperar rutinas.
 - **Cerrar sesión**.
 
