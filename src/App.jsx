@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v675";
+const BUILD = "v676";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -122,8 +122,8 @@ const LIGHT_THEME = {
   P: {
     // Tokens del prototipo de rediseño: fondo blanco plano, tarjetas gris
     // muy claro con borde fino, tinta negra pura.
-    bg: "#E6E7EC", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#E9EAEF", s4: "#D9DAE0",
-    line: "#A8A8B0", text: "#000000", dim: "#000000",
+    bg: "#FFFFFF", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#F5F5F7", s4: "#ECECF0",
+    line: "#E3E3E8", text: "#000000", dim: "#000000",
     // Secundario y terciario, un punto más oscuros que el gris de sistema
     // original (#5A5A63/#6B6B75): a pedido explícito, para que la
     // descripción de cada pantalla y los metadatos no se sientan
@@ -150,7 +150,7 @@ const LIGHT_THEME = {
     // fondo gris por el blanco y la línea de 1px, no por elevación.
     frame: "#BDBEC6",
     // Fondo plano, blanco y negro: el color lo pone el acento que elija cada uno.
-    bgGrad: "#E6E7EC",
+    bgGrad: "#FFFFFF",
     // Tokens del handoff de rediseño (MVP): s3 ya cubre "fill-secondary"
     // del spec (botón secundario, − +, chip) y s4 ya cubre
     // "fill-quaternary" (pista del segmentado) — estos cuatro son los
@@ -173,8 +173,8 @@ const DARK_THEME = {
     // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
     // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #1C1C1E ·
     // pozos #2C2C2E · hojas #242426. Un negro cálido, no gris azulado.
-    bg: "#050506", s1: "#242427", s2: "#242427", s3: "#363639", s4: "#2D2D30",
-    line: "#48484B", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F5F5F7", faint2: "#E8E8ED",
+    bg: "#000000", s1: "#0C0C0E", s2: "#0C0C0E", s3: "#19191C", s4: "#141416",
+    line: "#29292E", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F5F5F7", faint2: "#E8E8ED",
     // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
     // había acá antes se sacó a pedido: el color por defecto de la
     // plataforma es fondo claro y tinta (blanco/negro), no verde. El
@@ -184,7 +184,7 @@ const DARK_THEME = {
     green: "#FFFFFF", blue: "#E0E0E8", red: "#FF8A80",
     prog: "#FFFFFF",
     accent2: "#7DB2FF",
-    frame: "#242427", bgGrad: "#050506",
+    frame: "#242427", bgGrad: "#000000",
     // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
     // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
     fillTertiary: "#363639", separatorStrong: "#636367",
@@ -250,7 +250,7 @@ const teColors = (isLight) => (isLight ? {
   acc: "#1C1C1E", accInk: "#FFFFFF",
   accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
 } : {
-  bg: "#000000", card: "#1C1C1E", campo: "#2C2C2E", line: "#2C2C2E",
+  bg: "#000000", card: "#0C0C0E", campo: "#19191C", line: "#242428",
   ink: "#FFFFFF", dim: "#FFFFFF", faint: "#F2F2F5",
   acc: "#FFFFFF", accInk: "#000000",
   accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
@@ -7008,7 +7008,7 @@ const GlobalStyle = () => {
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     /* Una sola tipografía (Inter) y más cuerpo en todo: texto normal en seminegrita, títulos en extranegrita. */
     .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; }
-    .fj .fj-card { box-shadow: none !important; }
+    .fj .fj-card, .fj .fj-hero, .fj .ord-grilla [style*="border-radius: 2"] { box-shadow: ${_oscuro() ? "none" : "inset 0 0 0 1px " + P.line} !important; }
     .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
     .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
     .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
@@ -17378,48 +17378,67 @@ const DiaDetalleSheet = ({ iso, onClose, onMover, plan, history }) => {
 /* Calendario del mes en Hoy (v471): cada día en su casillero, con color según
    cómo fue el entreno (verde completo, ámbar incompleto, rojo sin entrenar).
    Tocar un día abre su detalle en Hoy; el ícono abre el Calendario completo. */
-const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, pendientes = 0, manana = [] }) => {
+const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir }) => {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const y = hoy.getFullYear(), mi = hoy.getMonth();
+  const [mes, setMes] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  const porDia = useMemo(() => {
+    const m = new Map();
+    ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    return m;
+  }, [history]);
+  const primera = useMemo(() => { let min = null; porDia.forEach((_, k) => { if (!min || k < min) min = k; }); return min; }, [porDia]);
+  const estadoDe = (d) => {
+    const k = isoDate(d), ses = porDia.get(k);
+    if (ses && ses.length) return ses.some((x) => (+x.setsTotal || 0) > 0 && (+x.setsDone || 0) >= (+x.setsTotal || 0)) ? "ok" : "parcial";
+    if (k < isoDate(hoy) && primera && k >= primera && scheduledDayIdFor(plan, d)) return "falta";
+    return "libre";
+  };
+  const y = mes.getFullYear(), mi = mes.getMonth();
   const dias = new Date(y, mi + 1, 0).getDate();
   const offset = (new Date(y, mi, 1).getDay() + 6) % 7;
-  const semanas = Math.ceil((offset + dias) / 7);
-  const celdas = Array.from({ length: semanas * 7 }, (_, i) => new Date(y, mi, i - offset + 1));
-  const oscuro = _oscuro();
-  const tx = oscuro ? "#fff" : "#111", gris = oscuro ? "#98989F" : "#8A8A8E", tenue = oscuro ? "#55555B" : "#C4C4C8";
-  const pastilla = oscuro ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.06)";
-  const mes = new Date(y, mi, 1).toLocaleDateString("es-CL", { month: "long" }).toUpperCase();
+  const celdas = [...Array(offset).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(y, mi, i + 1))];
+  const cuenta = { ok: 0, parcial: 0, falta: 0 };
+  celdas.forEach((d) => { if (d) { const e = estadoDe(d); if (cuenta[e] != null) cuenta[e]++; } });
+  const t = mes.toLocaleDateString("es-CL", { month: "long" });
+  const nombre = `${t.charAt(0).toUpperCase()}${t.slice(1)} ${y}`;
+  const nav = { width: 36, height: 36, borderRadius: 18, background: pozo(), color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
   return (
-    <div style={{ borderRadius: 26, background: oscuro ? "linear-gradient(180deg, #3A3A3E 0%, #2B2B2E 100%)" : "linear-gradient(180deg, #FFFFFF 0%, #F0F0F3 100%)", boxShadow: `inset 0 0 0 1px ${oscuro ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.08)"}`, padding: "16px 16px 14px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 22, color: tx, overflow: "hidden" }}>
-      <div style={{ minWidth: 0 }}>
-        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 13.5, fontWeight: 700, letterSpacing: ".1em", color: gris, marginBottom: 8, textAlign: "left", whiteSpace: "nowrap" }}>{mes}</button>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 3 }} role="grid" aria-label={`Calendario de ${mes.toLowerCase()}`}>
-          {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 700, color: gris, height: 18, lineHeight: "18px" }}>{l}</div>)}
-          {celdas.map((d) => {
-            const k = isoDate(d), fuera = d.getMonth() !== mi, esHoy = k === hoyKey;
-            return (
-              <button key={k} onClick={() => onDia(k)} aria-label={`${d.getDate()}`}
-                style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: esHoy ? "#111" : fuera ? tenue : tx }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: esHoy ? 700 : 500, background: esHoy ? "#B8C8F7" : "transparent" }}>{d.getDate()}</span>
-              </button>
-            );
-          })}
-        </div>
+    <Card style={{ padding: "14px 14px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <button onClick={() => setMes(new Date(y, mi - 1, 1))} aria-label="Mes anterior" style={nav}><ChevronLeft size={18} /></button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 17, fontWeight: 700, }}>{nombre}</div>
+        <button onClick={() => setMes(new Date(y, mi + 1, 1))} aria-label="Mes siguiente" style={nav}><ChevronRight size={18} /></button>
+        <button onClick={onAbrir} aria-label="Abrir el calendario completo" title="Calendario completo" style={nav}><Maximize2 size={16} /></button>
       </div>
-      <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 8, textAlign: "left", color: tx, alignSelf: "start" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 700, lineHeight: 1.15 }}>
-          <CheckCircle2 size={18} color={gris} strokeWidth={2} style={{ flexShrink: 0 }} />
-          <span style={{ minWidth: 0 }}>{pendientes > 0 ? `${pendientes} tarea${pendientes !== 1 ? "s" : ""} pendiente${pendientes !== 1 ? "s" : ""}` : "Sin tareas pendientes"}</span>
-        </span>
-        {manana.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".1em", color: gris, marginTop: 4 }}>MAÑANA</span>}
-        {manana.slice(0, 2).map((m, i) => (
-          <span key={i} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 700, minWidth: 0 }}>
-            <i style={{ width: 11, height: 11, borderRadius: 6, background: m.color, flexShrink: 0 }} />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{m.label}</span>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, marginBottom: 5 }}>
+        {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 650, color: P.faint }}>{d}</div>)}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5 }} role="grid" aria-label={`Calendario de ${nombre}`}>
+        {celdas.map((d, i) => {
+          if (!d) return <span key={i} />;
+          const k = isoDate(d), e = estadoDe(d), esHoy = k === hoyKey, sel = k === (seleccionado || hoyKey);
+          const lleno = e === "ok" || e === "parcial";
+          return (
+            <button key={k} onClick={() => onDia(k)} aria-pressed={sel}
+              aria-label={`${d.getDate()}: ${{ ok: "entrenamiento completo", parcial: "entrenamiento incompleto", falta: "no entrenó", libre: "sin entreno" }[e]}`}
+              style={{ aspectRatio: "1 / 1", borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: lleno || esHoy ? 800 : 500,
+                background: lleno ? CAL_COL[e] : e === "falta" ? (_oscuro() ? "#150B0B" : `${CAL_COL.falta}26`) : pozo(),
+                color: lleno ? "#fff" : e === "falta" ? CAL_COL.falta : (_oscuro() ? "#CFCFCF" : P.dim),
+                boxShadow: sel ? `0 0 0 2.5px ${P.text}` : esHoy ? `inset 0 0 0 2px ${P.text}` : "none" }}>
+              {d.getDate()}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 14, marginTop: 11, fontSize: 12, color: P.faint, flexWrap: "wrap" }}>
+        {[["ok", "Completo"], ["parcial", "Incompleto"], ["falta", "Sin entrenar"]].map(([k, l]) => (
+          <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: 3, background: CAL_COL[k] }} />
+            <b className="num" style={{ color: P.text, fontWeight: 700 }}>{cuenta[k]}</b> {l}
           </span>
         ))}
-      </button>
-    </div>
+      </div>
+    </Card>
   );
 };
 
