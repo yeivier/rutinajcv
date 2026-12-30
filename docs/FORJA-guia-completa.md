@@ -1,5 +1,7 @@
 # FORJA — guía completa de la app (versión v670)
 
+> **v680** (la app se actualiza sola al volver a ella en cada teléfono; implemento Barra libre / Smith / Máquina / Mancuernas / Polea con pesos separados; ícono para cambiar el ejercicio en la ficha cerrada, con ejercicio manual y series; lo que se agrega en la sesión queda en la rutina; «Editar ejercicio» durante la sesión, con guardar o eliminar de la rutina).
+
 > **v679** (sesión de entrenamiento rediseñada: tarjetas y filas nuevas, hoja «Tipo de serie» en lista con nota y unilateral por mano, acciones al mantener pulsado, descanso flotante; el coach usa la misma hoja). **v678** (cinco años y color verde o azul en el calendario anual; menos texto en Hoy y Panel; escala 86 %; tocar un punto del calendario anual muestra el día y abre su detalle). **v677** (calendario anual de puntos en Hoy y en Actividad; nota desde el tipo de serie; 92 % de escala; barra y avisos de cristal). **v676** (calendario de la v632; fondos y tarjetas sin gris). **v675** (ficha de detalle con anillo, Tendencias, historial compacto, hoja del entreno como lista, ordenar y carpetas en las secciones). **v674** (descanso delgado en la cabecera). **v673** (sobre la v672: escala nativa, barra flotante, letra del sistema). **v672:** la app volvió al código de la v654 a pedido del dueño. Lo descrito para v655–v670 ya no aplica.
 
 Documento autocontenido para que una persona u otra IA entienda **qué hace la app, cómo se navega y cómo se usa**, sin ver el código.

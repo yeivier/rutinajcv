@@ -10,7 +10,7 @@ import {
   Ruler, HeartPulse, Footprints, Watch, Bluetooth, Smartphone, PersonStanding, Heart, FileText, Volume2,
   UserPlus, DollarSign, Droplet, Smile, Columns2, Square, LogIn, LogOut, ScanFace, ScanLine, Pill,
   FolderOpen, Maximize2, Share2, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, CloudDrizzle, CloudSun, CloudMoon, MapPin, Navigation, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
-} from "lucide-react";
+, ArrowLeftRight} from "lucide-react";
 
 /* ============================================================
    FORJA — plataforma coach ↔ alumno
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v679";
+const BUILD = "v680";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -72,6 +72,32 @@ const flowCall = async (body) => {
 // de otro coach/estudio) tocando solo estas dos líneas — el resto de las
 // menciones a "FORJA" dentro de textos de copy (glosario, IA, logros) se
 // dejan como están porque son prosa, no elementos de marca visual.
+// Actualización automática: un ícono en la pantalla de inicio vuelve desde memoria sin pedir nada al servidor.
+// Al volver a la app (y cada minuto si no se está escribiendo) se mira el index publicado y, si trae una versión
+// más nueva, se recarga sola. La sesión en curso queda guardada, así que no se pierde.
+if (typeof document !== "undefined" && typeof window !== "undefined") {
+  let ocupada = false;
+  const revisarVersion = async () => {
+    if (ocupada || document.visibilityState !== "visible" || window.__fjDirty) return;
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    ocupada = true;
+    try {
+      const r = await fetch("/index.html?actualizar=1", { cache: "no-store" });
+      const v = r.ok ? +((await r.text()).match(/bundle\.js\?v=(\d+)/) || [])[1] : 0;
+      if (v > +BUILD.slice(1) && sessionStorage.getItem("fj-up") !== String(v)) {
+        sessionStorage.setItem("fj-up", String(v));
+        window.location.reload();
+      }
+    } catch (e) {} finally { ocupada = false; }
+  };
+  document.addEventListener("visibilitychange", revisarVersion);
+  window.addEventListener("pageshow", revisarVersion);
+  window.addEventListener("online", revisarVersion);
+  setInterval(revisarVersion, 60000);
+  setTimeout(revisarVersion, 4000);
+}
+
 const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 
 // Paleta FORJA: negro pastel y blanco — en capas, no en bloques planos:
@@ -5945,15 +5971,35 @@ const _claveEjCalc = (name) => {
     .filter((w) => w && !CLAVE_STOP.has(w)).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
   return [...new Set(t)].sort().join(" ");
 };
+// Implemento con que se hace un ejercicio: cada uno lleva sus pesos por separado.
+const VARIANTES = [["barra", "Barra libre"], ["smith", "Smith"], ["maquina", "Máquina"], ["mancuernas", "Mancuernas"], ["polea", "Polea"]];
+const nombreVariante = (v) => (VARIANTES.find((x) => x[0] === v) || [])[1] || "";
+const varianteDe = (texto) => {
+  const t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/smith|multipower/.test(t)) return "smith";
+  if (/maquina|machine|hack|leverage/.test(t)) return "maquina";
+  if (/polea|cable/.test(t)) return "polea";
+  if (/mancuerna|dumbbell/.test(t)) return "mancuernas";
+  if (/barra|barbell/.test(t)) return "barra";
+  return "";
+};
+// Deja solo los registros del implemento elegido (o, sin elección, el del último registro marcado).
+const soloVariante = (arr, ex) => {
+  const marcado = [...arr].reverse().find((en) => en.variante);
+  const meta = ex.variante || (marcado && marcado.variante);
+  if (!meta) return arr;
+  const base = varianteDe(ex.name) || varianteDe(ex.equipment) || meta;
+  return arr.filter((en) => (en.variante || varianteDe(en.exName) || base) === meta);
+};
 // Resultado en caché por objeto de historial: en la sesión se pide muchas veces por render y recorre todo el historial.
 const _exEntriesCache = new WeakMap();
 const exEntries = (history, ex) => {
-  if (!ex || !history || typeof history !== "object") return exEntriesCalc(history, ex);
+  if (!ex || !history || typeof history !== "object") return ex ? soloVariante(exEntriesCalc(history, ex), ex) : [];
   let m = _exEntriesCache.get(history);
   if (!m) { m = new Map(); _exEntriesCache.set(history, m); }
-  const key = `${ex.id}|${ex.name}`;
+  const key = `${ex.id}|${ex.name}|${ex.variante || ""}|${ex.equipment || ""}`;
   let r = m.get(key);
-  if (!r) { r = exEntriesCalc(history, ex); m.set(key, r); }
+  if (!r) { r = soloVariante(exEntriesCalc(history, ex), ex); m.set(key, r); }
   return r;
 };
 // Índice por historial: clave de ejercicio -> registros (con el id donde se guardaron). Se arma UNA vez por historial;
@@ -12567,7 +12613,7 @@ const CardioCard = ({ ex, st, iconos, comentario, indicaciones, onPatch, onToggl
 };
 
 const _ultRec = { k: "", t: 0 };   // último cambio registrado (para juntar tecleos seguidos)
-const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, saveHistory, active, history, plan, patch, patchSet: patchSetRaw, patchEx, onError, onFinish, onDiscard, onBrowseRoutine, onLeave, onOpenDevices, storageOK, savedAt, timer, finDescanso, onGuardarRutina, onAdjustRest, onDismissRest, onStartRest, onToggleDone, onOpenAIChat, onAddExercise, onAddSet, onRemoveSet, onRemoveSetAt, onReplaceEx, library, onRenameEx, onRemoveEx }) => {
+const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirSalida, onSalidaConsumida, restSel, onPickRest, saveHistory, active, history, plan, patch, patchSet: patchSetRaw, patchEx, onError, onFinish, onDiscard, onBrowseRoutine, onLeave, onOpenDevices, storageOK, savedAt, timer, finDescanso, onGuardarRutina, onAdjustRest, onDismissRest, onStartRest, onToggleDone, onOpenAIChat, onAddExercise, onAddSet, onRemoveSet, onRemoveSetAt, onReplaceEx, library, onRenameEx, onRemoveEx }) => {
   const [weightUnit, setWeightUnit] = useWeightUnit();
   const [themeMode, setThemeMode] = useTheme();
   const pendingWrites = usePendingWrites();
@@ -13296,6 +13342,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               </div>
             )}
           </div>
+          {!block.group && puedeEditar && !!onReplaceEx && (
+            <button onClick={() => setReemplazoEi(block.ei)} aria-label={`Cambiar ${titulo || "ejercicio"}`}
+              style={{ width: 36, height: 44, marginRight: -4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: LIMA }}>
+              <ArrowLeftRight size={20} strokeWidth={2.2} />
+            </button>
+          )}
           {block.group && (
             <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`} style={{ width: 40, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}><MoreHorizontal size={24} /></button>
           )}
@@ -13305,6 +13357,11 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           </button>
         </div>
         <Plegable abierto={abiertoB} montar={montado}>
+        {!block.group && !!onVariante && !esCardio(exs[block.ei]) && (
+          <div style={{ marginTop: 12 }}>
+            <ChipsVariante valor={exs[block.ei].variante || ""} onChange={(v) => onVariante(block.ei, v)} tinta={SES.dim} fondo={tonos().campo} />
+          </div>
+        )}
         {(indicaciones || tempo) && (
           <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: tonos().campo, display: "flex", flexDirection: "column", gap: 8 }}>
             {indicaciones && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
@@ -14362,10 +14419,43 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         const stepKg = ex && ex.step ? ex.step : 2.5;
         const stepTxt = weightUnit === "lb" ? `${String(Math.round(stepKg * 2.2 * 2) / 2).replace(".", ",")} lb` : `${String(stepKg).replace(".", ",")} kg`;
         const editable = puedeEditar && bl && !bl.group;
-        const titulo = opcPane === "orden" ? "Reordenar ejercicios" : opcPane === "paso" ? "Incremento de peso" : nombre;
+        const titulo = opcPane === "editar" ? "Editar ejercicio" : opcPane === "orden" ? "Reordenar ejercicios" : opcPane === "paso" ? "Incremento de peso" : nombre;
         return (
           <Sheet open={abierto} onClose={cerrar} title={titulo} tall>
-            {opcPane === "orden" ? (
+            {opcPane === "editar" && ex ? (() => {
+              const trabajo = ex.sets.filter((x) => x.type !== "warmup");
+              const t0 = trabajo[0] || ex.sets[0] || {};
+              const campo = { width: "100%", boxSizing: "border-box", padding: "12px 14px", fontSize: 17, background: P.s2, color: P.text, borderRadius: 14, border: "none" };
+              const rotulo = { display: "block", fontSize: 13, color: P.faint, margin: "0 4px 6px" };
+              const todas = (k, v) => patch((a) => { a.exs[ei].sets.forEach((x) => { if (x.type !== "warmup") x[k] = v; }); return a; });
+              const paso = { width: 44, height: 44, borderRadius: 22, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" };
+              const enRutina = (plan.days || []).some((d) => (d.exs || []).some((e) => e.id === ex.id));
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <label><span style={rotulo}>Nombre</span>
+                    <input value={ex.name} onChange={(e) => onRenameEx(ei, e.target.value)} placeholder="Nombre del ejercicio" style={campo} /></label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <span style={{ flex: 1, fontSize: 17, fontWeight: 600 }}>Series · {ex.sets.length}</span>
+                    <button aria-label="Quitar la última serie" onClick={() => onRemoveSet(ei)} style={paso}><Minus size={20} /></button>
+                    <button aria-label="Agregar serie" onClick={() => onAddSet(ei)} style={paso}><Plus size={20} /></button>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
+                    <label><span style={rotulo}>Repes</span><input value={t0.repsT || ""} onChange={(e) => todas("repsT", e.target.value)} style={{ ...campo, textAlign: "center" }} /></label>
+                    <label><span style={rotulo}>RIR</span><input value={t0.rirT || ""} onChange={(e) => todas("rirT", e.target.value)} style={{ ...campo, textAlign: "center" }} /></label>
+                    <label><span style={rotulo}>Descanso (s)</span><input inputMode="numeric" value={ex.rest || ""} onChange={(e) => patchEx(ei, { rest: Math.min(900, +e.target.value.replace(/\D/g, "") || 0) })} style={{ ...campo, textAlign: "center" }} /></label>
+                  </div>
+                  {!esCardio(ex) && !!onVariante && <ChipsVariante valor={ex.variante || ""} onChange={(v) => onVariante(ei, v)} tinta={P.dim} fondo={P.s2} />}
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button onClick={() => { cerrar(); }} style={{ flex: 1, padding: "15px 0", borderRadius: 16, background: P.s2, color: P.text, fontSize: 16, fontWeight: 800 }}>Solo hoy</button>
+                    <button onClick={() => { onGuardarEnRutina && onGuardarEnRutina(ex); cerrar(); }} style={{ flex: 1, padding: "15px 0", borderRadius: 16, background: LIMA, color: "#000", fontSize: 16, fontWeight: 800 }}>Guardar en rutina</button>
+                  </div>
+                  {enRutina && !!onQuitarDeRutina && (
+                    <button onClick={() => { if (!window.confirm("¿Quitar este ejercicio de tu rutina? También sale de la sesión de hoy.")) return; const id = ex.id; cerrar(); onRemoveEx(ei); onQuitarDeRutina(id); }}
+                      style={{ padding: "14px 0", color: P.red, fontSize: 15, fontWeight: 700 }}>Eliminar de la rutina</button>
+                  )}
+                </div>
+              );
+            })() : opcPane === "orden" ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <button onClick={() => setOpcPane(null)} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 700, color: P.text, alignSelf: "flex-start", marginBottom: 6 }}>
                   <ChevronLeft size={18} strokeWidth={2.6} /> Atrás
@@ -14402,6 +14492,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                   puedeEditar && blocks.length > 1 && fila(ArrowUpDown, "Reordenar ejercicios", () => setOpcPane("orden")),
                 ])}
                 {grupo("Ejercicio", [
+                  editable && fila(SlidersHorizontal, "Editar ejercicio", () => setOpcPane("editar")),
                   editable && !!onReplaceEx && fila(RefreshCw, "Cambiar ejercicio", () => { cerrar(); setReemplazoEi(ei); }),
                   editable && sig && fila(Link2, "Crear biserie", () => {
                     const k = masBi; cerrar();
@@ -15396,7 +15487,67 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
   // del flujo normal de la pestaña, con la barra de navegación siempre
   // visible — tal como el prototipo de referencia. Terminar/descartar
   // viven adentro de FocusModeMono (hoja de salida + su propio confirm).
+  // Lleva ejercicios de la sesión a la rutina: actualiza el que ya existe o lo suma al día que se está entrenando.
+  const guardarEnRutina = (lista) => {
+    const np = structuredClone(plan);
+    let n = 0;
+    lista.forEach((ex) => {
+      const nombre = (ex.name || "").trim();
+      const trabajo = seriesDeTrabajo(ex.sets || []);
+      if (!nombre || !trabajo.length) return;
+      const datos = { name: nombre, muscle: ex.muscle || "Otro", equipment: ex.equipment || "", rest: ex.rest || DEFAULT_REST,
+        video: ex.video || "", variante: ex.variante, unilateral: ex.unilateral, ...(ex.catId ? { catId: ex.catId } : {}) };
+      const series = (antes) => trabajo.map((st, i) => ({ ...((antes && antes[i]) || {}), id: (antes && antes[i] && antes[i].id) || uid(), type: st.type || "normal",
+        repsT: st.repsT || (st.reps !== "" && st.reps != null ? String(st.reps) : "8-12"), rirT: st.rirT || "" }));
+      let hallado = false;
+      (np.days || []).forEach((d) => (d.exs || []).forEach((e, i) => {
+        if (e.id !== ex.id) return;
+        hallado = true; n++;
+        const calent = (e.sets || []).filter((x) => x.type === "warmup");
+        d.exs[i] = { ...e, ...datos, sets: [...calent, ...series((e.sets || []).filter((x) => x.type !== "warmup"))] };
+      }));
+      const dia = (np.days || []).find((d) => d.id === active.dayId);
+      if (!hallado && dia) { dia.exs = [...(dia.exs || []), { id: ex.id, superset: "", notes: "", secondary: [], ...datos, sets: series(null) }]; n++; }
+    });
+    if (n) { np.updatedAt = todayISO(); savePlan(np); }
+    return n;
+  };
+  const quitarDeRutina = (id) => {
+    const np = structuredClone(plan);
+    (np.days || []).forEach((d) => { d.exs = (d.exs || []).filter((e) => e.id !== id); });
+    np.updatedAt = todayISO(); savePlan(np);
+  };
+  const elegirVariante = (ei, v) => {
+    const ex = active.exs[ei]; if (!ex) return;
+    // La primera vez, lo ya registrado queda marcado con el implemento del ejercicio (o con el que se elige).
+    const crudos = exEntriesCalc(history, ex);
+    if (saveHistory && crudos.length && !crudos.some((en) => en.variante)) {
+      const base = varianteDe(ex.name) || varianteDe(ex.equipment) || v;
+      const h = structuredClone(history);
+      exEntriesCalc(h, ex).forEach((en) => { en.variante = varianteDe(en.exName) || base; });
+      saveHistory(h);
+      history = h;
+    }
+    patch((a) => {
+      const e = a.exs[ei]; e.variante = v; delete e.sug;
+      e.sets.forEach((st) => {
+        if (st.done) return;
+        if (st.prefilled) { st.weight = ""; st.reps = ""; st.rir = ""; delete st.prefilled; delete st.lado; }
+        delete st.sugW; delete st.sugReps; delete st.sugLegs;
+      });
+      aplicarSugEj(e, exEntries(history, e), a.deload);
+      return a;
+    });
+    const np = structuredClone(plan);
+    let hay = false;
+    (np.days || []).forEach((d) => (d.exs || []).forEach((e) => { if (e.id === ex.id) { e.variante = v; hay = true; } }));
+    if (hay) savePlan(np);
+  };
+
   const doFinish = () => {
+    // Lo que se agregó hoy queda en la rutina para la próxima vez (no en el entrenamiento libre).
+    const nuevos = (active.exs || []).filter((e) => e.agregado);
+    if (nuevos.length) guardarEnRutina(nuevos);
     const res = finishSession(active);
     setTimer(null);
     setSummary(res);
@@ -15409,7 +15560,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
     repsT: ref ? (ref.repsT || "") : "", rirT: ref ? (ref.rirT || "") : "",
     weight: "", reps: "", rir: "", done: false, comment: "", drops: [] });
   const addExercise = () => patch((a) => {
-    a.exs.push({ id: uid(), name: "", muscle: "Otro", equipment: "", rest: DEFAULT_REST, video: "",
+    a.exs.push({ id: uid(), agregado: true, name: "", muscle: "Otro", equipment: "", rest: DEFAULT_REST, video: "",
       superset: "", notes: "", comment: "", attachIds: [], secondary: [], unit: undefined,
       sets: [nuevaSerie(null)] });
     return a;
@@ -15443,7 +15594,13 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
     ex.muscle = pick.muscle || ex.muscle; ex.equipment = pick.equipment || "";
     if (pick.catId) ex.catId = pick.catId; else delete ex.catId;
     ex.video = pick.video || ""; ex.comment = ""; ex.attachIds = [];
-    ex.sets = ex.sets.map((st) => ({ ...st, weight: "", reps: "", rir: "", done: false, comment: "", attachIds: [], drops: [] }));
+    ex.sets = ex.sets.map((st) => ({ ...st, weight: "", reps: "", rir: "", done: false, comment: "", attachIds: [], drops: [], prefilled: false, sugW: undefined, sugReps: undefined, sugLegs: undefined, lado: undefined }));
+    delete ex.variante; delete ex.sug;
+    if (pick.nSeries) {
+      while (ex.sets.length < pick.nSeries) ex.sets.push(nuevaSerie(ex.sets[ex.sets.length - 1] || null));
+      ex.sets.length = pick.nSeries;
+    }
+    if (pick.repsT || pick.rirT) ex.sets.forEach((st) => { if (pick.repsT) st.repsT = pick.repsT; if (pick.rirT) st.rirT = pick.rirT; });
     return a;
   });
   const renameEx = (ei, name) => patch((a) => { if (a.exs[ei]) a.exs[ei].name = name; return a; });
@@ -15459,6 +15616,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
         onStartRest={(seg, ei, si) => { setTimer({ exIdx: ei || 0, setIdx: si || 0, endsAt: Date.now() + seg * 1000, total: seg }); }}
         onFinish={doFinish} onDiscard={discardSession} onOpenAIChat={onOpenAIChat} onLeave={onLeave}
         onAddExercise={addExercise} onAddSet={addSet} onRemoveSet={removeSet} onRemoveSetAt={removeSetAt} onReplaceEx={replaceEx} library={library} onRenameEx={renameEx} onRemoveEx={removeEx}
+        onVariante={elegirVariante} onGuardarEnRutina={(ex) => { const n = guardarEnRutina([ex]); toast && toast(n ? "✓ Guardado en tu rutina" : "Ponle nombre y al menos una serie"); }} onQuitarDeRutina={quitarDeRutina}
         onGuardarRutina={() => {
           const sug = active.dayName && !/^Entrenamiento libre$/i.test(active.dayName) ? active.dayName : "";
           const nombre = (prompt("Nombre para esta rutina\n(se guarda la estructura: ejercicios, series y objetivos — no los pesos de hoy)", sug) || "").trim();
@@ -22823,7 +22981,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
 // y se veía cortado y encimado).
 const SET_TYPE_SHORT = { warmup: "Calent.", normal: "Trabajo", top: "Top set", backoff: "Back-off", drop: "Drop", restpause: "Rest-pause",
   amrap: "AMRAP", cluster: "Cluster", vma: "VMA", midiso: "Iso media", pfi: "Pre-fatiga", density: "Densidad", fst: "FST-7" };
-const SetsEditor = ({ sets, onChange, onInfo, exRest, ex, onUni }) => {
+const SetsEditor = ({ sets, onChange, onInfo, exRest, ex, onUni, onVar }) => {
   const [tipoI, setTipoI] = useState(null); // serie cuyo tipo se elige (misma hoja que ve el alumno)
   const [easy] = useEasyMode();
   // Clave propia de esta lista: mantener pulsada una serie y arrastrarla la reordena.
@@ -22838,6 +22996,9 @@ const SetsEditor = ({ sets, onChange, onInfo, exRest, ex, onUni }) => {
   };
   return (
     <div>
+      {onVar && ex && !esCardio(ex) && (
+        <div style={{ marginBottom: 10 }}><ChipsVariante valor={ex.variante || ""} onChange={(v) => onVar(ex.variante === v ? undefined : v)} tinta={P.dim} fondo={tonos().campo} /></div>
+      )}
       <div style={{ display: "flex", gap: 5, fontSize: easy ? 12.5 : 11.5, color: P.faint, fontWeight: 800, textTransform: "uppercase", padding: "0 2px 4px" }}>
         {/* En Easy Mode se cae el selector de Tipo (12 opciones técnicas:
             top set, back-off, rest-pause…): toda serie nueva es "serie de
@@ -23022,7 +23183,7 @@ const ExerciseEditorSheet = ({ ex, onSave, onClose, onInfo, meso, history }) => 
           )}
         </Card>
       )}
-      <Field label="Series"><SetsEditor sets={d.sets} onChange={(sets) => set({ sets })} onInfo={onInfo} exRest={d.rest} ex={d} onUni={(v) => set({ unilateral: v })} /></Field>
+      <Field label="Series"><SetsEditor sets={d.sets} onChange={(sets) => set({ sets })} onInfo={onInfo} exRest={d.rest} ex={d} onUni={(v) => set({ unilateral: v })} onVar={(v) => set({ variante: v })} /></Field>
       <Field label="Vista previa del alumno" hint="Así verá el alumno este ejercicio al entrenar. Para armar una superserie/triserie une este ejercicio con el siguiente usando el clip de la lista de ejercicios.">
         <div style={{ background: P.s2, border: `1px solid ${P.line}`, borderRadius: 11, padding: "11px 12px" }}>
           <div style={{ fontWeight: 800, fontSize: 15.5 }}>{d.name || "Nombre del ejercicio"}</div>
@@ -25285,7 +25446,7 @@ const RoutineDayEditorMono = ({ plan, savePlan, dayIndex, onInfo, student, onBac
                 </div>
                 {isOpen && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${MONO.line}`, background: P.bg, margin: "12px -15px -13px", padding: "12px 15px 15px", borderRadius: "0 0 16px 16px" }}>
-                    <SetsEditor sets={e.sets} onChange={(sets) => mut((p) => { p.days[dayIndex].exs[ei].sets = sets; })} onInfo={onInfo} exRest={e.rest} ex={e} onUni={(v) => mut((p) => { p.days[dayIndex].exs[ei].unilateral = v; })} />
+                    <SetsEditor sets={e.sets} onChange={(sets) => mut((p) => { p.days[dayIndex].exs[ei].sets = sets; })} onInfo={onInfo} exRest={e.rest} ex={e} onUni={(v) => mut((p) => { p.days[dayIndex].exs[ei].unilateral = v; })} onVar={(v) => mut((p) => { p.days[dayIndex].exs[ei].variante = v; })} />
                   </div>
                 )}
               </MonoCard>
@@ -25408,6 +25569,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
   const [leerEd, setLeerEd] = useState(false);
   const plan = borrador || planGuardado;
   const sucio = !!borrador;
+  useEffect(() => { window.__fjDirty = sucio; return () => { window.__fjDirty = false; }; }, [sucio]);
   const savePlan = (p) => { setBorrador(p); setOkGuardado(false); };
   const aplicar = () => { if (!borrador) return; guardarPlan(borrador); setBorrador(null); setOkGuardado(true); setTimeout(() => setOkGuardado(false), 2500); };
   const n = plan.nutrition;
@@ -36590,9 +36752,20 @@ const UltimaVezSheet = ({ open, onClose, ex, unidad, onSave }) => {
 /* Reemplazar un ejercicio EN LA SESIÓN (máquina ocupada o mala): sugiere
    equivalentes del mismo músculo —primero los que ya están en la rutina o
    la biblioteca, luego el catálogo— y deja buscar o escribir uno propio. */
+const ChipsVariante = ({ valor, onChange, tinta, fondo }) => (
+  <div role="group" aria-label="Implemento" style={{ display: "flex", gap: 6, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+    {VARIANTES.map(([k, l]) => (
+      <button key={k} onClick={() => onChange(k)} aria-pressed={valor === k}
+        style={{ flexShrink: 0, padding: "8px 13px", borderRadius: 18, fontSize: 13.5, fontWeight: 800, whiteSpace: "nowrap",
+          background: valor === k ? LIMA : fondo, color: valor === k ? "#000" : tinta }}>{l}</button>
+    ))}
+  </div>
+);
+
 const ReemplazarEjSheet = ({ open, onClose, ex, plan, library, onPick }) => {
   const [q, setQ] = useState("");
-  useEffect(() => { if (open) setQ(""); }, [open]);
+  const [man, setMan] = useState({ n: 3, reps: "", rir: "" });
+  useEffect(() => { if (open) { setQ(""); setMan({ n: (ex && ex.sets.length) || 3, reps: "", rir: "" }); } }, [open]);
   const { lista } = useCatalogo(open);
   const palabras = catPalabras(q);
   const musculo = ex ? ex.muscle : "";
@@ -36631,8 +36804,18 @@ const ReemplazarEjSheet = ({ open, onClose, ex, plan, library, onPick }) => {
           <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder={musculo && musculo !== "Otro" ? `Buscar (sugeridos de ${musculo})` : "Buscar ejercicio"} aria-label="Buscar ejercicio de reemplazo"
             style={{ width: "100%", padding: "11px 12px 11px 36px", fontSize: 15, background: P.s4, borderRadius: R_TILE, border: "none" }} />
         </div>
+        {q.trim() && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
+            {[["n", "Series", "numeric"], ["reps", "Repes", "text"], ["rir", "RIR", "text"]].map(([k, l, modo]) => (
+              <label key={k} style={{ fontSize: 12, color: P.faint, textAlign: "center" }}>{l}
+                <input inputMode={modo} value={man[k]} onChange={(e) => setMan({ ...man, [k]: e.target.value })} aria-label={l}
+                  style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: "10px 6px", fontSize: 16, textAlign: "center", background: P.s4, color: P.text, borderRadius: 12, border: "none" }} />
+              </label>
+            ))}
+          </div>
+        )}
         <Card style={{ overflow: "hidden" }}>
-          {q.trim() && fila("libre", `Usar «${q.trim()}»`, "Nombre propio", () => onPick({ name: q.trim(), muscle: musculo, equipment: ex?.equipment || "" }))}
+          {q.trim() && fila("libre", `Usar «${q.trim()}»`, "Ejercicio manual", () => onPick({ name: q.trim(), muscle: musculo, equipment: ex?.equipment || "", nSeries: Math.max(1, Math.min(20, Math.round(+man.n) || 1)), repsT: man.reps.trim(), rirT: man.rir.trim() }))}
           {propiosF.map((e) => fila("p" + norma(e.name), e.name, [e.muscle, e.equipment].filter(Boolean).join(" · ") + " · en tu rutina", () => onPick({ name: e.name, muscle: e.muscle || musculo, equipment: e.equipment || "", id: e.id, catId: e.catId, video: e.video })))}
           {catF.map((c) => fila("c" + c.i, c.n, [c.mu, c.eq && c.eq !== "Otro" ? c.eq : null].filter(Boolean).join(" · "), () => onPick({ name: c.n, muscle: c.mu || musculo, equipment: c.eq && c.eq !== "Otro" ? c.eq : "", catId: c.i })))}
           {!q.trim() && propiosF.length === 0 && catF.length === 0 && <div style={{ padding: 16, fontSize: 14, color: P.faint }}>Escribe el nombre del ejercicio para buscarlo.</div>}
@@ -42123,13 +42306,13 @@ const App = () => {
       });
       if (ex.comment || (ex.attachIds || []).length > 0) hasComments = true;
       if (doneSets.length === 0 && !ex.comment && (ex.attachIds || []).length === 0) return;
-      const prevMax = (h.byEx[ex.id] || []).reduce(
+      const prevMax = soloVariante(h.byEx[ex.id] || [], ex).reduce(
         (m, en) => Math.max(m, ...en.sets.filter((s) => s.done).map((s) => num(s.weight)), 0), 0);
       const nowMax = Math.max(0, ...doneSets.map((s) => num(s.weight)));
       if (nowMax > 0 && nowMax > prevMax) prs.push(`${ex.name}: ${kg(nowMax)} kg`);
       if (!h.byEx[ex.id]) h.byEx[ex.id] = [];
       h.byEx[ex.id].push({ sessionId: a.id, date, dayId: a.dayId, dayName: a.dayName, exName: ex.name,
-        sets: ex.sets, uni: esUnilateral(ex), comment: ex.comment || "", attachIds: ex.attachIds || [] });
+        sets: ex.sets, uni: esUnilateral(ex), variante: ex.variante || undefined, comment: ex.comment || "", attachIds: ex.attachIds || [] });
       recordedExs.push({ exId: ex.id, name: ex.name });
     });
     if ((a.attachIds || []).length > 0) hasComments = true;
