@@ -79,14 +79,14 @@
       } catch (e) { document.documentElement.className = "fj-sp-light"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=668" />
+  <link rel="modulepreload" href="/bundle.js?v=669" />
   <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     /* Sistema de 3 temas: los mismos tokens que TOKENS en src/App.jsx. */
     :root, [data-theme="light"] { --bg: #F5F5F7; --card: #FFFFFF; --surface-2: #EFEFF2; --surface-hover: #E7E7EC; --text-1: #09090B; --text-2: #6E6E73; --text-3: #98989F; --accent: #09090B; --accent-fg: #FFFFFF; --border: rgba(9,9,11,0.10); --border-strong: rgba(9,9,11,0.18); --ring-track: rgba(9,9,11,0.10); --ring-active: #09090B; --seg-bg: #E9E9EE; --seg-pill: #FFFFFF; --dock-bg: rgba(255,255,255,0.80); --sheet-bg: #F5F5F7; --danger: #D92D20; --ok: #16A34A; }
     [data-theme="dark"] { --bg: #000000; --card: #0C0C0E; --surface-2: #16161A; --surface-hover: #202026; --text-1: #FFFFFF; --text-2: #8E8E93; --text-3: #636366; --accent: #FFFFFF; --accent-fg: #000000; --border: rgba(255,255,255,0.13); --border-strong: rgba(255,255,255,0.24); --ring-track: rgba(255,255,255,0.12); --ring-active: #FFFFFF; --seg-bg: #141417; --seg-pill: #26262B; --dock-bg: rgba(14,14,16,0.80); --sheet-bg: #09090B; --danger: #FF453A; --ok: #30D158; }
-    [data-theme="rose"] { --bg: #000000; --card: #0D090B; --surface-2: #1A1015; --surface-hover: #26161E; --text-1: #FFFFFF; --text-2: #A88E9B; --text-3: #7A616E; --accent: #FF4D9E; --accent-fg: #000000; --border: rgba(255,77,158,0.22); --border-strong: rgba(255,77,158,0.42); --ring-track: rgba(255,77,158,0.16); --ring-active: #FF4D9E; --seg-bg: #140B10; --seg-pill: #24121B; --dock-bg: rgba(14,8,11,0.82); --sheet-bg: #0A0608; --danger: #FF453A; --ok: #FF4D9E; }
+    [data-theme="rose"] { --bg: #000000; --card: #0D090B; --surface-2: #1A1015; --surface-hover: #26161E; --text-1: #FFFFFF; --text-2: #A88E9B; --text-3: #7A616E; --accent: #FF4D9E; --accent-fg: #000000; --border: rgba(255,77,158,0.22); --border-strong: rgba(255,77,158,0.42); --ring-track: rgba(255,77,158,0.16); --ring-active: #FF4D9E; --seg-bg: #140B10; --seg-pill: #24121B; --dock-bg: #10090D; --sheet-bg: #0A0608; --danger: #FF453A; --ok: #FF0A8A; }
     @font-face { font-family: "Archivo"; src: url(/fonts/archivo-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
     @font-face { font-family: "Geist Mono"; src: url(/fonts/geist-mono-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
     /* Geist Mono solo para los dígitos: así cualquier número dentro de un texto sale en Geist Mono sin marcarlo. */
@@ -145,7 +145,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=668"></script>
+  <script type="module" src="/bundle.js?v=669"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
