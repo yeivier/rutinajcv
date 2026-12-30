@@ -9,7 +9,7 @@ import {
   Inbox, Trophy, Medal, Gift, Lock, Eye, EyeOff, Wallet, CreditCard, Sun, Moon, WifiOff, LayoutDashboard, Loader2, MoreHorizontal, Calculator,
   Ruler, HeartPulse, Footprints, Watch, Bluetooth, Smartphone, PersonStanding, Heart, FileText, Volume2,
   UserPlus, DollarSign, Droplet, Smile, Columns2, Square, LogIn, LogOut, ScanFace, ScanLine, Pill,
-  FolderOpen, Maximize2, Share2, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, CloudDrizzle, CloudSun, CloudMoon, MapPin, Navigation, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
+  FolderOpen, Maximize2, Share2, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, CloudDrizzle, CloudSun, CloudMoon, MapPin, Navigation, Wind, FileDown, ArrowUpDown, GripHorizontal, LayoutGrid, Palette, Crosshair, List, ShoppingCart, BellOff, RefreshCw, Link2, Unlink, Activity
 } from "lucide-react";
 
 /* ============================================================
@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v657";
+const BUILD = "v658";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -119,111 +119,39 @@ const BRAND = { name: "FORJA", tagline: "The Ultimate Bodybuilding App" };
 // eliminar/error y los de EVENT_COLORS, que el coach elige a mano para
 // etiquetar eventos en la Agenda.
 const LIGHT_THEME = {
+  // Blanco con negro: fondo agrupado de iOS, fichas blancas, tinta negra.
   P: {
-    // Tokens del prototipo de rediseño: fondo blanco plano, tarjetas gris
-    // muy claro con borde fino, tinta negra pura.
-    bg: "#E6E7EC", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#E9EAEF", s4: "#D9DAE0",
-    line: "#A8A8B0", text: "#000000", dim: "#000000",
-    // Secundario y terciario, un punto más oscuros que el gris de sistema
-    // original (#5A5A63/#6B6B75): a pedido explícito, para que la
-    // descripción de cada pantalla y los metadatos no se sientan
-    // "lavados" junto a la tinta casi negra del texto principal — sigue
-    // siendo gris, no negro, pero un gris con más cuerpo.
-    faint: "#1F1F22", faint2: "#323236",
-    // Acento = tinta. ember2 es la variante para texto chico e iconografía
-    // secundaria; en claro coincide con la tinta porque ya pasa AA de sobra.
-    ember: "#1C1C1E", ember2: "#1C1C1E", glow: "#1C1C1E",
-    // Neutros, no colores: "óptimo"/"informativo" se leen por la palabra y
-    // por la forma del indicador, no porque el bloque sea verde o azul.
-    // El rojo del sistema iOS se conserva SOLO para lo destructivo.
-    green: "#1C1C1E", blue: "#5C5C5C", red: "#B94A43",
-    // Color de anillos y barras de progreso (neutro en claro, como hasta
-    // ahora; en el tema Rosa es un rosa vivo, no negro).
-    prog: "#1C1C1E",
-    // Segundo acento — SOLO para cuando un gráfico necesita distinguir dos
-    // series a la vez (p. ej. "Rutina A" vs "Rutina B" en el comparador):
-    // el resto de la interfaz sigue monocromática a propósito, pero un
-    // gráfico con una sola tinta no puede mostrar una diferencia. Mismo
-    // criterio que ya usa la pantalla de sesión con su verde propio.
-    accent2: "#2E6FF2",
-    // Borde de tarjeta: hairline, no marco. Las tarjetas se separan del
-    // fondo gris por el blanco y la línea de 1px, no por elevación.
-    frame: "#BDBEC6",
-    // Fondo plano, blanco y negro: el color lo pone el acento que elija cada uno.
-    bgGrad: "#E6E7EC",
-    // Tokens del handoff de rediseño (MVP): s3 ya cubre "fill-secondary"
-    // del spec (botón secundario, − +, chip) y s4 ya cubre
-    // "fill-quaternary" (pista del segmentado) — estos cuatro son los
-    // que faltaban y no tenían dónde vivir en la paleta existente.
-    fillTertiary: "#F0F0F0",   // separador dentro de tarjeta, pista de barra, placeholder de video
-    separatorStrong: "#B4B4BA", // borde de campo, segmento de progreso vacío
-    textQuaternary: "#6E6E73",  // pestaña inactiva, acción deshabilitada, placeholder
-    chevron: "#8E8E93",         // chevron de fila
-    dotInactive: "#E2E2E2",     // punto de día futuro
+    bg: "#F2F2F7", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#EDEDF2", s4: "#DFDFE5",
+    line: "#E3E3E8", text: "#000000", dim: "#1C1C1E", faint: "#4B4B52", faint2: "#5E5E66",
+    ember: "#000000", ember2: "#000000", glow: "#000000",
+    green: "#000000", blue: "#3C3C43", red: "#E0221B", prog: "#000000", accent2: "#0A6CFF",
+    frame: "#E3E3E8", bgGrad: "#F2F2F7",
+    fillTertiary: "#E9E9EE", separatorStrong: "#C2C2C9", textQuaternary: "#6E6E76", chevron: "#B4B4BB", dotInactive: "#DADAE0",
   },
-  // Las "placas" (botón primario, pestaña activa, chip de estado) son tinta
-  // plena con texto blanco.
-  plateGrad: "#1C1C1E",
-  plateFg: "#FFFFFF",
-  plateDim: "#A8A8A8",
-  plateBorder: "#1C1C1E",
+  plateGrad: "#000000", plateFg: "#FFFFFF", plateDim: "#A8A8A8", plateBorder: "#000000",
 };
 const DARK_THEME = {
   P: {
-    // Escala de negros del tema oscuro (solo cambia el brillo, nunca el tono):
-    // Tono de las fichas de la referencia (v506): fondo #000000 · fichas #1C1C1E ·
-    // pozos #2C2C2E · hojas #242426. Un negro cálido, no gris azulado.
-    bg: "#050506", s1: "#242427", s2: "#242427", s3: "#363639", s4: "#2D2D30",
-    line: "#48484B", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F5F5F7", faint2: "#E8E8ED",
-    // Acento de vuelta a monocromo (blanco sobre oscuro) — el verde que
-    // había acá antes se sacó a pedido: el color por defecto de la
-    // plataforma es fondo claro y tinta (blanco/negro), no verde. El
-    // verde de la pantalla de sesión (`teColors`, más abajo) es aparte y
-    // no se toca: ahí sigue siendo la única marca de color, a propósito.
+    bg: "#000000", s1: "#1C1C1E", s2: "#1C1C1E", s3: "#2C2C2E", s4: "#3A3A3C",
+    line: "#343437", text: "#FFFFFF", dim: "#FFFFFF", faint: "#D0D0D6", faint2: "#B4B4BB",
     ember: "#FFFFFF", ember2: "#FFFFFF", glow: "#FFFFFF",
-    green: "#FFFFFF", blue: "#E0E0E8", red: "#FF8A80",
-    prog: "#FFFFFF",
-    accent2: "#7DB2FF",
-    frame: "#242427", bgGrad: "#050506",
-    // Mismos 5 tokens nuevos, invertidos para el tema oscuro siguiendo el
-    // mismo criterio que el resto de la paleta (s3/s4/line de arriba).
-    fillTertiary: "#363639", separatorStrong: "#636367",
-    textQuaternary: "#E5E5EA", chevron: "#E5E5EA", dotInactive: "#48484A",
+    green: "#FFFFFF", blue: "#E0E0E8", red: "#FF6961", prog: "#FFFFFF", accent2: "#4DA3FF",
+    frame: "#2C2C2E", bgGrad: "#000000",
+    fillTertiary: "#2C2C2E", separatorStrong: "#5A5A5F", textQuaternary: "#A0A0A7", chevron: "#77777E", dotInactive: "#48484A",
   },
-  // Placas monocromas, igual criterio que LIGHT_THEME pero invertido:
-  // tinta blanca (la del tema oscuro) con texto negro encima.
-  plateGrad: "#FFFFFF",
-  plateFg: "#101012",
-  plateDim: "#8A8A94",
-  plateBorder: "#FFFFFF",
+  plateGrad: "#FFFFFF", plateFg: "#000000", plateDim: "#8A8A94", plateBorder: "#FFFFFF",
 };
-// Tercer tema, a pedido (blanco y rosado): mismas tarjetas blancas que
-// LIGHT_THEME —el contenido sigue leyéndose igual de limpio— pero el
-// fondo, las líneas y las superficies secundarias pasan a un rosa suave,
-// y el acento (antes tinta #101012) pasa a un rosa vivo. Mismo patrón de
-// paquete que los otros dos: solo colores, ninguna estructura nueva.
 const PINK_THEME = {
+  // Negro con rosado: base oscura con las superficies teñidas y acento rosa vivo.
   P: {
-    // Fondo bien rosado (antes casi blanco): el rosa se nota de verdad,
-    // manteniendo las tarjetas blancas para que el contenido siga limpio y
-    // legible. `prog` es el color de los anillos y barras de progreso —
-    // rosa vivo, no negro.
-    bg: "#FBD5EA", s1: "#FFFFFF", s2: "#FFFFFF", s3: "#F8C4E0", s4: "#F3AAD2",
-    line: "#EE9DC8", text: "#101012", dim: "#2B2B30",
-    faint: "#984E73", faint2: "#A85A82",
-    ember: "#DB2777", ember2: "#DB2777", glow: "#DB2777",
-    green: "#101012", blue: "#5A5A63", red: "#B94A43",
-    prog: "#DB2777",
-    accent2: "#0EA5A5",
-    frame: "#EE9DC8",
-    bgGrad: "#FBD5EA",
-    fillTertiary: "#F5BBDA", separatorStrong: "#E888BE",
-    textQuaternary: "#CE7BA6", chevron: "#DE93BE", dotInactive: "#EEA8CE",
+    bg: "#000000", s1: "#20111A", s2: "#20111A", s3: "#351C2A", s4: "#4A273A",
+    line: "#3A2130", text: "#FFFFFF", dim: "#FFFFFF", faint: "#F0CFDE", faint2: "#D9A9C0",
+    ember: "#FF5C9E", ember2: "#FF5C9E", glow: "#FF5C9E",
+    green: "#FF5C9E", blue: "#FFB3D1", red: "#FF7A70", prog: "#FF5C9E", accent2: "#FFB3D1",
+    frame: "#3A2130", bgGrad: "#000000",
+    fillTertiary: "#351C2A", separatorStrong: "#6B3B54", textQuaternary: "#B98BA1", chevron: "#A8708B", dotInactive: "#4A273A",
   },
-  plateGrad: "#DB2777",
-  plateFg: "#FFFFFF",
-  plateDim: "#E888BE",
-  plateBorder: "#DB2777",
+  plateGrad: "#FF5C9E", plateFg: "#000000", plateDim: "#8F4A68", plateBorder: "#FF5C9E",
 };
 // Paquete por modo — mode ("light"|"dark"|"pink") ya viene resuelto
 // (resolveTheme() ya convirtió "auto" a light/dark antes de llegar acá).
@@ -244,91 +172,24 @@ let PLATE_BORDER = LIGHT_THEME.plateBorder;
 // defecto es el mismo monocromo (tinta) del resto de la app — no verde,
 // aunque quien elija un acento de color desde Configuración sigue
 // viéndolo acá también (applyAccent lo pisa encima cuando hay override).
-const teColors = (isLight) => (isLight ? {
-  bg: "#FFFFFF", card: "#FFFFFF", campo: "#F3F3F3", line: "#E8E8E8",
-  ink: "#1C1C1E", dim: "#4A4A4C", faint: "#8E8E93",
-  acc: "#1C1C1E", accInk: "#FFFFFF",
-  accLine: "rgba(0,0,0,.30)", accSoft: "#EDEDED",
+const teColors = (modo) => (modo === true || modo === "light" ? {
+  bg: "#F2F2F7", card: "#FFFFFF", campo: "#EDEDF2", line: "#E3E3E8",
+  ink: "#000000", dim: "#1C1C1E", faint: "#5E5E66",
+  acc: "#000000", accInk: "#FFFFFF", accLine: "rgba(0,0,0,.28)", accSoft: "#EDEDF2",
+} : modo === "pink" ? {
+  bg: "#000000", card: "#20111A", campo: "#351C2A", line: "#3A2130",
+  ink: "#FFFFFF", dim: "#FFFFFF", faint: "#F0CFDE",
+  acc: "#FF5C9E", accInk: "#000000", accLine: "rgba(255,92,158,.4)", accSoft: "rgba(255,92,158,.16)",
 } : {
-  bg: "#000000", card: "#1C1C1E", campo: "#2C2C2E", line: "#2C2C2E",
-  ink: "#FFFFFF", dim: "#FFFFFF", faint: "#F2F2F5",
-  acc: "#FFFFFF", accInk: "#000000",
-  accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
+  bg: "#000000", card: "#1C1C1E", campo: "#2C2C2E", line: "#343437",
+  ink: "#FFFFFF", dim: "#FFFFFF", faint: "#D0D0D6",
+  acc: "#FFFFFF", accInk: "#000000", accLine: "rgba(255,255,255,.34)", accSoft: "rgba(255,255,255,.12)",
 });
 // Objeto MUTABLE, mismo patrón que `P`: `applyTheme()` le pisa las
 // propiedades en cada cambio de tema, y todo lo que lee `SES.xxx` en cada
 // render (nunca lo guarda en un closure) se actualiza solo.
 const SES = teColors(true);
 
-// ---------------- Acento de color (paleta personalizable) ----------------
-// Una paleta amplia de acentos, INDEPENDIENTE de la apariencia
-// (claro/oscuro/rosa/auto). Cada acento trae su color para fondo claro y para
-// fondo oscuro, con su "tinta" (el texto que va encima del color) elegida para
-// buen contraste. "tema" = sin override: cada apariencia conserva su acento de
-// fábrica (el look de siempre). El acento tiñe los botones primarios (placas),
-// los estados activos y —lo pedido— la sesión de Entrenar. Los colores
-// semánticos (verde = óptimo, rojo = peligro) NO cambian con el acento: siguen
-// significando lo mismo en todos lados.
-// Paleta de acento — pensada masculina y sobria: verdes (a varios tonos),
-// azules, grises/negros a distintas intensidades y café. Sin morados ni
-// rosados. "tema" = sin override (look de fábrica de cada apariencia). Cada
-// acento trae su variante clara y oscura, con la "tinta" (texto sobre el
-// color) elegida para buen contraste en cada una.
-const ACCENTS = [
-  { id: "tema", name: "Del tema" },
-  { id: "verde", name: "Verde", light: { c: "#0F8A4B", ink: "#FFFFFF" }, dark: { c: "#2FCB78", ink: "#062114" } },
-  { id: "oliva", name: "Verde oliva", light: { c: "#5E7A22", ink: "#FFFFFF" }, dark: { c: "#A6C24A", ink: "#171F06" } },
-  { id: "pino", name: "Verde pino", light: { c: "#1E5E3A", ink: "#FFFFFF" }, dark: { c: "#4FB587", ink: "#05261A" } },
-  { id: "turquesa", name: "Turquesa", light: { c: "#0E8C9E", ink: "#FFFFFF" }, dark: { c: "#41C7D6", ink: "#03222A" } },
-  { id: "azul", name: "Azul", light: { c: "#0A6CFF", ink: "#FFFFFF" }, dark: { c: "#4C9DFF", ink: "#04152E" } },
-  { id: "acero", name: "Azul acero", light: { c: "#35688F", ink: "#FFFFFF" }, dark: { c: "#7FB0D9", ink: "#08192B" } },
-  { id: "pizarra", name: "Pizarra", light: { c: "#4A5568", ink: "#FFFFFF" }, dark: { c: "#A0AEC4", ink: "#10151F" } },
-  { id: "grafito", name: "Grafito", light: { c: "#2B2B30", ink: "#FFFFFF" }, dark: { c: "#C7C7CE", ink: "#101012" } },
-  { id: "onix", name: "Ónix", light: { c: "#0B0B0D", ink: "#FFFFFF" }, dark: { c: "#EDEDF2", ink: "#0A0A0C" } },
-  { id: "cafe", name: "Café", light: { c: "#6B4A2B", ink: "#FFFFFF" }, dark: { c: "#C79A6B", ink: "#241505" } },
-  { id: "naranja", name: "Naranja", light: { c: "#FFE06B", ink: "#FFFFFF" }, dark: { c: "#FFE06B", ink: "#301400" } },
-  { id: "ambar", name: "Ámbar", light: { c: "#8A6A00", ink: "#FFFFFF" }, dark: { c: "#FFCB45", ink: "#2A1E00" } },
-  { id: "rosa", name: "Rosa", light: { c: "#DB2777", ink: "#FFFFFF" }, dark: { c: "#FF6FA5", ink: "#33001A" } },
-];
-const ACCENT_BY_ID = Object.fromEntries(ACCENTS.map((a) => [a.id, a]));
-// Acentos de la vista Apariencia: pocos y de alto contraste sobre negro. "tema" = lima de fábrica.
-const ACENTOS_CURADOS = [
-  { id: "tema", name: "Lima", color: "#C8F000", ink: "#000000" },
-  { id: "verde", name: "Verde", color: "#2FCB78", ink: "#062114" },
-  { id: "turquesa", name: "Turquesa", color: "#41C7D6", ink: "#03222A" },
-  { id: "azul", name: "Azul", color: "#4C9DFF", ink: "#04152E" },
-  { id: "ambar", name: "Ámbar", color: "#FFCB45", ink: "#2A1E00" },
-  { id: "rosa", name: "Rosa", color: "#FF6FA5", ink: "#33001A" },
-  { id: "onix", name: "Blanco", color: "#EDEDF2", ink: "#0A0A0C" },
-];
-// Color representativo para la muestra del selector (la variante clara se ve
-// bien como círculo sobre cualquier apariencia).
-const accentSwatch = (a) => (a.light ? a.light.c : null);
-// Fondos personalizados (Apariencia → Personalizado): por cada familia de
-// color, 4 tonos CLAROS aptos como fondo — el texto negro sigue legible en
-// todos. Cubre las mismas familias del acento (rosa, verde, azul, turquesa,
-// ámbar/arena, café, gris) más otras que combinan bien de fondo (durazno,
-// lila). Se aplican al fondo de toda la app y de la sesión de Entrenar.
-const BG_PALETTE = [
-  { name: "Rosa",     tones: ["#FDF2F8", "#FCE0EF", "#FBD5EA", "#F7C0DC"] },
-  { name: "Durazno",  tones: ["#FFF3EE", "#FFE6DB", "#FFD8C6", "#FFC7AD"] },
-  { name: "Arena",    tones: ["#FBF4E4", "#F7EACB", "#F1DEAC", "#EAD290"] },
-  { name: "Verde",    tones: ["#EFF7F1", "#DEEFE3", "#CCE7D4", "#B7DCC3"] },
-  { name: "Turquesa", tones: ["#EAF6F8", "#D6EEF2", "#C0E5EC", "#A8DAE4"] },
-  { name: "Azul",     tones: ["#EEF3FE", "#DCE8FD", "#C8D9FB", "#B0C8F9"] },
-  { name: "Lila",     tones: ["#F0EFFC", "#E3E0F8", "#D2CDF3", "#BFB8EE"] },
-  { name: "Gris",     tones: ["#F1F2F4", "#E5E7EB", "#D6DAE0", "#C6CBD4"] },
-  { name: "Café",     tones: ["#F5F1EB", "#ECE2D5", "#E0D2BD", "#D4C0A4"] },
-  // Sumadas a pedido: mismos 4 tonos claros por familia (texto negro
-  // legible en todos), pero con matices más oscuros/apagados — navy,
-  // carbón, bosque, vino — para quien busca algo menos pastel.
-  { name: "Marino",   tones: ["#EEF1F6", "#DCE3EF", "#C5D0E3", "#A9BAD3"] },
-  { name: "Grafito",  tones: ["#EEEFF2", "#DCDEE5", "#C5C9D3", "#A8AEBC"] },
-  { name: "Bosque",   tones: ["#EEF2ED", "#DCE6DB", "#C4D6C0", "#A8C5A0"] },
-  { name: "Vino",     tones: ["#F6EEEE", "#EEDCDC", "#E1C4C4", "#D2A8A8"] },
-];
-const BG_ALL = BG_PALETTE.flatMap((g) => g.tones);
-const DEFAULT_BG = "#FBD5EA"; // rosa: tono por defecto al entrar en "Personalizado"
 function hexRgba(hex, alpha) {
   const h = (hex || "").replace("#", "");
   const full = h.length === 3 ? h.split("").map((x) => x + x).join("") : h;
@@ -435,19 +296,6 @@ function acentoDeHex(hex) {
   return { light: { c: cl, ink: tintaSobre(cl) }, dark: { c: dk, ink: tintaSobre(dk) } };
 }
 
-// Un acento personalizado se guarda como "custom:#RRGGBB" en la misma
-// preferencia de siempre, así todo lo que ya leía `ACCENT` sigue andando.
-const ACCENT_CUSTOM_PREFIX = "custom:";
-const esAcentoCustom = (id) => typeof id === "string" && id.startsWith(ACCENT_CUSTOM_PREFIX);
-const hexDeAcento = (id) => (esAcentoCustom(id) ? id.slice(ACCENT_CUSTOM_PREFIX.length) : null);
-function acentoResuelto(id) {
-  if (esAcentoCustom(id)) {
-    const d = acentoDeHex(hexDeAcento(id));
-    return d ? { id, name: "Personalizado", ...d } : null;
-  }
-  return ACCENT_BY_ID[id] || null;
-}
-
 // La cuadrícula del selector de iOS: una fila de grises (blanco → negro) y
 // después 12 columnas de tono por 10 filas, de oscuro a claro.
 const PICKER_COLS = 12;
@@ -468,114 +316,51 @@ const GRID_COLORES = (() => {
   return filas;
 })();
 
-// Acentos que existían antes (morados/rosados, ya retirados): se migran al
-// tono masculino más cercano para no dejar la preferencia del usuario en
-// blanco cuando abra la app con la paleta nueva.
-const ACCENT_MIGRATE = { indigo: "azul", purpura: "pizarra", coral: "naranja" };
-let VERDE_OK = "#C8F000"; // serie terminada: verde vivo de FORJA (sigue al acento)
-let TAB_ACTIVO = "#C8F000"; // pestaña activa de la barra inferior
-let LIMA = "#C8F000";      // acento vivo de FORJA (lima de fábrica; sigue al acento elegido)
-let ACC_ALL = false;       // acento rosa / tema rosa: anillos, barras y gráficos toman el acento
+// ---------------- Apariencia ----------------
+// Solo tres: blanco con negro (de fábrica), oscuro, y negro con rosado.
+let VERDE_OK = "#34C759";  // serie terminada
+let TAB_ACTIVO = "#000000"; // pestaña activa de la barra inferior
+let LIMA = "#000000";      // acento: negro en claro, blanco en oscuro, rosa en «negro y rosa»
+let LIMA_FG = "#FFFFFF";   // tinta que va encima del acento
+let ACC_ALL = false;       // negro y rosa: anillos, barras y gráficos toman el rosa
 const tinte = (c) => (ACC_ALL ? LIMA : c);
-// Para varias series en el modo rosa: el mismo rosa con distinta intensidad (se distinguen sin salirse de la paleta).
+// Para varias series en el modo rosa: el mismo rosa con distinta intensidad.
 const tinteN = (c, a) => (ACC_ALL ? hexRgba(LIMA, a) : c);
-let ACCENT = "tema";
+const APARIENCIAS = ["light", "dark", "pink"];
+let THEME_MODE = "light";
 try {
-  ACCENT = window.localStorage.getItem("forja-accent") || "tema";
-  if (ACCENT_MIGRATE[ACCENT]) { ACCENT = ACCENT_MIGRATE[ACCENT]; window.localStorage.setItem("forja-accent", ACCENT); }
+  const ls = window.localStorage;
+  if (ls.getItem("forja-ap") === "1") { const g = ls.getItem("forja-theme"); THEME_MODE = APARIENCIAS.includes(g) ? g : "light"; }
+  else {
+    // Una sola vez: quien usaba rosa queda en «negro y rosa»; el resto pasa a blanco.
+    THEME_MODE = ls.getItem("forja-accent") === "rosa" || ls.getItem("forja-theme") === "pink" ? "pink" : "light";
+    ["forja-accent", "forja-bg", "forja-cardbg", "forja-secbg", "forja-theme-set"].forEach((k) => ls.removeItem(k));
+    ls.setItem("forja-ap", "1");
+  }
 } catch {}
-function applyAccent(resolved) {
-  LIMA = "#C8F000"; ACC_ALL = false;
-  const a = acentoResuelto(ACCENT);
-  if (!a || !a.light) { VERDE_OK = LIMA; TAB_ACTIVO = LIMA; return; } // "tema" (o valor desconocido): sin override, look de fábrica
-  const v = resolved === "dark" ? a.dark : a.light;
-  P.ember = v.c; P.ember2 = v.c; P.glow = v.c; P.prog = v.c;
-  PLATE_GRAD = v.c; PLATE_FG = v.ink; PLATE_BORDER = v.c; PLATE_DIM = hexRgba(v.c, 0.5);
-  SES.acc = v.c; SES.accInk = v.ink; SES.accLine = hexRgba(v.c, 0.32); SES.accSoft = hexRgba(v.c, 0.12);
-  LIMA = v.c; VERDE_OK = v.c; TAB_ACTIVO = v.c; ACC_ALL = a.id === "rosa";
-}
-
-// THEME_MODE es la PREFERENCIA ("light" | "dark" | "auto"); la paleta que
-// de verdad se aplica ("light" | "dark") se resuelve aparte cuando la
-// preferencia es "auto", siguiendo prefers-color-scheme del sistema. Antes
-// solo existían "light"/"dark" — S4 del handoff pide un tercer valor real.
-// Por defecto sigue al sistema (Auto): claro de día, oscuro de noche, sin que
-// nadie tenga que tocar nada. Solo una elección explícita lo fija. Antes se
-// guardaba "light" por omisión, así que un "light" sin marca de elección
-// pasa a Auto; un "dark"/"pink" guardado sí fue una decisión y se respeta.
-let THEME_MODE = "auto";
-try {
-  const g = window.localStorage.getItem("forja-theme");
-  const elegido = window.localStorage.getItem("forja-theme-set") === "1";
-  const fondoAMedida = !!window.localStorage.getItem("forja-bg");
-  THEME_MODE = elegido ? (g || "auto") : (fondoAMedida ? "light" : (g && g !== "light" ? g : "auto"));
-} catch {}
-const marcarTemaElegido = () => { try { window.localStorage.setItem("forja-theme-set", "1"); } catch {} };
-// Fondo personalizado elegido (hex) o "" = ninguno (usa el fondo del tema).
-// Cuando hay uno, la Apariencia es "Personalizado": base clara con ese fondo.
-let BG = "";
-try { BG = window.localStorage.getItem("forja-bg") || ""; } catch {}
-// Colores a elección de las FICHAS (P.s1) y de las SECCIONES / paneles
-// internos (P.s2 y derivados). "" = los del tema. Solo se aplican si el texto
-// del tema se lee encima (contraste ≥ 4,5): si no, se ignoran en silencio.
-let CARDBG = "", SECBG = "";
-try { CARDBG = window.localStorage.getItem("forja-cardbg") || ""; SECBG = window.localStorage.getItem("forja-secbg") || ""; } catch {}
 const themeListeners = new Set();
-const systemPrefersDark = () => { try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } };
-function resolveTheme(mode) { return mode === "auto" ? (systemPrefersDark() ? "dark" : "light") : mode; }
 function applyTheme(mode) {
-  const resolved = resolveTheme(mode);
-  const t = THEME_PACKAGES[resolved] || LIGHT_THEME;
+  const m = APARIENCIAS.includes(mode) ? mode : "light";
+  const t = THEME_PACKAGES[m];
   Object.assign(P, t.P);
-  // La sesión (Entrenar) solo tiene paleta clara/oscura propia — "pink" es
-  // una variante clara (tarjetas blancas, fondo suave), así que usa la
-  // paleta clara de la sesión igual que "light": lo único realmente
-  // oscuro es "dark".
-  Object.assign(SES, teColors(resolved !== "dark"));
+  Object.assign(SES, teColors(m));
   PLATE_GRAD = t.plateGrad; PLATE_FG = t.plateFg; PLATE_DIM = t.plateDim; PLATE_BORDER = t.plateBorder;
-  // El acento elegido se aplica ENCIMA del tema base (pisa ember/placas y el
-  // acento de la sesión). Va después de asignar el tema, para ganarle.
-  applyAccent(resolved);
-  if (resolved === "pink" && !(acentoResuelto(ACCENT) || {}).light) { LIMA = P.ember; VERDE_OK = P.ember; TAB_ACTIVO = P.ember; ACC_ALL = true; }
-  // Tintes suaves derivados del acento final (P.ember ya quedó fijado, sea el
-  // del tema o el override). Se usan para DIFERENCIAR el contenido que se
-  // despliega/anida (el "pozo" de una tarjeta expandida, el riel de un
-  // colapsable): un velo transparente que combina siempre con la plataforma
-  // porque sale del mismo color de acento. En oscuro suben un poco para que
-  // se noten sobre el fondo. `accWell` es el fondo del contenedor anidado;
-  // `accEdge` un borde/riel apenas visible.
-  const _dk = resolved === "dark";
-  P.accWell = hexRgba(P.ember, _dk ? 0.10 : 0.055);
-  P.accEdge = hexRgba(P.ember, _dk ? 0.28 : 0.16);
-  // Fondo personalizado: sobre la base CLARA (nunca en oscuro), pinta el fondo
-  // de toda la app y el de la sesión de Entrenar con el tono elegido. Las
-  // tarjetas siguen blancas, así el contenido queda limpio y legible.
-  if (BG && !_dk) {
-    P.bg = BG; P.bgGrad = BG;
-    SES.bg = BG;
-  }
-  // Fichas y secciones a elección.
-  if (CARDBG && contraste(CARDBG, P.text) >= 4.5) { P.s1 = CARDBG; SES.card = CARDBG; }
-  if (SECBG && contraste(SECBG, P.text) >= 4.5) {
-    P.s2 = SECBG; P.s3 = mixHex(SECBG, P.text, 0.07); P.s4 = mixHex(SECBG, P.text, 0.14); P.fillTertiary = P.s3;
-  }
-  THEME_MODE = mode;
-  try { window.localStorage.setItem("forja-theme", mode); } catch {}
+  LIMA = P.ember; LIMA_FG = PLATE_FG; TAB_ACTIVO = P.ember; ACC_ALL = m === "pink";
+  VERDE_OK = m === "pink" ? P.ember : m === "dark" ? "#30D158" : "#1FA845";
+  const _dk = m !== "light";
+  P.accWell = _dk ? hexRgba(P.ember, 0.08) : "#F7F7FA";
+  P.accEdge = hexRgba(P.ember, _dk ? 0.24 : 0.12);
+  THEME_MODE = m;
+  try { window.localStorage.setItem("forja-theme", m); } catch {}
   try {
     document.documentElement.style.background = P.bg;
-    // Selectores del sistema (fotos, archivos, menús nativos) con apariencia oscura cuando la app lo es.
     document.documentElement.style.colorScheme = _dk ? "dark" : "light";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", P.bg);
   } catch {}
-  themeListeners.forEach((fn) => fn(mode));
+  themeListeners.forEach((fn) => fn(m));
 }
 applyTheme(THEME_MODE); // aplica la preferencia guardada ANTES del primer render — sin parpadeo
-try {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    if (THEME_MODE === "auto") applyTheme("auto");
-  });
-} catch {}
 function useTheme() {
   const [, force] = useState(0);
   useEffect(() => {
@@ -583,105 +368,19 @@ function useTheme() {
     themeListeners.add(fn);
     return () => themeListeners.delete(fn);
   }, []);
-  return [THEME_MODE, (m) => { marcarTemaElegido(); applyTheme(m); }];
+  return [THEME_MODE, applyTheme];
 }
-// Cambiar el acento de color: se guarda y se re-aplica el tema actual (que
-// vuelve a llamar applyAccent). Comparte los mismos listeners que useTheme,
-// así toda la app se repinta.
-function applyAccentPref(id) {
-  ACCENT = id;
-  try { window.localStorage.setItem("forja-accent", id); } catch {}
-  applyTheme(THEME_MODE);
-}
-function useAccent() {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const fn = () => force((x) => x + 1);
-    themeListeners.add(fn);
-    return () => themeListeners.delete(fn);
-  }, []);
-  return [ACCENT, applyAccentPref];
-}
-// Fondo personalizado. `_persistBg` guarda/borra la preferencia; `applyBgPref`
-// elige un tono concreto (siempre sobre la base clara); `setAppearance`
-// resuelve las tres opciones de Apariencia (Claro / Oscuro / Personalizado).
-// Un fondo personalizado se pinta DEBAJO de texto oscuro (las tarjetas
-// siguen blancas y la tipografía negra). Un azul marino elegido a mano
-// dejaría ilegible todo lo que va suelto sobre el fondo. Así que se
-// respeta el TONO que eligió el usuario y se lo lleva al tono más
-// cercano que sí se lee — subiendo brillo y bajando saturación hasta
-// pasar el 4.5:1 de la WCAG contra el texto. Se le avisa cuando pasa:
-// cambiarle el color en silencio sería peor que no dejarlo elegir.
-const BG_CONTRASTE_MIN = 4.5;
-function fondoLegible(hex) {
-  if (!esHex(hex)) return { hex, ajustado: false };
-  if (contraste(hex, "#101012") >= BG_CONTRASTE_MIN) return { hex, ajustado: false };
-  const c = hexToRgb(hex);
-  const { h, s: sat } = rgbToHsv(c.r, c.g, c.b);
-  for (let paso = 1; paso <= 20; paso++) {
-    const cand = hsvToHex(h, Math.max(0, sat - paso * 0.035), Math.min(1, 0.45 + paso * 0.0275));
-    if (contraste(cand, "#101012") >= BG_CONTRASTE_MIN) return { hex: cand, ajustado: true };
-  }
-  return { hex: "#F1F2F4", ajustado: true };
-}
-
 function mixHex(a, b, t) {
   const x = hexToRgb(a), y = hexToRgb(b);
   if (!x || !y) return a;
   return rgbToHex(x.r + (y.r - x.r) * t, x.g + (y.g - x.g) * t, x.b + (y.b - x.b) * t);
 }
-// Lleva un color al tono más cercano (mismo matiz) sobre el que `tinta` se lee.
-function legibleCon(hex, tinta) {
-  if (!esHex(hex) || contraste(hex, tinta) >= BG_CONTRASTE_MIN) return { hex, ajustado: false };
-  const c = hexToRgb(hex);
-  const { h, s: sat } = rgbToHsv(c.r, c.g, c.b);
-  const claroTexto = luminanciaRel(tinta) > 0.5;
-  for (let paso = 1; paso <= 24; paso++) {
-    const v = claroTexto ? Math.max(0, 0.42 - paso * 0.017) : Math.min(1, 0.55 + paso * 0.02);
-    const cand = hsvToHex(h, Math.max(0, sat - paso * 0.03), v);
-    if (contraste(cand, tinta) >= BG_CONTRASTE_MIN) return { hex: cand, ajustado: true };
-  }
-  return { hex: claroTexto ? "#1F1F23" : "#F1F2F4", ajustado: true };
-}
-function applyCardBg(hex) { CARDBG = hex || ""; try { if (CARDBG) window.localStorage.setItem("forja-cardbg", CARDBG); else window.localStorage.removeItem("forja-cardbg"); } catch {} applyTheme(THEME_MODE); }
-function applySecBg(hex) { SECBG = hex || ""; try { if (SECBG) window.localStorage.setItem("forja-secbg", SECBG); else window.localStorage.removeItem("forja-secbg"); } catch {} applyTheme(THEME_MODE); }
-function useSurfaces() {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const fn = () => force((x) => x + 1);
-    themeListeners.add(fn);
-    return () => themeListeners.delete(fn);
-  }, []);
-  return { cardBg: CARDBG, secBg: SECBG, setCardBg: applyCardBg, setSecBg: applySecBg };
-}
-function _persistBg() { try { if (BG) window.localStorage.setItem("forja-bg", BG); else window.localStorage.removeItem("forja-bg"); } catch {} }
-function applyBgPref(hex) {
-  BG = hex || "";
-  _persistBg();
-  applyTheme("light"); // un fondo a medida siempre va sobre el tema claro
-}
-function setAppearance(kind) {
-  marcarTemaElegido();
-  if (kind === "custom") { if (!BG) BG = DEFAULT_BG; _persistBg(); applyTheme("light"); }
-  else { BG = ""; _persistBg(); applyTheme(kind); }
-}
-// Vuelve a los valores de fábrica: modo automático, acento lima, sin fondo ni colores de fichas/secciones.
-function restablecerApariencia() {
-  BG = ""; _persistBg();
-  CARDBG = ""; SECBG = "";
-  try { window.localStorage.removeItem("forja-cardbg"); window.localStorage.removeItem("forja-secbg"); window.localStorage.removeItem("forja-theme-set"); } catch {}
-  applyAccentPref("tema");
-  applyTheme("auto");
-  try { window.localStorage.removeItem("forja-theme-set"); } catch {}
-}
-function useBg() {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const fn = () => force((x) => x + 1);
-    themeListeners.add(fn);
-    return () => themeListeners.delete(fn);
-  }, []);
-  return [BG, applyBgPref];
+// Fondo de color vivo para una ficha: se oscurece lo justo para que el texto blanco se lea.
+const _vivos = {};
+function fondoVivo(col) {
+  if (_vivos[col]) return _vivos[col];
+  const hasta = (min) => { let c = col, t = 0; while (contraste(c, "#FFFFFF") < min && t < 0.8) { t += 0.03; c = mixHex(col, "#000000", t); } return c; };
+  return (_vivos[col] = `linear-gradient(165deg, ${hasta(3.3)} 0%, ${hasta(5)} 100%)`);
 }
 // Switch de tema — "arriba" en el encabezado, como se pidió. Sol/luna
 // según el modo activo.
@@ -1084,7 +783,7 @@ function avisarFinDescanso(texto) {
   }
 }
 
-const TAB_BOTTOM_PAD = "calc(116px + env(safe-area-inset-bottom))";
+const TAB_BOTTOM_PAD = "calc(124px + env(safe-area-inset-bottom))";
 
 // Cada tipo de serie con su propio color fuerte y distinto, para que se
 // reconozcan de un vistazo durante el entrenamiento (el resto de la app
@@ -1150,7 +849,7 @@ const RuedaTipo = ({ items, valor, onChange }) => {
   };
   return (
     <div style={{ position: "relative", height: H * 5 }}>
-      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: H * 2, height: H, borderRadius: 14, background: "#2C2C2E" }} />
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: H * 2, height: H, borderRadius: 14, background: P.s3 }} />
       <div ref={ref} onScroll={onScroll} role="listbox" aria-label="Tipo de serie"
         style={{ position: "relative", height: "100%", overflowY: "auto", scrollSnapType: "y mandatory", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", paddingTop: H * 2, paddingBottom: H * 2, boxSizing: "border-box", scrollbarWidth: "none" }}>
         {items.map((it, i) => {
@@ -2603,7 +2302,7 @@ const CompararPantalla = ({ a, b, onClose }) => {
           <div style={{ position: "absolute", top: "calc(10px + env(safe-area-inset-top))", left: 0, right: 0, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
             <div style={{ display: "flex", padding: 3, borderRadius: 22, background: "rgba(0,0,0,.55)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", pointerEvents: "auto" }}>
               {["A", "B"].map((t, i) => (
-                <button key={t} onClick={() => irA(i)} aria-label={`Ver foto ${t}`} style={{ width: 52, height: 38, borderRadius: 19, fontSize: 16, fontWeight: 800, background: cual === i ? "#fff" : "transparent", color: cual === i ? "#000" : "#fff" }}>{t}</button>
+                <button key={t} onClick={() => irA(i)} aria-label={`Ver foto ${t}`} style={{ width: 52, height: 38, borderRadius: 19, fontSize: 16, fontWeight: 800, background: cual === i ? PLATE_GRAD : "transparent", color: cual === i ? PLATE_FG : "#fff" }}>{t}</button>
               ))}
             </div>
           </div>
@@ -6429,49 +6128,6 @@ function instalarTeclado() {
   }, { passive: true, capture: true });
 }
 
-function instalarFormasIOS() {
-  if (typeof window === "undefined" || window.__fjFormas) return;
-  window.__fjFormas = true;
-  const px = (v) => parseFloat(v) || 0;
-  // En lotes y por fases: primero se LEE todo (estilos y medidas) y después se ESCRIBE. Antes cada elemento
-  // mezclaba lectura y escritura, lo que obligaba al navegador a recalcular el layout una y otra vez.
-  const cola = [];
-  let programado = false;
-  const reune = (raiz) => {
-    if (!raiz || raiz.nodeType !== 1) return;
-    if (raiz.matches && raiz.matches('[style*="border-radius"]')) cola.push(raiz);
-    if (raiz.querySelectorAll) raiz.querySelectorAll('[style*="border-radius"]').forEach((e) => cola.push(e));
-    if (!programado && cola.length) { programado = true; requestAnimationFrame(vacia); }
-  };
-  const vacia = () => {
-    programado = false;
-    const lote = cola.splice(0, 160);
-    const cambios = [];
-    for (const e of lote) {
-      if (!e.isConnected || (e.dataset && e.dataset.fjr)) continue;
-      if (!e.closest(".fj") && !e.classList.contains("fj")) continue;
-      if (e.closest("[data-fjkeep]")) { e.dataset.fjr = "1"; continue; }
-      const cs = getComputedStyle(e);
-      const tl = px(cs.borderTopLeftRadius), tr = px(cs.borderTopRightRadius), br = px(cs.borderBottomRightRadius), bl = px(cs.borderBottomLeftRadius);
-      if (tl < 12 || Math.abs(tl - tr) > .5 || Math.abs(tl - br) > .5 || Math.abs(tl - bl) > .5) continue;
-      const r = e.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
-      const w = r.width, h = r.height, m = Math.min(w, h);
-      if (Math.abs(w - h) <= 3 && tl >= m / 2 - 2) continue;     // círculo
-      if (tl >= m / 2 - 2 && h < 34) continue;                     // etiqueta / barra fina
-      cambios.push([e, tl, m >= 140 ? 22 : m >= 90 ? 18 : m >= 56 ? 14 : 12]);
-    }
-    for (const [e, tl, t] of cambios) { if (tl > t) e.style.setProperty("border-radius", `${t}px`, "important"); e.dataset.fjr = "1"; }
-    if (cola.length) { programado = true; requestAnimationFrame(vacia); }
-  };
-  const procesa = reune;
-  try {
-    const obs = new MutationObserver((muts) => { for (const mu of muts) mu.addedNodes.forEach((n) => procesa(n)); });
-    obs.observe(document.body, { childList: true, subtree: true });
-    procesa(document.body);
-  } catch (e) { /* sin observador no pasa nada: queda el diseño de siempre */ }
-}
-
 /* Entrada al desplazarse: las fichas que ya están a la vista entran
    escalonadas (una tras otra); las que están más abajo esperan, invisibles,
    y suben suavemente cuando llegan a pantalla. Todo por clases CSS
@@ -6561,7 +6217,7 @@ const GlobalStyle = () => {
        peso, como en las apps de sistema. SF Mono queda solo para las
        micro-etiquetas en versalitas (.mono). */
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
     html, body, #root { min-height: 100%; min-height: 100dvh; }
     body { overflow-x: hidden; overscroll-behavior: none; }
     /* Ancho del "casco" de la app: en celular ocupa el viewport completo
@@ -6570,7 +6226,7 @@ const GlobalStyle = () => {
        de una pantalla negra. Una sola variable controla el shell principal,
        la barra de pestañas y las hojas modales, así los tres quedan
        siempre alineados al mismo ancho. */
-    :root { --fj-w: 520px; --fj-tabbar-h: calc(66px + env(safe-area-inset-bottom)); --fj-line: ${P.line}; }
+    :root { --fj-w: 520px; --fj-tabbar-gap: max(14px, calc(env(safe-area-inset-bottom) - 10px)); --fj-tabbar-h: calc(64px + var(--fj-tabbar-gap)); --fj-line: ${P.line}; }
     @media (min-width: 720px) { :root { --fj-w: 640px; } }
     @media (min-width: 1024px) { :root { --fj-w: 800px; } }
     /* Grillas de tarjetas (stats del Dashboard, etc.): 2 columnas en
@@ -6625,6 +6281,8 @@ const GlobalStyle = () => {
     .fj [style*="border-radius: 9px"], .fj [style*="border-radius: 10px"], .fj [style*="border-radius: 11px"] { border-radius: 15px !important; }
     .fj [style*="border-radius: 12px"], .fj [style*="border-radius: 13px"], .fj [style*="border-radius: 14px"], .fj [style*="border-radius: 15px"] { border-radius: 18px !important; }
     .fj [style*="border-radius: 16px"], .fj [style*="border-radius: 17px"], .fj [style*="border-radius: 18px"] { border-radius: 24px !important; }
+    /* Botones y campos de altura fija: cápsula. */
+    .fj button[style*="; height: 38px"][style*="border-radius"], .fj button[style*="; height: 40px"][style*="border-radius"], .fj button[style*="; height: 42px"][style*="border-radius"], .fj button[style*="; height: 44px"][style*="border-radius"], .fj button[style*="; height: 46px"][style*="border-radius"], .fj button[style*="; height: 48px"][style*="border-radius"], .fj button[style*="; height: 50px"][style*="border-radius"], .fj button[style*="; height: 52px"][style*="border-radius"], .fj button[style*="; height: 54px"][style*="border-radius"], .fj button[style*="; height: 56px"][style*="border-radius"], .fj button[style^="height: 38px"][style*="border-radius"], .fj button[style^="height: 40px"][style*="border-radius"], .fj button[style^="height: 42px"][style*="border-radius"], .fj button[style^="height: 44px"][style*="border-radius"], .fj button[style^="height: 46px"][style*="border-radius"], .fj button[style^="height: 48px"][style*="border-radius"], .fj button[style^="height: 50px"][style*="border-radius"], .fj button[style^="height: 52px"][style*="border-radius"], .fj button[style^="height: 54px"][style*="border-radius"], .fj button[style^="height: 56px"][style*="border-radius"] { border-radius: 999px !important; }
     /* La entrada de las fichas (.fj-card) la maneja instalarRevelado(): .fj-rev / .fj-pre. */
     .fj b, .fj strong { font-weight: 600; }
     /* Micro-etiquetas en versalitas (ENTRENO DE HOY, VOLUMEN, ADHERENCIA…):
@@ -7007,9 +6665,16 @@ const GlobalStyle = () => {
     .fj * { scroll-behavior: auto; }
     @media (prefers-reduced-motion: reduce) { .fj *, .fj *::before, .fj *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     /* Una sola tipografía (Inter) y más cuerpo en todo: texto normal en seminegrita, títulos en extranegrita. */
-    .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
-    .fj { font-weight: 600; letter-spacing: -.012em; }
-    .fj h1, .fj h2, .fj h3 { font-weight: 850; letter-spacing: -.025em; }
+    .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; }
+    .fj { font-weight: 500; letter-spacing: -.012em; }
+    .fj h1, .fj h2, .fj h3 { font-weight: 700; letter-spacing: -.022em; }
+    .fj [style*="font-weight: 800"], .fj [style*="font-weight: 850"], .fj [style*="font-weight: 900"], .fj [style*="font-weight: 750"], .fj [style*="font-weight: 700"] { font-weight: 700 !important; }
+    /* Sin relleno ni margen de fábrica: el de Safari corría el contenido de los botones unos píxeles y desalineaba fichas. */
+    .fj button { margin: 0; padding: 0; -webkit-appearance: none; appearance: none; }
+    /* La ficha que sigue al dedo cuelga de <body>, fuera de .fj: necesita la misma base. */
+    .ord-fantasma { font-weight: 500; letter-spacing: -.012em; color: ${P.text}; }
+    .ord-fantasma * { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; box-sizing: border-box; }
+    .ord-fantasma button { margin: 0; padding: 0; border: 0; background: none; color: inherit; -webkit-appearance: none; appearance: none; }
     .fj .num, .fj input[inputmode] { font-variant-numeric: tabular-nums; }
     .fj select {
       appearance: none; -webkit-appearance: none; -moz-appearance: none;
@@ -7039,7 +6704,17 @@ const CARD_LIFT = "none";
 // Relieve suave y difuso (en vez de marco): el aire alrededor separa las tarjetas.
 const CARD_SHADOW = "0 0 0 1px var(--fj-line, #E2E2E2)";   // borde fino como sombra: sirve en cualquier superficie
 // Radios del sistema: tarjeta / control / fila.
-const R_CARD = 28;
+const R_CARD = 26;
+// Vidrio (barras, botones flotantes y menús): translúcido, con filo de luz y sombra blanda.
+const vidrio = () => {
+  const claro = !_oscuro();
+  return {
+    background: claro ? "rgba(255,255,255,.72)" : ACC_ALL ? "rgba(42,20,32,.68)" : "rgba(38,38,41,.66)",
+    backdropFilter: "blur(26px) saturate(185%)", WebkitBackdropFilter: "blur(26px) saturate(185%)",
+    boxShadow: claro ? "inset 0 0 0 .5px rgba(255,255,255,.9), inset 0 1px 1px rgba(255,255,255,.9), 0 0 0 .5px rgba(0,0,0,.06), 0 10px 34px rgba(0,0,0,.13)"
+      : "inset 0 0 0 .5px rgba(255,255,255,.14), inset 0 1px .5px rgba(255,255,255,.2), 0 10px 34px rgba(0,0,0,.5)",
+  };
+};
 const R_TILE = 20;
 const R_ROW = 16;
 
@@ -7053,7 +6728,7 @@ const R_ROW = 16;
 // que sea el mismo en todas es la mitad de la sensación de "ordenado".
 const SP = {
   hair: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, huge: 32,
-  page: 22,    // margen lateral de pantalla (el que ya usan 24 de las 25 pantallas)
+  page: 20,    // margen lateral de pantalla (el que ya usan 24 de las 25 pantallas)
   stack: 12,   // separación entre tarjetas de una misma lista
   section: 24, // separación entre secciones (título de grupo incluido)
 };
@@ -7062,7 +6737,7 @@ const SP = {
 // 12 pantallas ad-hoc y 32 en ScreenTitle) y una docena de tamaños de
 // cuerpo (15.5, 13.5, 12.5, 11.5…). Acá quedan siete escalones y nada más.
 const TYPE = {
-  large:    { fontSize: 34,   fontWeight: 800, lineHeight: 1.06 },
+  large:    { fontSize: 34,   fontWeight: 700, lineHeight: 1.1 },
   title:    { fontSize: 26,   fontWeight: 800, lineHeight: 1.12 },
   headline: { fontSize: 18,   fontWeight: 750, lineHeight: 1.22 },
   body:     { fontSize: 15,   fontWeight: 700, lineHeight: 1.4 },
@@ -7113,19 +6788,13 @@ const SHIFT_TRANSITION = "transform .18s cubic-bezier(.2,.8,.3,1)";
 const _lum = (hex) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h, 16); return (((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; };
 const _mezcla = (hex, t) => { const h = String(hex).replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(h)) return hex; const n = parseInt(h, 16); const c = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, "0"); return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`; };
 const _oscuro = () => _lum(P.s1) < 0.35;
-const cardFill = () => {
-  if (_oscuro()) return `linear-gradient(180deg, ${_mezcla(P.s1, 0.025)} 0%, ${P.s1} 100%)`;
-  const base = P.s1;
-  return `linear-gradient(180deg, ${_mezcla(base, 0.35)} 0%, ${base} 100%)`;
-};
-// Pozos (celdas, botones circulares dentro de una ficha): en oscuro, un tercer negro fijo.
+const cardFill = () => P.s1;
+// Pozos (celdas, botones circulares dentro de una ficha).
 const pozo = () => P.s3;
-const cardRelief = () => (_oscuro()
-  ? "none"
-  : "inset 0 0 0 1px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(16,16,18,.12), 0 10px 22px -14px rgba(16,16,18,.34)");
+const cardRelief = () => "none";
 const Card = ({ children, style, onClick, ...rest }) => (
   <div {...rest} onClick={onClick} className={"fj-card" + (rest.className ? " " + rest.className : "")}
-    style={{ background: cardFill(), border: `1px solid ${P.line}55`, borderRadius: R_CARD, boxShadow: cardRelief(), ...style }}>{children}</div>
+    style={{ background: P.s1, border: "none", borderRadius: R_CARD, ...style }}>{children}</div>
 );
 
 // Anillo cónico (logros de A6, cuenta atrás de Competition Prep): SVG en
@@ -7465,7 +7134,7 @@ const _ar = {
   activo: false, timer: null, clave: null, ids: null, i: null, alSoltar: null,
   el: null, ghost: null, offX: 0, offY: 0, sx: 0, sy: 0, moved: false,
   base: null, scrollY0: 0, scrollX0: 0, to: 0, suppress: false,
-  opts: null, merge: null, candU: -1, tU: null, tR: null, toPend: -1,
+  opts: null, merge: null, candU: -1, tU: null, tR: null, toPend: -1, px: 0, py: 0,
 };
 
 function _ordEls(clave) {
@@ -7528,8 +7197,9 @@ function _arSeguir(x, y) {
   // así no se escapan de debajo del dedo justo cuando uno apunta al centro de una para hacer carpeta.
   if (!(_ar.opts && _ar.opts.onUnir)) { _arReordenar(to); return; }
   if (to === _ar.to) { clearTimeout(_ar.tR); _ar.toPend = -1; return; }
-  if (to !== _ar.toPend) {
-    _ar.toPend = to; clearTimeout(_ar.tR);
+  // Mientras el dedo siga avanzando, la espera vuelve a empezar: solo se corren cuando de verdad se detiene.
+  if (to !== _ar.toPend || Math.abs(x - _ar.px) + Math.abs(y - _ar.py) > 6) {
+    _ar.toPend = to; _ar.px = x; _ar.py = y; clearTimeout(_ar.tR);
     _ar.tR = setTimeout(() => { if (_ar.activo && _ar.toPend === to && _ar.candU < 0) { _arReordenar(to); _ar.toPend = -1; } }, 220);
   }
 }
@@ -7943,9 +7613,9 @@ const Btn = ({ children, kind = "ghost", onClick, style, disabled, small, ...res
   const kinds = {
     ember: { background: PLATE_GRAD, color: PLATE_FG, border: `1px solid ${PLATE_BORDER}`, fontWeight: 800 },
     ghost: filled,
-    line:  { background: "transparent", border: `1px solid ${P.line}`, color: P.dim },
+    line:  filled,
     green: filled,
-    red:   { background: "transparent", border: `1px solid ${P.red}`, color: P.red },
+    red:   { background: hexRgba(P.red, _oscuro() ? 0.2 : 0.11), border: "1px solid transparent", color: P.red },
   };
   return <button {...rest} disabled={disabled} onClick={onClick} style={{ ...base, ...kinds[kind], ...style }}>{children}</button>;
 };
@@ -8036,7 +7706,7 @@ const NotaSerieInput = React.forwardRef(({ valor, onGuardar, onToque, onEnter },
       onChange={(e) => { const v = e.target.value; setTxt(v); ultTxt.current = v; pend.current = true; onToque && onToque(); clearTimeout(t.current); t.current = setTimeout(() => guarda(v), 450); }}
       onBlur={() => guarda(txt)} onFocus={onToque}
       onKeyDown={(e) => { onToque && onToque(); if (e.key === "Enter") { guarda(txt); onEnter && onEnter(); } }}
-      style={{ flex: 1, minWidth: 0, height: 40, padding: "0 12px", fontSize: 16, borderRadius: 12, background: "#1C1C1E", border: "1px solid #2C2C2E", color: "#fff", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
+      style={{ flex: 1, minWidth: 0, height: 40, padding: "0 12px", fontSize: 16, borderRadius: 12, background: P.s1, border: `1px solid ${P.s3}`, color: P.text, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }} />
   );
 });
 const CURVA_IOS = "cubic-bezier(.32,.72,0,1)";   // curva de empuje de iOS: arranca suave y frena largo
@@ -8159,23 +7829,23 @@ const Sheet = ({ open, onClose, title, children, tall }) => {
   // parte de arriba cortada y sin poder subir a verla.
   return (
     <SheetPortal>
-    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} {...swipe} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.9)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
+    <div className={closing ? "scrimOut" : "scrimIn"} onClick={onClose} {...swipe} style={{ position: "fixed", inset: 0, background: _oscuro() ? "rgba(0,0,0,.62)" : "rgba(0,0,0,.32)", zIndex: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
       <div ref={hojaRef} className={closing ? "sheetOut" : "sheetIn"} onClick={(e) => e.stopPropagation()}
-        style={{ background: _oscuro() ? "#1C1C1E" : P.bg, borderRadius: "34px 34px 0 0", width: "100%", maxWidth: "var(--fj-w)",
+        style={{ background: P.bg, boxShadow: _oscuro() ? `inset 0 1px 0 ${P.s4}` : "none", borderRadius: "38px 38px 0 0", width: "100%", maxWidth: "var(--fj-w)",
           maxHeight: tall ? "calc(100dvh - env(safe-area-inset-top) - 8px)" : "82dvh", minHeight: "60dvh",
           display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Asa de arrastre, como las hojas de sistema de iOS */}
         <div {...dragHandlers} style={{ display: "flex", justifyContent: "center", padding: "8px 0 4px", flexShrink: 0, touchAction: "none" }}>
-          <span style={{ width: 44, height: 5, borderRadius: 3, background: P.separatorStrong }} />
+          <span style={{ width: 36, height: 5, borderRadius: 3, background: P.separatorStrong }} />
         </div>
-        <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 22px 14px", flexShrink: 0, touchAction: "none" }}>
-          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{title}</h2>
+        <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 20px 14px", flexShrink: 0, touchAction: "none" }}>
+          <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, lineHeight: 1.12 }}>{title}</h2>
           <button onClick={onClose} aria-label="Cerrar"
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 18, background: P.s3, color: P.faint, flexShrink: 0 }}>
-            <X size={18} strokeWidth={2.5} />
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 20, background: P.s3, color: P.text, flexShrink: 0 }}>
+            <X size={20} strokeWidth={2.2} />
           </button>
         </div>
-        <div style={{ overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "8px 22px calc(32px + env(safe-area-inset-bottom))", flex: 1, minHeight: 0 }}>{children}</div>
+        <div style={{ overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "8px 20px calc(32px + env(safe-area-inset-bottom))", flex: 1, minHeight: 0 }}>{children}</div>
       </div>
     </div>
     </SheetPortal>
@@ -8187,13 +7857,13 @@ const Confirm = ({ open, title, body, okLabel, danger, onOk, onCancel }) => {
   if (!rendered) return null;
   return (
     <SheetPortal>
-    <div className={closing ? "scrimOut" : "scrimIn"} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.65)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Card className={closing ? "modalOut" : "modalIn"} style={{ padding: 20, maxWidth: 360, width: "100%", background: P.s2 }}>
-        <div className="disp" style={{ fontSize: 19, fontWeight: 800, textTransform: "uppercase", marginBottom: 8 }}>{title}</div>
+    <div className={closing ? "scrimOut" : "scrimIn"} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.36)", zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <Card className={closing ? "modalOut" : "modalIn"} style={{ padding: 22, maxWidth: 340, width: "100%", background: P.s2, borderRadius: 34 }}>
+        <div className="disp" style={{ fontSize: 19, fontWeight: 700, marginBottom: 8 }}>{title}</div>
         <div style={{ color: P.dim, fontSize: 15, lineHeight: 1.5, marginBottom: 18 }}>{body}</div>
-        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-          <Btn kind="line" onClick={onCancel}>Cancelar</Btn>
-          <Btn kind={danger ? "red" : "ember"} onClick={onOk}>{okLabel}</Btn>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <Btn onClick={onCancel} style={{ padding: "14px 10px" }}>Cancelar</Btn>
+          <Btn kind={danger ? "red" : "ember"} onClick={onOk} style={{ padding: "14px 10px" }}>{okLabel}</Btn>
         </div>
       </Card>
     </div>
@@ -8383,7 +8053,7 @@ const GlossaryBody = ({ focusId, showTopButton }) => {
         const open = isOpen(g.id);
         return (
         <div key={g.id} data-g={g.id} style={{ borderBottom: `1px solid ${P.line}`,
-          background: focusId === g.id ? "rgba(255,255,255,.06)" : "transparent", borderRadius: 8, scrollMarginTop: 8 }}>
+          background: focusId === g.id ? hexRgba(P.text, 0.06) : "transparent", borderRadius: 8, scrollMarginTop: 8 }}>
           <button onClick={() => toggle(g.id)} aria-expanded={open}
             style={{ width: "100%", textAlign: "left", padding: "14px 4px", display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ flex: 1, fontWeight: 800, fontSize: 16.5, color: focusId === g.id ? P.ember2 : P.text }}>{g.term}</span>
@@ -8868,14 +8538,14 @@ const AtletasMensajesTab = ({ roster, toast }) => {
 
   const filtered = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
 
-  if (loading) return <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Cargando conversaciones…" /></div>;
+  if (loading) return <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Cargando conversaciones…" /></div>;
 
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <div style={{ position: "relative", marginBottom: 6 }}>
         <Search size={16} color={P.faint2} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar conversación"
-          style={{ width: "100%", padding: "9px 12px 9px 33px", fontSize: 17, background: "#1C1C1E", borderRadius: 11, border: "none", outline: "none" }} />
+          style={{ width: "100%", padding: "9px 12px 9px 33px", fontSize: 17, background: P.s1, borderRadius: 11, border: "none", outline: "none" }} />
       </div>
       {filtered.length === 0 ? (
         <Empty icon={MessageSquare} title="Sin resultados" body="Prueba con otro nombre." />
@@ -9049,7 +8719,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
         zIndex: 70, display: "flex", flexDirection: "column", background: MONO.bg, color: P.text }}>
         {/* Cabecera: solo la flecha y el nombre, sobre vidrio esmerilado. */}
         <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: "calc(4px + env(safe-area-inset-top)) 8px 4px", minHeight: 52,
-          background: "rgba(10,10,10,.8)", WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", flexShrink: 0, zIndex: 2 }}>
+          background: hexRgba(P.bg, 0.8), WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)", flexShrink: 0, zIndex: 2 }}>
           <button onClick={cerrar} aria-label="Volver" title="Volver"
             style={{ position: "absolute", left: 2, top: "calc(4px + env(safe-area-inset-top))", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
             <ChevronLeft size={30} strokeWidth={2.2} />
@@ -9081,7 +8751,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
               const prev = i ? vis[i - 1] : msgs[base - 1], next = vis[i + 1];
               const showStamp = !prev || m.ts - prev.ts > 3600000 || fmtChatDay(prev.ts) !== fmtChatDay(m.ts);
               const isAlumno = m.from === "alumno";
-              const bg = isAlumno ? PLATE_GRAD : "#262629";
+              const bg = isAlumno ? PLATE_GRAD : P.s3;
               const fg = isAlumno ? PLATE_FG : P.text;
               const nuevoMsg = vistosRef.current && !vistosRef.current.has(m.id);
               if (showStamp) out.push(<div key={"s" + m.id} style={{ alignSelf: "center", margin: i ? "16px 0 8px" : "6px 0 8px", fontSize: 11, color: MONO.inkTertiary }}>{sello(m.ts)}</div>);
@@ -9122,7 +8792,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
         {/* Botón para volver al final cuando estás leyendo algo anterior. */}
         {lejos && (
           <button onClick={() => alFinal(true)} aria-label="Ir al último mensaje" title="Ir al final"
-            style={{ position: "absolute", right: 16, bottom: 74, width: 38, height: 38, borderRadius: 19, background: "#1C1C1E", color: P.text,
+            style={{ position: "absolute", right: 16, bottom: 74, width: 38, height: 38, borderRadius: 19, background: P.s1, color: P.text,
               boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <ChevronDown size={22} strokeWidth={2.2} />
           </button>
@@ -9131,7 +8801,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
         {/* Barra de escribir estilo Mensajes: "+" gris, cápsula con contorno fino y flecha de enviar dentro. */}
         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "6px 10px calc(8px + env(safe-area-inset-bottom))", flexShrink: 0, background: MONO.bg }}>
           <ChatPlusButton onAttached={sendAttach} />
-          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", borderRadius: 19, minHeight: 36, border: "0.5px solid rgba(255,255,255,.28)", paddingRight: 3 }}>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-end", borderRadius: 19, minHeight: 36, background: P.s1, border: `1px solid ${P.line}`, paddingRight: 3 }}>
             <textarea ref={inputRef} value={text} rows={1} enterKeyHint="send"
               onChange={(e) => { setText(e.target.value); requestAnimationFrame(crece); }}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } }}
@@ -9155,7 +8825,7 @@ const ChatTab = ({ sid, role, studentName, onBack }) => {
 // Formulario (check-in): una fila compacta que se despliega al tocarla, en vez de una tabla enorme dentro de la burbuja.
 const ChatFormulario = ({ tabla, bg, fg, isAlumno }) => {
   const [abierto, setAbierto] = useState(false);
-  const linea = isAlumno ? hexRgba(PLATE_FG, 0.16) : "rgba(255,255,255,.1)";
+  const linea = isAlumno ? hexRgba(PLATE_FG, 0.16) : P.line;
   return (
     <div style={{ background: bg, color: fg, borderRadius: 16, overflow: "hidden" }}>
       <button onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}
@@ -9189,7 +8859,7 @@ const ChatMedia = ({ id, onOpen, w = 180, h = 118 }) => {
   return (
     <button onClick={() => m && onOpen && onOpen(m)} aria-label="Abrir adjunto"
       style={{ width: w, height: h, borderRadius: 14, overflow: "hidden", position: "relative", flexShrink: 0,
-        background: "#1C1C1E", border: "none",
+        background: P.s1, border: "none",
         display: "flex", alignItems: "center", justifyContent: "center" }}>
       {thumb ? <img decoding="async" src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         : (isVideo && m.dataUrl ? <video src={`${m.dataUrl}#t=0.1`} preload="metadata" muted playsInline style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} /> : null)}
@@ -9214,8 +8884,8 @@ const ChatPlusButton = ({ onAttached }) => {
       </span>
       <button aria-label="Adjuntar foto o video"
         onClick={() => { const b = ref.current && ref.current.querySelector("button"); b && b.click(); }}
-        style={{ width: 36, height: 36, borderRadius: 18, background: "#2C2C2E", border: "none",
-          display: "flex", alignItems: "center", justifyContent: "center", color: "#B5B5BA" }}>
+        style={{ width: 36, height: 36, borderRadius: 18, background: P.s3, border: "none",
+          display: "flex", alignItems: "center", justifyContent: "center", color: P.text }}>
         <Plus size={20} strokeWidth={2.4} />
       </button>
     </span>
@@ -10710,7 +10380,7 @@ const CatalogDemo = ({ catId, alto = 150 }) => {
   const c = (lista || []).find((e) => e.i === catId);
   if (!c) {
     return (
-      <div style={{ height: alto, borderRadius: 16, background: "#1C1C1E", border: `1px solid ${MONO.line}`,
+      <div style={{ height: alto, borderRadius: 16, background: P.s1, border: `1px solid ${MONO.line}`,
         display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: 12, color: MONO.inkFaint, fontWeight: 700 }}>Cargando la demostración…</span>
       </div>
@@ -10723,7 +10393,7 @@ const CatalogDemo = ({ catId, alto = 150 }) => {
       {/* La foto fija se ve de inmediato y el GIF se carga encima apenas
           llega (antes había que tocar y mientras bajaba quedaba un cuadro
           vacío). Si un origen falla se prueba el siguiente. */}
-      <div role="img" aria-label={c.n} style={{ height: alto, width: alto, borderRadius: 16, overflow: "hidden", background: "#1C1C1E",
+      <div role="img" aria-label={c.n} style={{ height: alto, width: alto, borderRadius: 16, overflow: "hidden", background: P.s1,
         border: `1px solid ${MONO.line}`, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
         {rotoImg && rotoGif && <Dumbbell size={30} color={MONO.inkFaint} />}
         {!rotoImg && <img decoding="async" src={catImg(c, hostImg)} alt="" onError={() => setHostImg((h) => { catHostFalla(h); return h + 1; })} style={fill} />}
@@ -10790,10 +10460,10 @@ const BodyShape = ({ s, fill }) => {
 };
 const MuscleBodyDiagram = ({ primary, secondary = [] }) => {
   const secSet = new Set(secondary);
-  const fillFor = (muscle) => (muscle === primary ? LIMA : secSet.has(muscle) ? hexRgba(LIMA, 0.45) : "#2C2C2E");
+  const fillFor = (muscle) => (muscle === primary ? LIMA : secSet.has(muscle) ? hexRgba(LIMA, 0.45) : P.s3);
   const silueta = (regions, neutral) => (
     <svg viewBox="0 0 100 220" style={{ width: "100%", maxWidth: 108, height: "auto" }}>
-      {neutral.map((s, i) => <BodyShape key={`n${i}`} s={s} fill="#2C2C2E" />)}
+      {neutral.map((s, i) => <BodyShape key={`n${i}`} s={s} fill={P.s3} />)}
       {regions.map((s, i) => <BodyShape key={i} s={s} fill={fillFor(s.muscle)} />)}
     </svg>
   );
@@ -10837,7 +10507,7 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
             autocontenido es más robusto que intentar calzar píxeles. */}
         <div style={{ background: MONO.bg, borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
           {ex.video ? (
-            <button onClick={() => window.open(ex.video, "_blank")} style={{ height: 150, borderRadius: 16, background: "#1C1C1E", border: `1px solid ${MONO.line}`,
+            <button onClick={() => window.open(ex.video, "_blank")} style={{ height: 150, borderRadius: 16, background: P.s1, border: `1px solid ${MONO.line}`,
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
               <Video size={28} color={MONO.inkFaint} />
               <span style={{ fontSize: 12, color: MONO.inkDim, fontWeight: 700 }}>Ver demostración en video</span>
@@ -10845,7 +10515,7 @@ const ExerciseInfoSheet = ({ ex, open, onClose, onPatchEx, onOpenImg, onError, h
           ) : ex.catId ? (
             <CatalogDemo catId={ex.catId} alto={150} />
           ) : (
-            <div style={{ height: 150, borderRadius: 16, background: "#1C1C1E", border: `1px solid ${MONO.line}`,
+            <div style={{ height: 150, borderRadius: 16, background: P.s1, border: `1px solid ${MONO.line}`,
               display: "flex", alignItems: "center", justifyContent: "center" }}>
               <span style={{ fontSize: 12, color: MONO.inkFaint, fontWeight: 700 }}>Sin video todavía</span>
             </div>
@@ -11022,7 +10692,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
   const [unit] = useWeightUnit();
   const done = set.done;
   const fieldStyle = (w) => ({ width: w, minHeight: 46, padding: "8px 2px", textAlign: "center", fontWeight: 700, fontSize: 18, borderRadius: 12,
-    background: done ? "#2C2C2E" : "transparent", border: `1px solid ${done ? "#2C2C2E" : "#3A3A3C"}`, color: done ? "#BDBDC2" : "#fff" });
+    background: done ? P.s3 : "transparent", border: `1px solid ${done ? P.s3 : P.s4}`, color: done ? P.faint : P.text });
   const inp = (field, ph) => (
     <NumInput placeholder={ph} value={set[field]} onChange={(e) => onPatch({ [field]: e.target.value })} style={fieldStyle("100%")} />
   );
@@ -11036,7 +10706,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
   return (
     <div className={done ? "quench" : ""} style={{ padding: "7px 0", borderTop: `1px solid #2C2C2E` }}>
       {(coachNote || coachAttachIds.length > 0 || set.coachVideo) && (
-        <div style={{ marginBottom: 7, padding: "7px 9px", background: "#2C2C2E", borderRadius: 10 }}>
+        <div style={{ marginBottom: 7, padding: "7px 9px", background: P.s3, borderRadius: 10 }}>
           {coachNote && <div style={{ fontSize: 13.5, color: P.ember2, lineHeight: 1.4 }}>{coachNote}</div>}
           {set.coachVideo && (
             <a href={set.coachVideo} target="_blank" rel="noopener noreferrer"
@@ -11053,7 +10723,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
       )}
       <div style={{ display: "grid", gridTemplateColumns: "42px 1fr 1.25fr 1.1fr 1.1fr 46px", alignItems: "center", gap: 6 }}>
         <button onClick={cicla} aria-label={`Serie ${idx + 1}: ${t.label}. Toca para cambiar el tipo`} style={{ width: 38, height: 38, borderRadius: 9, fontWeight: 800, fontSize: 17,
-          background: warm ? "#3A2A0B" : "#fff", color: warm ? "#F5A524" : "#000" }}>{etiqueta}</button>
+          background: warm ? hexRgba("#FF9500", _oscuro() ? 0.24 : 0.16) : SES.campo, color: warm ? (_oscuro() ? "#FFB340" : "#A85B00") : SES.ink }}>{etiqueta}</button>
         <button onClick={() => last && onPatch({ weight: last.weight, reps: last.reps, rir: last.rir })} aria-label="Copiar la serie anterior"
           style={{ fontSize: 16, color: "#8E8E93", textAlign: "center" }}>{prevTxt}</button>
         <WeightInput valueKg={set.weight} onChangeKg={(v) => onPatch({ weight: v })} placeholder={unit} style={fieldStyle("100%")} />
@@ -11061,7 +10731,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
         {inp("rir", set.rirT !== "" ? `${set.rirT}` : "RIR")}
         <button onClick={onToggleDone} aria-label={done ? "Desmarcar" : "Serie completada"}
           style={{ width: 46, height: 46, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-            background: done ? LIMA : "transparent", color: done ? "#000" : "#6E6E73", border: done ? "none" : "1px solid #3A3A3C" }}>
+            background: done ? LIMA : "transparent", color: done ? LIMA_FG : P.faint2, border: done ? "none" : `1px solid ${P.s4}` }}>
           <Check size={22} strokeWidth={done ? 3 : 2} />
         </button>
       </div>
@@ -11080,7 +10750,7 @@ const SetRow = ({ set, idx, last, suggest, onPatch, onToggleDone, onInfo, onOpen
         <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ fontSize: 13, color: "#8E8E93" }}>Meta: {set.repsT || "—"} reps{set.rirT !== "" ? ` @ RIR ${set.rirT}` : ""} · {t.label} <button onClick={() => onInfo(SET_TYPES[set.type]?.g)} style={{ color: P.blue, fontWeight: 700 }}>¿qué es?</button></div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <button onClick={() => onStartRest && onStartRest()} aria-label={`Iniciar descanso de ${restSec}s`} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 12, background: "#2C2C2E", color: timer ? P.ember : "#fff", fontSize: 14 }}><Timer size={16} /> {restSec}s</button>
+            <button onClick={() => onStartRest && onStartRest()} aria-label={`Iniciar descanso de ${restSec}s`} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 12, background: P.s3, color: timer ? P.ember : P.text, fontSize: 14 }}><Timer size={16} /> {restSec}s</button>
             <AttachButton iconOnly mode="photo" onError={onAttachError} onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
             <AttachButton iconOnly mode="video" onError={onAttachError} onAttached={(aid) => onPatch({ attachIds: [...(set.attachIds || []), aid] })} />
             {(set.attachIds || []).map((aid) => (
@@ -12965,7 +12635,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                     onCommit={(v) => upd(di, { reps: v })} />
                   <button onClick={() => upd(di, { done: !d.done })} aria-pressed={!!d.done} aria-label={`${d.done ? "Desmarcar" : "Marcar"} la parte ${di + 2} de la ${dónde}`}
                     style={{ width: 40, height: 40, borderRadius: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                      background: d.done ? LIMA : sesCellFill(), color: d.done ? "#000" : SES.faint, transition: `background-color .25s ${EASE_STD}` }}>
+                      background: d.done ? LIMA : sesCellFill(), color: d.done ? LIMA_FG : SES.faint, transition: `background-color .25s ${EASE_STD}` }}>
                     <Check size={18} strokeWidth={d.done ? 3 : 2.2} />
                   </button>
                   <button onClick={() => patchSet(ei, si, { drops: legs.filter((_, xi) => xi !== di) })} aria-label={`Quitar la parte ${di + 2} de la ${dónde}`}
@@ -13002,13 +12672,13 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8, visibility: abierto ? "visible" : "hidden", pointerEvents: abierto ? "auto" : "none" }}>
             {abierto && <NotaSerieInput ref={cmtRef} valor={st.comment || ""} onGuardar={(v) => setVal(ei, si, "comment", v)} onToque={touchCmt} onEnter={() => { clearTimeout(cmtTimer.current); setCmtKey(null); }} />}
             <button data-keep onClick={() => { clearTimeout(cmtTimer.current); setCmtKey(null); }} aria-label="Listo"
-              style={{ width: 40, height: 40, borderRadius: 12, background: "#2C2C2E", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={18} /></button>
+              style={{ width: 40, height: 40, borderRadius: 12, background: P.s3, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={18} /></button>
           </div>
         </div>
         {st.comment && !abierto && (
           <button data-keep onClick={() => openCmt(ck)}
             style={{ display: "block", width: "100%", textAlign: "left", marginTop: 6, fontSize: 13.5, color: "#BDBDC2", lineHeight: 1.4,
-              background: "#1C1C1E", border: "none", borderRadius: 12, padding: "8px 12px", boxSizing: "border-box" }}>{st.comment}</button>
+              background: P.s1, border: "none", borderRadius: 12, padding: "8px 12px", boxSizing: "border-box" }}>{st.comment}</button>
         )}
       </>
     );
@@ -13312,7 +12982,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         </div>
         <Plegable abierto={abiertoB} montar={montado}>
         {(indicaciones || tempo || primeraVez) && (
-          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "18px 20px", borderRadius: 26, background: SES.card, border: `1px solid ${SES.line}` }}>
+          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16, padding: "18px 20px", borderRadius: 18, background: SES.campo }}>
             {indicaciones || tempo ? <Sparkles size={24} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: SES.ink }} /> : <Lightbulb size={24} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 3, color: SES.faint }} />}
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
               {!indicaciones && primeraVez && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45 }}>{primeraVez}</div>}
@@ -13454,7 +13124,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
               <div aria-hidden style={{ position: "absolute", inset: 0, background: "#FF3B30", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 26px", opacity: 0, pointerEvents: "none" }}>
                 <Trash2 size={24} style={{ transition: "transform .16s cubic-bezier(.32,.72,0,1)" }} />
               </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.bg, borderRadius: 22, boxShadow: st.done ? "none" : "0 0 0 0 transparent", willChange: "transform", transition: `background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: SES.card, borderRadius: 22, boxShadow: "none", willChange: "transform", transition: `background-color .45s ${EASE_STD}, box-shadow .45s ${EASE_STD}` }}>
               <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
               <button
                 onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } if (block.group || !puedeEditar) setOpcSerie({ ei: r.ei, si: r.si }); else setTipoEn({ ei: r.ei, si: r.si }); }}
@@ -13462,12 +13132,12 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label={block.group || !puedeEditar ? `Opciones de la ${dónde}` : `Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
-                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? "#3A2A0B" : "#FFFFFF", flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? "#F5A524" : "#000000", padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
+                style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 44, height: 56, borderRadius: 16, background: isWarm ? hexRgba("#FF9500", _oscuro() ? 0.24 : 0.16) : SES.campo, flexShrink: 0, textAlign: "center", fontSize: 19, fontWeight: 800, color: isWarm ? (_oscuro() ? "#FFB340" : "#A85B00") : SES.ink, padding: 0, border: abierta2 ? `1.5px solid ${SES.line}` : "none" }}>
                 {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
               </button>
               {!st.comment && cmtKey !== restKey(r.ei, r.si) && puedeEditar && (
                 <button onClick={(e) => { e.stopPropagation(); openCmt(restKey(r.ei, r.si)); }} aria-label={`Agregar nota a la ${dónde}`}
-                  style={{ position: "absolute", right: -5, top: -5, width: 22, height: 22, borderRadius: 11, background: SES.bg, color: SES.faint, boxShadow: `0 0 0 1px ${SES.line}`, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+                  style={{ position: "absolute", right: -5, top: -5, width: 22, height: 22, borderRadius: 11, background: SES.card, color: SES.faint, boxShadow: `0 0 0 1px ${SES.line}`, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
                   <MessageSquarePlus size={12} strokeWidth={2.2} />
                 </button>
               )}
@@ -13489,7 +13159,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
                 aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                 aria-pressed={st.done}
                 style={{ width: 52, height: 56, borderRadius: 18, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: st.done ? LIMA : sesCellFill(), color: st.done ? "#000" : SES.faint, border: "none",
+                  background: st.done ? LIMA : SES.campo, color: st.done ? LIMA_FG : SES.faint, border: "none",
                   boxShadow: "none",
                   transition: `background-color .35s ${EASE_STD}, box-shadow .45s ${EASE_STD}, color .25s ease` }}>
                 <Check key={st.done ? "ok" : "no"} className={st.done ? "fj-okpop" : undefined} size={22} strokeWidth={st.done ? 3 : 2.2} />
@@ -13536,7 +13206,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
         {puedeEditar && !block.group && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 2 }}>
             <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" title="Agregar serie"
-              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 60, borderRadius: 30, background: SES.card, color: SES.ink, fontSize: 15, fontWeight: 700 }}>
+              style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 12, height: 50, borderRadius: 25, background: SES.campo, color: SES.ink, fontSize: 16, fontWeight: 700 }}>
               <Plus size={24} strokeWidth={1.6} /> Agregar serie
             </button>
           </div>
@@ -13707,14 +13377,13 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           <MoreHorizontal size={26} strokeWidth={2.2} />
         </button>
         <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
-          style={{ height: 44, padding: "0 20px", borderRadius: 22, flexShrink: 0, background: "#fff", color: "#000", fontSize: 17, fontWeight: 700 }}>
+          style={{ height: 44, padding: "0 20px", borderRadius: 22, flexShrink: 0, background: PLATE_GRAD, color: PLATE_FG, fontSize: 17, fontWeight: 700 }}>
           Terminar
         </button>
       </div>
-      <div aria-hidden style={{ height: 3, borderRadius: 2, background: SES.card, overflow: "hidden", margin: "8px 0 8px" }}>
+      <div aria-hidden style={{ height: 4, borderRadius: 2, background: SES.line, overflow: "hidden", margin: "8px 0 8px" }}>
         <div style={{ height: "100%", width: `${totalSets ? Math.round(doneSets / totalSets * 100) : 0}%`, background: LIMA, borderRadius: 2, transition: "width .3s ease" }} />
       </div>
-      <div aria-hidden style={{ height: 1, background: SES.line, margin: "0 -16px" }} />
       </div>
 
       <div>
@@ -14071,7 +13740,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
           // Ficha completada y cerrada → toda en verde; mientras falten series no lleva color, solo "hechas/total".
           const lista = b.rows.length > 0 && b.rows.every((r) => exs[r.ei].sets[r.si].done) && !ovr[bi];
           return (
-          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "14px 10px 10px", marginBottom: 14, borderRadius: 24, border: `1px solid ${lista ? "rgba(52,199,89,.6)" : SES.line}`, background: lista ? "rgba(52,199,89,.16)" : "rgba(255,255,255,.022)", transition: "background .25s ease, border-color .25s ease" }}>
+          <div key={bi} id={`fm-b-${bi}`} style={{ display: "flex", flexDirection: "column", gap: 6, scrollMarginTop: 16, padding: "10px 14px 14px", marginBottom: 14, borderRadius: R_CARD, background: lista ? `linear-gradient(${hexRgba(VERDE_OK, 0.16)}, ${hexRgba(VERDE_OK, 0.16)}), ${SES.card}` : SES.card, transition: "background .25s ease" }}>
             {tablaDe(b, bi)}
           </div>
           );
@@ -14093,8 +13762,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
       {puedeEditar && !focusUno && (
         <button onClick={onAddExercise}
           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%",
-            padding: "14px 6px", borderRadius: 28, background: "transparent", color: SES.ink,
-            border: `1px solid ${SES.line}`, fontSize: 14, fontWeight: 600 }}>
+            padding: "15px 6px", borderRadius: 28, background: SES.card, color: SES.ink, fontSize: 16, fontWeight: 600 }}>
           <Plus size={20} strokeWidth={1.6} /> Ejercicio
         </button>
       )}
@@ -14171,7 +13839,7 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
             )}
             {timer ? (
               <ConReloj>{(now) => { const tiempo = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const frac = Math.max(0, Math.min(1, ((timer.endsAt - now) / 1000) / (timer.total || 1))); return (
-              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, background: "#1C1C1E", border: `1px solid ${hexRgba(LIMA, 0.35)}`, borderRadius: 28, overflow: "hidden", boxShadow: "0 8px 30px rgba(0,0,0,.6)" }}>
+              <div style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${dockAlto} + 10px + ${rr ? "0px" : "env(safe-area-inset-bottom)"})`, zIndex: 40, ...vidrio(), borderRadius: 32, overflow: "hidden" }}>
                 <div aria-hidden style={{ height: 3, background: SES.line }}><div style={{ height: "100%", width: `${frac * 100}%`, background: LIMA, transition: "width 1s linear" }} /></div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px 12px" }}>
                   <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)}
@@ -14819,17 +14487,15 @@ const FocusModeMono = ({ pedirSalida, onSalidaConsumida, restSel, onPickRest, sa
    la cruza y un botón de play que late. Es la misma en Inicio y en Entrenar. */
 const HeroCard = ({ Icon, eyebrow, title, meta, label, onClick, play = true }) => (
   <button data-fjkeep onClick={onClick} aria-label={label} title={label} className="fj-hero"
-    style={{ width: "100%", textAlign: "left", display: "flex", flexDirection: "column", gap: 16, borderRadius: 24, padding: 20,
-      background: cardFill(), border: "none", color: P.text }}>
-    <span style={{ display: "block", color: P.faint, fontSize: 13, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase" }}>{eyebrow}</span>
-    <span style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ display: "block", fontSize: 31, fontWeight: 800, lineHeight: 1.08, overflowWrap: "anywhere" }}>{title}</span>
-      {meta ? <span style={{ display: "block", fontSize: 14, color: P.faint }}>{meta}</span> : null}
+    style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 16, borderRadius: 30, padding: "22px 20px 22px 22px",
+      background: PLATE_GRAD, color: PLATE_FG }}>
+    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }}>
+      <span style={{ display: "block", fontSize: 28, fontWeight: 700, lineHeight: 1.1, overflowWrap: "anywhere" }}>{title}</span>
+      {meta ? <span style={{ display: "block", fontSize: 15, opacity: .72 }}>{meta}</span> : <span style={{ display: "block", fontSize: 15, opacity: .72 }}>{eyebrow}</span>}
     </span>
     {play && (
-      <span style={{ height: 52, borderRadius: 14, background: PLATE_GRAD, color: PLATE_FG, fontSize: 18, fontWeight: 700,
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-        <Play size={18} fill="currentColor" strokeWidth={0} /> {label}
+      <span aria-hidden style={{ width: 60, height: 60, borderRadius: 30, background: PLATE_FG, color: PLATE_GRAD, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Play size={25} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
       </span>
     )}
   </button>
@@ -14855,7 +14521,7 @@ const EntrenarCabecera = ({ seg, onSeg, canRutinas, plus, mas, children }) => {
       {lista && (
         <>
           <span onClick={() => setMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-          <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 41, minWidth: 250, background: "#2C2C2E", borderRadius: 16, padding: 6, boxShadow: "0 14px 34px rgba(0,0,0,.65)", animation: "tabIn .18s ease both" }}>
+          <div role="menu" style={{ position: "absolute", top: 52, right: 0, zIndex: 41, minWidth: 250, ...vidrio(), background: hexRgba(P.s1, 0.9), borderRadius: 26, padding: 8, animation: "tabIn .18s ease both" }}>
             {lista.filter(Boolean).map((it, i) => (
               <button key={it.label} role="menuitem" onClick={() => { setMenu(null); it.onClick(); }}
                 style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 12px", borderRadius: 10, fontSize: 17, color: it.danger ? "#FF453A" : P.text, borderTop: it.danger && i ? "1px solid rgba(255,255,255,.08)" : "none" }}>
@@ -15152,7 +14818,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               <div style={{ width: 70, height: 6, borderRadius: 3, background: P.fillTertiary, overflow: "hidden" }}><div style={{ height: "100%", width: `${xi.pct}%`, background: P.prog }} /></div>
             </div>); })()}
           {(summary.prs || []).length > 0 && (
-            <div style={{ background: "rgba(255,255,255,.08)", border: `1px solid ${P.dim}`, borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
+            <div style={{ background: P.s3, border: `1px solid ${P.dim}`, borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
               <div style={{ fontWeight: 800, color: P.ember2, marginBottom: 6 }}><Award size={15} style={{ verticalAlign: -2, marginRight: 5 }} />Récords personales de peso</div>
               {summary.prs.map((p) => <div key={p} style={{ fontSize: 15, color: P.text, padding: "2px 0" }}>• {p}</div>)}
             </div>
@@ -15204,7 +14870,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
     const grupoAct = routineGroups.find((g) => g.key === rutinaActKey);
     const proximo = grupoAct ? (calcProximo([grupoAct]) || proximoBase) : proximoBase;
     return (
-      <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+      <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
         <EntrenarCabecera seg="sesion" canRutinas={!!(cabExtra && cabExtra.canRutinas)} onSeg={(v) => cabExtra && cabExtra.onSeg(v)}
           plus={[
             { label: "Entreno libre", Icon: Zap, onClick: () => setPidiendoGym({ id: "free-" + uid(), name: "Entrenamiento libre", exs: [], free: true }) },
@@ -15250,7 +14916,7 @@ const TrainTab = ({ cabExtra, libreSignal, saveHistory, plan, history, active, s
               <div style={{ display: "flex", gap: 6 }}>
                 {ms.weeks.map((w, k) => (
                   <div key={w.id || k} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 7 }}>
-                    <div style={{ height: 6, borderRadius: 3, background: k <= act ? LIMA : "#3A3A3C" }} />
+                    <div style={{ height: 6, borderRadius: 3, background: k <= act ? LIMA : P.s4 }} />
                     <span style={{ fontSize: 15, color: P.faint }}>{`S${k + 1}`}</span>
                   </div>
                 ))}
@@ -15724,8 +15390,8 @@ const WeekStrip = ({ plan, history, weekNum, weekTotal, onSelectDay }) => {
 const TodayRow = ({ Icon, title, detail, actionLabel, dot, onClick }) => (
   <button onClick={onClick} disabled={!onClick}
     style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left",
-      background: P.s1, border: `1px solid ${P.line}`, borderRadius: R_ROW, padding: "15px 16px" }}>
-    <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 11, background: P.s3, color: P.faint, flexShrink: 0 }}>
+      background: P.s1, borderRadius: R_CARD, padding: "15px 18px" }}>
+    <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 20, background: P.s3, color: P.text, flexShrink: 0 }}>
       <Icon size={17} strokeWidth={2} />
     </span>
     <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flex: 1 }}>
@@ -16248,7 +15914,7 @@ const TecladoSerie = ({ id, campo, valor, onTexto, onPaso, onSig, onCerrar }) =>
   const paso = (d) => { setBuf(null); onPaso(d); };
   const base = { height: 58, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", color: SES.ink };
   const dig = (d) => <button key={d} onClick={() => tecla(String(d))} aria-label={String(d)} className="num" style={{ ...base, background: SES.campo, fontSize: 40, fontWeight: 800 }}>{d}</button>;
-  const lat = { ...base, background: "#2C2C2E", fontSize: 22, fontWeight: 700 };
+  const lat = { ...base, background: P.s3, fontSize: 22, fontWeight: 700 };
   const stp = decimal ? 5 : 1;
   return (
     <SheetPortal>
@@ -16828,7 +16494,7 @@ const ClimaCard = ({ onAbrir }) => {
   const ahora = (d.c.time || "").slice(0, 13);
   const i0 = h && h.time ? h.time.findIndex((t) => t.slice(0, 13) === ahora) : -1;
   const horas = i0 >= 0 ? [1, 2, 3, 4, 5, 6].map((k) => i0 + k).filter((i) => i < h.time.length) : [];
-  const claro = (c) => (c === "#64748B" ? "#E8ECF2" : c === "#FDCA17" ? "#FFD94A" : c);
+  const claro = (c) => (c === "#FDCA17" ? "#FFD94A" : "#FFFFFF");
   return (
     <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={{ ...marco, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <ClimaFondo cielo={cielo} />
@@ -16838,8 +16504,7 @@ const ClimaCard = ({ onAbrir }) => {
           <div className="num" style={{ fontSize: 54, fontWeight: 200, lineHeight: 1.05, marginTop: 1, letterSpacing: "-.01em" }}>{Math.round(d.c.temperature_2m)}°</div>
         </div>
         <div style={{ textAlign: "right", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-          <cl.Icon size={22} color={claro(cl.col)} strokeWidth={2.1} />
-          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 14, lineHeight: 1.2 }}>{txt}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 34, lineHeight: 1.2 }}>{txt}</div>
           {dd.temperature_2m_max && <div className="num" style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>Máx. {Math.round(dd.temperature_2m_max[0])}° Mín. {Math.round(dd.temperature_2m_min[0])}°</div>}
         </div>
       </div>
@@ -17034,7 +16699,7 @@ const GimnasiosCerca = () => {
   };
   if (!centro) {
     return (
-      <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 14 }}>
         <Card style={{ padding: 20, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <MapPin size={34} color="#3DC8FF" />
           <div style={{ fontSize: 17, fontWeight: 800 }}>Gimnasios cerca y clima</div>
@@ -17057,7 +16722,7 @@ const GimnasiosCerca = () => {
     );
   }
   return (
-    <div style={{ padding: `8px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 12 }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}`, display: "flex", flexDirection: "column", gap: 12 }}>
       {clima ? (
         <Card style={{ padding: "14px 16px" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: P.faint, marginBottom: 10 }}>Clima en {centro.nombre} · actualizado {new Date(clima.t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</div>
@@ -17347,21 +17012,21 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, p
   const semanas = Math.ceil((offset + dias) / 7);
   const celdas = Array.from({ length: semanas * 7 }, (_, i) => new Date(y, mi, i - offset + 1));
   const oscuro = _oscuro();
-  const tx = oscuro ? "#fff" : "#111", gris = oscuro ? "#98989F" : "#8A8A8E", tenue = oscuro ? "#55555B" : "#C4C4C8";
-  const pastilla = oscuro ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.06)";
-  const mes = new Date(y, mi, 1).toLocaleDateString("es-CL", { month: "long" }).toUpperCase();
+  const tx = oscuro ? "#fff" : "#111", gris = P.faint2, tenue = P.separatorStrong;
+  const pastilla = P.s3;
+  const mes = ((t) => t[0].toUpperCase() + t.slice(1))(new Date(y, mi, 1).toLocaleDateString("es-CL", { month: "long" }));
   return (
-    <div style={{ borderRadius: 26, background: oscuro ? "linear-gradient(180deg, #3A3A3E 0%, #2B2B2E 100%)" : "linear-gradient(180deg, #FFFFFF 0%, #F0F0F3 100%)", boxShadow: `inset 0 0 0 1px ${oscuro ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.08)"}`, padding: "16px 16px 14px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 22, color: tx, overflow: "hidden" }}>
+    <div style={{ borderRadius: R_CARD, background: P.s1, padding: "18px 18px 16px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 22, color: tx, overflow: "hidden" }}>
       <div style={{ minWidth: 0 }}>
-        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 13.5, fontWeight: 700, letterSpacing: ".1em", color: gris, marginBottom: 8, textAlign: "left", whiteSpace: "nowrap" }}>{mes}</button>
+        <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ display: "block", fontSize: 17, fontWeight: 700, color: tx, marginBottom: 8, textAlign: "left", whiteSpace: "nowrap" }}>{mes}</button>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 3 }} role="grid" aria-label={`Calendario de ${mes.toLowerCase()}`}>
           {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 11, fontWeight: 700, color: gris, height: 18, lineHeight: "18px" }}>{l}</div>)}
           {celdas.map((d) => {
             const k = isoDate(d), fuera = d.getMonth() !== mi, esHoy = k === hoyKey;
             return (
               <button key={k} onClick={() => onDia(k)} aria-label={`${d.getDate()}`}
-                style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: esHoy ? "#111" : fuera ? tenue : tx }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: esHoy ? 700 : 500, background: esHoy ? "#B8C8F7" : "transparent" }}>{d.getDate()}</span>
+                style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center", color: esHoy ? PLATE_FG : fuera ? tenue : tx }}>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: esHoy ? 700 : 500, background: esHoy ? PLATE_GRAD : "transparent" }}>{d.getDate()}</span>
               </button>
             );
           })}
@@ -17370,9 +17035,9 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir, p
       <button onClick={onAbrir} aria-label="Abrir el calendario completo" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 8, textAlign: "left", color: tx, alignSelf: "start" }}>
         <span style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 700, lineHeight: 1.15 }}>
           <CheckCircle2 size={18} color={gris} strokeWidth={2} style={{ flexShrink: 0 }} />
-          <span style={{ minWidth: 0 }}>{pendientes > 0 ? `${pendientes} tarea${pendientes !== 1 ? "s" : ""} pendiente${pendientes !== 1 ? "s" : ""}` : "Sin tareas pendientes"}</span>
+          <span style={{ minWidth: 0 }}>{pendientes > 0 ? `${pendientes} pendiente${pendientes !== 1 ? "s" : ""}` : "Al día"}</span>
         </span>
-        {manana.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".1em", color: gris, marginTop: 4 }}>MAÑANA</span>}
+        {manana.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, color: gris, marginTop: 4 }}>Mañana</span>}
         {manana.slice(0, 2).map((m, i) => (
           <span key={i} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28, padding: "5px 9px", borderRadius: 11, background: pastilla, fontSize: 13.5, fontWeight: 700, minWidth: 0 }}>
             <i style={{ width: 11, height: 11, borderRadius: 6, background: m.color, flexShrink: 0 }} />
@@ -17397,7 +17062,7 @@ const HoyEncabezado = ({ onAbrir }) => {
   const f = new Date().toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", timeZone: TZ_CL }).replace(/[.,]/g, "").replace(/^./, (c) => c.toUpperCase());
   const cl = d && d.c ? climaDe(d.c.weather_code, d.c.is_day === 1) : null;
   return (
-    <div style={{ padding: "6px 2px 2px" }}>
+    <div>
       <h1 style={{ margin: 0, ...TYPE.large }}>Hoy</h1>
       <button onClick={onAbrir} aria-label="Ver el clima y los gimnasios cerca" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 17, color: P.faint, marginTop: 2 }}>
         {f}{d && d.c ? ` · ${Math.round(d.c.temperature_2m)}°` : ""}{cl && <cl.Icon size={19} strokeWidth={1.8} color={cl.col} />}
@@ -17411,10 +17076,10 @@ const SemanaHoy = ({ plan, history, onDia }) => {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, padding: "2px 0" }}>
       {dias.map((wd) => (
         <button key={wd.dateIso} onClick={() => onDia(wd)} aria-label={`${wd.letter} ${wd.dateIso.slice(8)}${wd.done ? ", entrenado" : wd.day ? ", programado" : ""}`}
-          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "9px 0 8px", borderRadius: 16, background: wd.isToday ? "#FEDD60" : "transparent", color: wd.isToday ? "#000" : P.text }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: wd.isToday ? "#000" : P.faint }}>{wd.letter}</span>
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "10px 0 9px", borderRadius: 24, background: wd.isToday ? PLATE_GRAD : "transparent", color: wd.isToday ? PLATE_FG : P.text }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: wd.isToday ? PLATE_FG : P.faint2 }}>{wd.letter}</span>
           <span className="num" style={{ fontSize: 21, fontWeight: 700 }}>{+wd.dateIso.slice(8)}</span>
-          <span aria-hidden style={{ width: 5, height: 5, borderRadius: 3, background: wd.done ? "#34D85D" : wd.day ? (wd.isToday ? "#000" : "#8E8E93") : "transparent" }} />
+          <span aria-hidden style={{ width: 5, height: 5, borderRadius: 3, background: wd.done ? tinte("#30D158") : wd.day ? (wd.isToday ? PLATE_FG : P.chevron) : "transparent" }} />
         </button>
       ))}
     </div>
@@ -17427,17 +17092,16 @@ const EstadoCorporal = ({ history, onAbrir }) => {
   const rec = g("recup"), sue = g("sueno"), esf = g("esfuerzo");
   const items = [
     rec && { foco: "rec", label: "Recuperación", txt: `${Math.round(rec.ultimo.v)}%`, pct: rec.ultimo.v, color: recZona(rec.ultimo.v) },
-    sue && { foco: "horas", label: "Sueño", txt: hm(sue.ultimo.v), pct: (sue.ultimo.v / 8) * 100, color: tinte("#9369FB") },
-    esf && { foco: "esfuerzo", label: "Esfuerzo", txt: String(Math.round(esf.ultimo.v * 10) / 10).replace(".", ","), pct: (esf.ultimo.v / 21) * 100, color: tinte("#FDCA17") },
+    sue && { foco: "horas", label: "Sueño", txt: hm(sue.ultimo.v), pct: (sue.ultimo.v / 8) * 100, color: COL_M.sueno },
+    esf && { foco: "esfuerzo", label: "Esfuerzo", txt: String(Math.round(esf.ultimo.v * 10) / 10).replace(".", ","), pct: (esf.ultimo.v / 21) * 100, color: COL_M.esfuerzo },
   ].filter(Boolean);
   if (!items.length) return null;
   return (
-    <div style={{ background: P.s1, borderRadius: 22, padding: "16px 14px 14px" }}>
-      <div style={{ fontSize: 17, fontWeight: 700, margin: "0 4px 12px" }}>Estado corporal</div>
+    <div style={{ background: P.s1, borderRadius: R_CARD, padding: "20px 14px 18px" }}>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4 }}>
         {items.map((it) => (
           <button key={it.foco} onClick={() => onAbrir(it.foco)} aria-label={`${it.label}: ${it.txt}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, color: P.text }}>
-            <Anillo pct={it.pct} size={84} stroke={8} color={it.color}><span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{it.txt}</span></Anillo>
+            <Anillo pct={it.pct} size={88} stroke={11} color={it.color}><span className="num" style={{ fontSize: 17, fontWeight: 700 }}>{it.txt}</span></Anillo>
             <span style={{ fontSize: 15, color: P.faint }}>{it.label}</span>
           </button>
         ))}
@@ -17797,7 +17461,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           : { pct: cl((v / 21) * 100), l1: "Meta 14 de 21", l2: v >= 14 ? "Carga alta" : `Faltan ${f1(14 - v)}` };
         return { k: m.k, Icon: m.Icon, label: m.label, value: m.value, unit: m.unit, meta, on: () => { setRecupFoco({ recup: "rec", calsueno: "sueno", esfuerzo: "esfuerzo" }[m.k] || "rec"); setRecupOpen(true); } };
       }),
-      { k: "volumen", Icon: Dumbbell, label: "Volumen semanal", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", on: () => setStatDetail("volumen"),
+      { k: "volumen", Icon: Dumbbell, label: "Volumen", value: String(vs[vs.length - 1].v).replace(".", ","), unit: "t", on: () => setStatDetail("volumen"),
         meta: (() => {
           const prev = vs.slice(-5, -1).map((x) => x.v).filter((x) => x > 0), cur = vs[vs.length - 1].v;
           const prom = prev.length ? prev.reduce((s, x) => s + x, 0) / prev.length : 0;
@@ -17805,7 +17469,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           return { pct: cl((cur / prom) * 100), l1: `Promedio 4 sem: ${f1(prom)} t`, l2: cur >= prom ? "Superas tu promedio" : `Faltan ${f1(prom - cur)} t` };
         })() },
       { k: "racha", Icon: Flame, label: "Constancia", value: String(d.streak || 0), unit: "sem", meta: { pct: d.adherence == null ? 0 : cl(d.adherence), l1: d.adherence == null ? "Sin datos aún" : `Adherencia ${Math.round(d.adherence)} %`, l2: "Meta 80 %" }, on: () => setStatDetail("racha") },
-      mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas de hoy", value: kcalMeta > 0 ? kcalComidas.toLocaleString("es-CL") : `${mealsDoneCount}/${mealsTotal}`, unit: kcalMeta > 0 ? "kcal" : "", meta: comidasMeta, on: onOpenNutrition },
+      mealsTotal > 0 && { k: "comidas", Icon: Utensils, label: "Comidas", value: kcalMeta > 0 ? kcalComidas.toLocaleString("es-CL") : `${mealsDoneCount}/${mealsTotal}`, unit: kcalMeta > 0 ? "kcal" : "", meta: comidasMeta, on: onOpenNutrition },
     ].filter(Boolean);
     return tiles;
       })();
@@ -17833,44 +17497,15 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
     clima: { Icon: Cloud, label: "Clima", desc: "Clima y gimnasios cerca", full: true, nodo: <ClimaCard onAbrir={onOpenMapa} /> },
     checkin: { Icon: ClipboardList, label: "Check-in", desc: "Peso, medidas, recuperación y poses del día", flex: true,
       nodoMedio: <FichaAccionMedia Icon={ClipboardList} label="Check-in" color={COL_M.pasos} titulo="Check-in de hoy" sub={`${ciDoneCount} de 4 registros`} aria="Abrir el check-in de hoy" onClick={() => setCheckinOpen(true)} />, nodo: (
-      <button onClick={() => setCheckinOpen(true)} aria-label="Abrir el check-in de hoy"
-        style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: cardFill(), boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
-        <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.pasos}26`, color: COL_M.pasos, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ClipboardList size={28} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-          <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 17, fontWeight: 800, }}>Check-in de hoy</span>
-            <span className="num" style={{ fontSize: 15, fontWeight: 800, color: ciDoneCount === 4 ? COL_M.pasos : P.faint }}>{ciDoneCount}<span style={{ fontWeight: 700, color: P.faint }}> / 4</span></span>
-          </span>
-          <span style={{ display: "block", height: 7, borderRadius: 4, background: P.s4, overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: `${(ciDoneCount / 4) * 100}%`, background: COL_M.pasos, borderRadius: 4, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} />
-          </span>
-        </span>
-        <ChevronRight size={18} color={P.faint} />
-      </button>
+      <FichaAccionAncha Icon={ClipboardList} titulo="Check-in" valor={`${ciDoneCount}/4`} color={COL_M.pasos} aria="Abrir el check-in de hoy" onClick={() => setCheckinOpen(true)} />
     ) },
     dispositivos: { Icon: Watch, label: "Dispositivos", desc: "Importar datos", flex: true,
       nodoMedio: <FichaAccionMedia Icon={Watch} label="Dispositivos" color={COL_M.recup} titulo="Subir datos" sub="WHOOP, Garmin o Salud" aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />, nodo: (
-      <button onClick={() => onOpenDevices && onOpenDevices()} aria-label="Abrir dispositivos y subir datos"
-        style={{ width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.recup}2E, ${COL_M.recup}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 14, color: P.text }}>
-        <span style={{ width: 54, height: 54, borderRadius: 18, background: `${COL_M.recup}2E`, color: COL_M.recup, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Watch size={28} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 17, fontWeight: 800, }}>Dispositivos</span>
-          <span style={{ fontSize: 13, color: P.faint, lineHeight: 1.3 }}>Subir datos de WHOOP, Garmin o Salud</span>
-        </span>
-        <Upload size={20} color={COL_M.recup} />
-      </button>
+      <FichaAccionAncha Icon={Watch} titulo="Dispositivos" color={COL_M.recup} aria="Abrir dispositivos y subir datos" onClick={() => onOpenDevices && onOpenDevices()} />
     ) },
     alimentos: { Icon: ScanLine, label: "Escanear alimentos", desc: "Buscar o escanear", flex: true,
       nodoMedio: <FichaAccionMedia Icon={ScanLine} label="Alimentos" color={COL_M.peso} titulo="Escanear alimento" sub="Código de barras o buscador" aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />, nodo: (
-      <button onClick={() => setFoodHoy(true)} aria-label="Escanear o buscar un alimento"
-        style={{ width: "100%", textAlign: "left", padding: "18px 18px", borderRadius: R_CARD, background: `linear-gradient(135deg, ${COL_M.peso}30, ${COL_M.peso}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), display: "flex", alignItems: "center", gap: 16, color: P.text }}>
-        <span style={{ width: 62, height: 62, borderRadius: 20, background: `${COL_M.peso}33`, color: COL_M.peso, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ScanLine size={36} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ fontSize: 18, fontWeight: 800, }}>Escanear alimento</span>
-          <span style={{ fontSize: 13.5, color: P.faint }}>Código de barras o buscador</span>
-        </span>
-        <ChevronRight size={18} color={P.faint} />
-      </button>
+      <FichaAccionAncha Icon={ScanLine} titulo="Escanear alimento" color={COL_M.peso} aria="Escanear o buscar un alimento" onClick={() => setFoodHoy(true)} />
     ) },
     // ---- Widgets opcionales: no aparecen hasta que los agregas desde «Editar widgets» ----
     semana: { Icon: Calendar, label: "Tu semana", desc: "Los 7 días: qué entrenaste y qué toca", opcional: true, full: true, nodo: (() => {
@@ -18252,9 +17887,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         const bloques = [
           WID.entreno && { key: "entreno", span: "full", node: WID.entreno.nodo },
           ciDoneCount < 4 && { key: "checkin", span: "full", node: (
-            <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: 20, padding: "12px 16px", color: P.text }}>
-              <span style={{ width: 36, height: 36, borderRadius: 18, background: "rgba(52,216,93,.18)", color: "#34D85D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
-              <span style={{ flex: 1, fontSize: 19, fontWeight: 700 }}>Check-in de hoy</span>
+            <button onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: P.s1, borderRadius: R_CARD, padding: "14px 18px", color: P.text }}>
+              <span style={{ width: 40, height: 40, borderRadius: 20, background: COL_M.pasos, color: tintaSobre(COL_M.pasos), display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={20} strokeWidth={3} /></span>
+              <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>Check-in</span>
               <span className="num" style={{ fontSize: 17, color: P.faint }}>{ciDoneCount}/4</span>
               <ChevronRight size={18} color={P.chevron || P.faint} />
             </button>) },
@@ -18336,7 +17971,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
                 const d = new Date(dayDetail.dateIso + "T12:00:00"), ws = weekStartIso(d), p2 = structuredClone(plan);
                 p2.weekPlans = p2.weekPlans || {}; p2.weekPlans[ws] = { ...(p2.weekPlans[ws] || {}), [DAY_KEYS[d.getDay()]]: null };
                 p2.updatedAt = todayISO(); savePlan(p2); setDayDetail(null);
-              }} style={{ height: 50, borderRadius: 16, background: "#1C1C1E", color: "#fff", fontSize: 16, fontWeight: 700 }}>Marcar como día de descanso</button>
+              }} style={{ height: 50, borderRadius: 16, background: P.s1, color: P.text, fontSize: 16, fontWeight: 700 }}>Marcar como día de descanso</button>
             )}
           </div>
         ) : (
@@ -18530,7 +18165,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             )}
             {ciError && <div style={{ fontSize: 13, color: P.red, lineHeight: 1.4 }}>{ciError}</div>}
             <Btn kind="ember" onClick={sendCheckinSummary} disabled={ciSending || registroBloqueado} style={{ width: "100%" }}>
-              {ciSending ? "Enviando…" : registroBloqueado ? "Completá lo de hoy para cerrar" : "Enviar al coach"}
+              {ciSending ? "Enviando…" : registroBloqueado ? "Completa el día" : "Enviar al coach"}
             </Btn>
           </div>
         )}
@@ -18752,9 +18387,11 @@ const ScrubChart = ({ data, unit = "", color: colorProp, height = 190, kind = "l
 };
 // Colores de los gráficos de progreso (v472): uno por métrica, el mismo en la
 // ficha, su gráfico y su detalle, para reconocerla de un vistazo.
-const COL_M_BASE = { peso: "#6CB8FF", sueno: "#A583FF", pasos: "#2DFFA8", recup: "#3DFFE8", volumen: "#FFD60A", racha: "#2DC8FF",
-  calsueno: "#A583FF", esfuerzo: "#FFD60A", comidas: "#2DFFA8", fuerza: "#2DC8FF", rhr: "#FF6B6B", hrv: "#5CEBFF", strain: "#FFD60A", series: "#A583FF", sesiones: "#6CB8FF" };
-const COL_M = new Proxy(COL_M_BASE, { get: (t, k) => tinte(t[k]) });
+const COL_M_CLARO = { peso: "#0A7AFF", sueno: "#6E3FF3", pasos: "#17A34A", recup: "#00A39A", volumen: "#FF7A00", racha: "#FF3B30",
+  calsueno: "#A13DE3", esfuerzo: "#F08C00", comidas: "#17A34A", fuerza: "#0A7AFF", rhr: "#FF2D55", hrv: "#0095D9", strain: "#F08C00", series: "#A13DE3", sesiones: "#0A7AFF" };
+const COL_M_OSCURO = { peso: "#2E96FF", sueno: "#8E6BFF", pasos: "#30D158", recup: "#2FE0D0", volumen: "#FF9F0A", racha: "#FF5A4F",
+  calsueno: "#C26BFF", esfuerzo: "#FFB800", comidas: "#30D158", fuerza: "#2E96FF", rhr: "#FF4D73", hrv: "#40C8FF", strain: "#FFB800", series: "#C26BFF", sesiones: "#2E96FF" };
+const COL_M = new Proxy(COL_M_CLARO, { get: (t, k) => tinte((_oscuro() ? COL_M_OSCURO : COL_M_CLARO)[k]) });
 const ChartBox = ({ data, unit, accent, height = 190 }) => <ScrubChart data={data} unit={unit} color={tinte(accent)} height={height} kind="line" />;
 // Barras (pasos, agua, sueño…): un valor por día; tocar una barra la destaca.
 const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={data} unit={unit} color={ACC_ALL ? LIMA : (color || P.text)} height={height} kind="bar" dec={unit === "h" || unit === "%" ? 1 : 0} />;
@@ -18768,7 +18405,7 @@ const BarChartBox = ({ data, unit, color, height = 170 }) => <ScrubChart data={d
 const Spark = ({ values, kind = "line", height = 30, color }) => {
   const v = (values || []).filter((x) => isFinite(+x)).map(Number);
   if (v.length < 2) return <div style={{ height }} />;
-  const c = ACC_ALL ? LIMA : (color || P.text), W = 120, lo = Math.min(...v, kind === "bar" ? 0 : Infinity), hi = Math.max(...v);
+  const c = color === "#FFFFFF" ? color : ACC_ALL ? LIMA : (color || P.text), W = 120, lo = Math.min(...v, kind === "bar" ? 0 : Infinity), hi = Math.max(...v);
   const span = hi - lo || 1, n = v.length;
   if (kind === "bar") {
     const bw = Math.max(2, W / n - 3);
@@ -18787,72 +18424,73 @@ const Spark = ({ values, kind = "line", height = 30, color }) => {
   );
 };
 // Anillo de progreso 0–100.
-const Anillo = ({ pct, size = 44, stroke = 5, color, children }) => {
-  const c = ACC_ALL ? LIMA : (color || P.text), r = (size - stroke) / 2, L = 2 * Math.PI * r, f = Math.max(0, Math.min(100, pct || 0)) / 100;
+const Anillo = ({ pct, size = 44, stroke = 5, color, pista, children }) => {
+  const c = color === "#FFFFFF" ? color : ACC_ALL ? LIMA : (color || P.text), r = (size - stroke) / 2, L = 2 * Math.PI * r, f = Math.max(0, Math.min(100, pct || 0)) / 100;
   return (
     <span style={{ position: "relative", width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ position: "absolute", transform: "rotate(-90deg)" }} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={_oscuro() ? "#48484A" : P.line} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} style={{ transition: "stroke-dasharray .6s ease", filter: size >= 60 && _oscuro() ? `drop-shadow(0 0 5px ${hexRgba(c, 0.55)})` : undefined }} />
+      <svg width={size} height={size} style={{ position: "absolute", transform: "rotate(-90deg)", overflow: "visible" }} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={pista || hexRgba(c, _oscuro() ? 0.24 : 0.16)} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${L * f} ${L}`} style={{ transition: "stroke-dasharray .6s ease" }} />
       </svg>
       {children}
     </span>
   );
 };
 // Ficha de acción a media anchura (misma talla que las demás fichas del inicio): rótulo, ícono grande y una línea de apoyo.
-const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) => (
+// Las fichas del inicio van a todo color (blanco encima); en «negro y rosa», superficie teñida con el rosa en los datos.
+const fichaPiel = (col) => ACC_ALL ? { background: P.s1, color: P.text, tono: LIMA, pista: undefined } : { background: fondoVivo(col), color: "#FFFFFF", tono: "#FFFFFF", pista: "rgba(255,255,255,.28)" };
+const FichaAccionMedia = ({ Icon, label, titulo, sub, color, onClick, aria }) => { const f = fichaPiel(color); return (
   <button onClick={onClick} aria-label={aria || label}
-    style={{ textAlign: "left", width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8, padding: "18px 18px 16px", borderRadius: R_CARD,
-      background: `linear-gradient(150deg, ${color}2E, ${color}0D 70%), ${cardFill()}`, boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
-    <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: P.faint }}>
-      <Icon size={15} strokeWidth={2} color={color} />{label}<span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
-    </span>
-    <span style={{ width: 46, height: 46, borderRadius: 15, background: `${color}33`, color, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={26} strokeWidth={1.9} /></span>
-    <span style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ fontSize: 16, fontWeight: 800, }}>{titulo}</span>
-    </span>
+    style={{ textAlign: "left", width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14, padding: 18, borderRadius: R_CARD,
+      background: f.background, color: f.color, minHeight: 132 }}>
+    <Icon size={34} strokeWidth={1.9} color={f.tono} />
+    <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.15 }}>{label}</span>
   </button>
-);
+); };
+const FichaAccionAncha = ({ Icon, titulo, valor, color, onClick, aria }) => { const f = fichaPiel(color); return (
+  <button onClick={onClick} aria-label={aria}
+    style={{ width: "100%", textAlign: "left", padding: "18px 20px", borderRadius: R_CARD, background: f.background, color: f.color, display: "flex", alignItems: "center", gap: 16, minHeight: 76 }}>
+    <Icon size={32} strokeWidth={1.9} color={f.tono} />
+    <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700 }}>{titulo}</span>
+    {valor && <span className="num" style={{ fontSize: 18, fontWeight: 700 }}>{valor}</span>}
+    <ChevronRight size={20} style={{ opacity: .7 }} />
+  </button>
+); };
 // Ficha del tablero: rótulo, dato grande y su mini-gráfico. Entera es un botón.
-const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color, meta }) => { const col = tinte(color || COL_M[k]);
-  // Modo «meta»: anillo grande con el avance hacia el objetivo (o lo óptimo) y, debajo, la meta y lo que falta — igual que la tarjeta de Nutrición.
+const MetricCard = ({ k, Icon, label, value, unit, sub, spark, sparkKind, ring, onClick, wide, color, meta }) => {
+  const f = fichaPiel((k && COL_M[k]) || color || (_oscuro() ? "#5A5A60" : "#3A3A3F")), vacio = value === "—";
+  const cab = (
+    <span style={{ alignSelf: "stretch", display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 600, minWidth: 0, textAlign: "left" }}>
+      {Icon && <Icon size={17} strokeWidth={2.2} color={f.tono} style={{ flexShrink: 0 }} />}
+      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+    </span>
+  );
+  const caja = { gridColumn: wide ? "1 / -1" : undefined, width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: 18, borderRadius: R_CARD, background: f.background, color: f.color };
   if (meta) return (
-    <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. ${meta.l1}. ${meta.l2}`}
-      style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "center", width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
-        padding: "16px 12px 18px", borderRadius: R_CARD, background: `linear-gradient(150deg, ${hexRgba(col || P.text, _oscuro() ? 0.20 : 0.12)}, transparent 62%), ${cardFill()}`, boxShadow: cardRelief(), color: P.text, minHeight: 176 }}>
-      <span style={{ alignSelf: "stretch", display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: P.faint, textAlign: "left" }}>
-        {Icon && <Icon size={15} strokeWidth={2} color={tinte(meta.color || col || undefined)} />}{label}
-        <span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
-      </span>
-      <Anillo pct={meta.pct} size={108} stroke={11} color={tinte(meta.color || col || undefined)}>
+    <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. ${meta.l1}. ${meta.l2}`} style={{ ...caja, alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 182 }}>
+      {cab}
+      <Anillo pct={meta.pct} size={112} stroke={12} color={f.tono} pista={f.pista}>
         <span style={{ textAlign: "center", lineHeight: 1.05 }}>
-          <span className="num" style={{ display: "block", fontSize: String(value).length >= 6 ? 20 : String(value).length >= 5 ? 23 : 27, fontWeight: 800, color: value === "—" ? P.textQuaternary : P.text }}>{value}</span>
-          {unit && value !== "—" && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: P.faint2, marginTop: 2 }}>{unit}</span>}
+          <span className="num" style={{ display: "block", fontSize: String(value).length >= 6 ? 21 : String(value).length >= 5 ? 24 : 28, fontWeight: 700, opacity: vacio ? .6 : 1 }}>{value}</span>
+          {unit && !vacio && <span style={{ display: "block", fontSize: 12, fontWeight: 600, opacity: .85, marginTop: 2 }}>{unit}</span>}
         </span>
       </Anillo>
     </button>
   );
   return (
-  <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`}
-    style={{ gridColumn: wide ? "1 / -1" : undefined, textAlign: "left", width: "100%", minWidth: 0, overflow: "hidden", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
-      padding: "18px 18px 16px", borderRadius: R_CARD, background: `linear-gradient(150deg, ${hexRgba(col || P.text, _oscuro() ? 0.20 : 0.12)}, transparent 62%), ${cardFill()}`, boxShadow: cardRelief(), color: P.text, minHeight: 132 }}>
-    <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: P.faint }}>
-      {Icon && <Icon size={15} strokeWidth={2} color={col || undefined} />}{label}
-      <span style={{ flex: 1 }} /><ChevronRight size={14} color={P.chevron || P.faint} />
-    </span>
-    <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      {ring != null && <Anillo pct={ring} size={46} color={col || undefined} />}
-      <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0 }}>
-        <span className="num" style={{ fontSize: String(value).length >= 6 ? 29 : 38, fontWeight: 800, lineHeight: 1, color: value === "—" ? P.textQuaternary : P.text, whiteSpace: "nowrap" }}>{value}</span>
-        {unit && value !== "—" && <span style={{ fontSize: 13, fontWeight: 700, color: P.faint2 }}>{unit}</span>}
+    <button onClick={onClick} aria-label={`${label}: ${value}${unit ? " " + unit : ""}. Ver detalle`} style={{ ...caja, textAlign: "left", gap: 10, minHeight: 140 }}>
+      {cab}
+      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {ring != null && <Anillo pct={ring} size={44} stroke={6} color={f.tono} pista={f.pista} />}
+        <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0 }}>
+          <span className="num" style={{ fontSize: String(value).length >= 6 ? 29 : 36, fontWeight: 700, lineHeight: 1, opacity: vacio ? .6 : 1, whiteSpace: "nowrap" }}>{value}</span>
+          {unit && !vacio && <span style={{ fontSize: 14, fontWeight: 600, opacity: .85 }}>{unit}</span>}
+        </span>
       </span>
-    </span>
-    <span style={{ marginTop: "auto" }}>
-      {spark && spark.length > 1 ? <Spark values={spark} kind={sparkKind} color={col || undefined} /> : <span style={{ display: "block", fontSize: 12, color: P.faint, minHeight: 30, lineHeight: "30px" }}>{sub || ""}</span>}
-    </span>
-    {spark && spark.length > 1 && sub ? <span style={{ fontSize: 12, color: P.faint2, marginTop: -2 }}>{sub}</span> : null}
-  </button>
-); };
+      {spark && spark.length > 1 && <span style={{ marginTop: "auto" }}><Spark values={spark} kind={sparkKind} color={f.tono} /></span>}
+    </button>
+  );
+};
 // Datos diarios {date, <campo>} → serie {d, v, date} para los gráficos.
 const serieDe = (arr, campo) => (arr || [])
   .map((x) => ({ date: x.date, d: fmtDate(x.date), v: typeof campo === "function" ? campo(x) : +x[campo] }))
@@ -18940,7 +18578,7 @@ const CumplimientoNutri = ({ plan, history }) => {
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 64 }}>
         {sem.map((d, i) => (
           <div key={d.key} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, justifyContent: "flex-end", height: "100%" }}>
-            <span style={{ width: "100%", height: Math.max(6, d.pct * 0.46), borderRadius: 6, background: d.pct > 0 ? LIMA : "#2C2C2E", opacity: d.pct > 0 ? (i === 6 ? 1 : .75) : 1 }} />
+            <span style={{ width: "100%", height: Math.max(6, d.pct * 0.46), borderRadius: 6, background: d.pct > 0 ? LIMA : P.s3, opacity: d.pct > 0 ? (i === 6 ? 1 : .75) : 1 }} />
             <span style={{ fontSize: 12, color: i === 6 ? P.text : P.faint }}>{d.dia}</span>
           </div>
         ))}
@@ -19998,7 +19636,7 @@ const REC_METRICAS = {
   rhr: { n: "Frecuencia cardíaca en reposo", nomCorto: "FC en reposo", unit: "lpm", dec: 0, bar: false, mejorAlto: false, Icon: Heart,
     que: ["Es la frecuencia de tu corazón cuando estás en total reposo, medida mientras duermes.",
       "Con mejor condición física suele bajar. Si sube varios días seguidos puede avisar de fatiga acumulada, estrés, enfermedad o poco descanso."] },
-  resp: { n: "Frecuencia respiratoria", nomCorto: "frecuencia respiratoria", unit: "rpm", dec: 1, bar: false, mejorAlto: null, Icon: Footprints,
+  resp: { n: "Frecuencia respiratoria", nomCorto: "frecuencia respiratoria", unit: "rpm", dec: 1, bar: false, mejorAlto: null, Icon: Wind,
     que: ["Cuántas respiraciones por minuto haces mientras duermes.",
       "Es muy estable en cada persona: un cambio sostenido puede indicar que el cuerpo está lidiando con algo, como una enfermedad o un entrenamiento muy exigente."] },
   sueno: { n: "Calificación del sueño", nomCorto: "calificación del sueño", unit: "%", dec: 0, bar: true, mejorAlto: true, Icon: Moon,
@@ -20070,8 +19708,8 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }} role="img" aria-label="Gráfico de tendencia">
       {(grid || [0, 1, 2, 3]).map((g, i) => { const gy = grid ? y(g) : pt + (i / 3) * (H - pt - pb); return <line key={i} x1={pl} x2={W - pr} y1={gy} y2={gy} stroke="#2A2A2A" strokeWidth="1" />; })}
       {meta != null && <g><line x1={pl} x2={W - pr} y1={y(meta)} y2={y(meta)} stroke="#8A8A8A" strokeWidth="1.2" strokeDasharray="5 4" /><text x={pl + 2} y={y(meta) - 4} textAnchor="start" fontSize="10.5" fontWeight="700" fill="#8A8A8A">META</text></g>}
-      {rango && <rect x={pl} width={W - pl - pr} y={y(rango[1])} height={Math.max(2, y(rango[0]) - y(rango[1]))} fill="rgba(255,255,255,.08)" />}
-      {hoyKey != null && claves[n - 1] === hoyKey && <rect x={x(n - 1) - w / 2 + 1} y={pt - 14} width={w - 2} height={H - pt - pb + 14 + 36} rx="6" fill="rgba(255,255,255,.07)" />}
+      {rango && <rect x={pl} width={W - pl - pr} y={y(rango[1])} height={Math.max(2, y(rango[0]) - y(rango[1]))} fill={hexRgba(P.text, 0.07)} />}
+      {hoyKey != null && claves[n - 1] === hoyKey && <rect x={x(n - 1) - w / 2 + 1} y={pt - 14} width={w - 2} height={H - pt - pb + 14 + 36} rx="6" fill={hexRgba(P.text, 0.07)} />}
       {bar && pts.map((v, i) => v == null ? null : (
         <g key={i}>
           <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(1, y(lo) - y(v))} rx="1.5" fill={colorDe(v)} />
@@ -20097,7 +19735,7 @@ const RecGrafico = ({ pts, bar, colorDe, claves, rango, minY, maxY, grid, hoyKey
           <g key={i} fill={hoy ? "#fff" : "#8A8A8A"} fontSize="12.5" textAnchor="middle" fontWeight={hoy ? 700 : 500}>
             <text x={x(i)} y={H - 18}>{t.w}</text><text x={x(i)} y={H - 3}>{t.n}</text>
           </g>
-        ) : <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11.5" fill="#8A8A8A">{t.n} {new Date(k + "T12:00:00Z").toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "")}</text>;
+        ) : <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11.5" fill={P.faint2}>{t.n} {new Date(k + "T12:00:00Z").toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", "")}</text>;
       })}
     </svg>
   );
@@ -20121,14 +19759,14 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
   const hayDatos = REC_ORDEN.some((m) => Object.keys(por[m]).length);
   const valorHoy = (m) => { const v = por[m][hoyKey]; if (v != null) return v; return null; };
   const base30 = (m) => recMedia(recRango(por[m], recAddDias(hoyKey, -30), recAddDias(hoyKey, -1)));
-  const bg = { position: "fixed", inset: 0, zIndex: 70, background: "#000000", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
+  const bg = { position: "fixed", inset: 0, zIndex: 70, background: P.bg, color: P.text, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
   const cab = (titulo, atras) => (
-    <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
-      <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
+    <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: P.bg }}>
+      <button onClick={atras} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", color: P.text }}><ChevronLeft size={30} strokeWidth={2} /></button>
       <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>{titulo}</div>
     </div>
   );
-  const tarjeta = { background: "#1C1C1E", border: "1px solid #2C2C2E", borderRadius: 28 };
+  const tarjeta = { background: P.s1, border: `1px solid ${P.s3}`, borderRadius: 28 };
   const semana = (m) => { const ini = recAddDias(hoyKey, -6); const ks = []; for (let i = 0; i < 7; i++) ks.push(recAddDias(ini, i)); return { ks, pts: ks.map((k) => (por[m][k] != null ? por[m][k] : null)) }; };
 
   let cuerpo;
@@ -20136,7 +19774,7 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
     cuerpo = (
       <div style={{ ...bg }}>
         {cab("Hoy", onClose)}
-        <div style={{ ...tarjeta, margin: "40px 20px", padding: 26, textAlign: "center", color: "#BDBDBD", fontSize: 16, lineHeight: 1.5 }}>
+        <div style={{ ...tarjeta, margin: "40px 20px", padding: 26, textAlign: "center", color: P.faint, fontSize: 16, lineHeight: 1.5 }}>
           Todavía no hay datos de recuperación. Conecta tu reloj o importa su archivo desde Más → Dispositivos y aquí verás tu anillo, tus métricas y tus tendencias.
         </div>
       </div>
@@ -20145,15 +19783,15 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
     const fk = REC_METRICAS[foco] ? foco : "rec", cfgF = REC_METRICAS[fk];
     const rv = fk === "rec" ? valorHoy("rec") : recUltimo(por, fk, hoyKey);
     const pctF = rv == null ? 0 : Math.max(0, Math.min(100, (rv / cfgF.ringMax) * 100));
-    const col = rv != null ? (fk === "rec" ? recZona(rv) : cfgF.color) : "#555";
+    const col = rv != null ? (fk === "rec" ? recZona(rv) : cfgF.color) : P.faint2;
     const R = 136, C = 2 * Math.PI * R;
     const filas = ["hrv", "rhr", "resp", "sueno"].map((m) => {
       const cfg = REC_METRICAS[m], v = valorHoy(m), b = base30(m);
       let flecha = null;
       if (v != null && b != null) {
         const d = v - b, umbral = Math.max(0.0001, Math.abs(b) * 0.01);
-        if (Math.abs(d) < umbral) flecha = { t: "●", c: "#8A8A8A" };
-        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? "#8A8A8A" : bueno ? "#34D85D" : "#FFE06B" }; }
+        if (Math.abs(d) < umbral) flecha = { t: "●", c: P.faint2 };
+        else { const sube = d > 0; const bueno = cfg.mejorAlto == null ? null : (sube === cfg.mejorAlto); flecha = { t: sube ? "▲" : "▼", c: bueno == null ? P.faint2 : bueno ? "#34D85D" : "#FFE06B" }; }
       }
       return { m, cfg, v, b, flecha };
     });
@@ -20161,53 +19799,53 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
       <div style={bg}>
         {cab(desactualizado ? "Último dato" : "Hoy", onClose)}
         <button onClick={() => { setMet(fk); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfgF.nomCorto}`} key={fk} className="tabIn"
-          style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: "#fff" }}>
+          style={{ position: "relative", display: "block", width: 300, height: 300, margin: "14px auto 0", color: P.text }}>
           <svg width="300" height="300" viewBox="0 0 300 300" aria-hidden>
-            <circle cx="150" cy="150" r={R} fill="none" stroke="#2C2C2E" strokeWidth="22" />
+            <circle cx="150" cy="150" r={R} fill="none" stroke={P.s3} strokeWidth="22" />
             <circle cx="150" cy="150" r={R} fill="none" stroke={col} strokeWidth="22" strokeLinecap="round" strokeDasharray={`${(pctF / 100) * C} ${C}`} transform="rotate(-90 150 150)" style={{ transition: "stroke-dasharray .8s cubic-bezier(.22,1,.36,1)" }} />
           </svg>
           <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ fontSize: 22, letterSpacing: ".2em", color: "#8A8A8A", fontWeight: 700 }}>{BRAND.name}</div>
+            <div style={{ fontSize: 22, letterSpacing: ".2em", color: P.faint2, fontWeight: 700 }}>{BRAND.name}</div>
             <div className="num" style={{ fontSize: fk === "pasos" ? 62 : 84, fontWeight: 800, lineHeight: 1.05 }}>{rv != null ? (fk === "pasos" ? Math.round(rv).toLocaleString("es-CL") : recNum(rv, cfgF.dec)) : "—"}{rv != null && (cfgF.unit === "%" || cfgF.unit === "h") && <span style={{ fontSize: 44 }}>{cfgF.unit === "h" ? " h" : "%"}</span>}</div>
             <div style={{ fontSize: fk === "rec" ? 19 : 17, fontWeight: 800, letterSpacing: ".16em" }}>{cfgF.etq}</div>
-            {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: "#8A8A8A", marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
+            {cfgF.meta != null && <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: ".14em", color: P.faint2, marginTop: 4 }}>META {fk === "pasos" ? cfgF.meta.toLocaleString("es-CL") : cfgF.meta}{fk === "horas" ? " h" : ""}</div>}
           </div>
         </button>
         <div style={{ display: "flex", justifyContent: "space-around", gap: 6, margin: "20px 14px 0" }}>
           {REC_ANILLOS.map((m) => {
             const c = REC_METRICAS[m], v = m === "rec" ? valorHoy("rec") : recUltimo(por, m, hoyKey);
-            const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || "#8A8A8A";
+            const p = v == null ? 0 : (v / c.ringMax) * 100, cc = v != null && m === "rec" ? recZona(v) : c.color || P.faint2;
             const on = m === fk;
             return (
-              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? "#2C2C2E" : "transparent", border: `1px solid ${on ? "#2C2C2E" : "transparent"}`, flex: 1, minWidth: 0, color: "#fff" }}>
+              <button key={m} onClick={() => setFoco(m)} aria-label={c.n} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", borderRadius: 18, background: on ? P.s3 : "transparent", border: `1px solid ${on ? P.s3 : "transparent"}`, flex: 1, minWidth: 0, color: P.text }}>
                 <Anillo pct={p} size={56} stroke={6} color={cc}><c.Icon size={20} strokeWidth={1.9} color={cc} /></Anillo>
-                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? "#555" : "#fff" }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
+                <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: v == null ? P.faint2 : P.text }}>{v == null ? "—" : m === "pasos" ? c.lbl(v) : recNum(v, c.dec)}</span>
               </button>
             );
           })}
         </div>
         {desactualizado && (
-          <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: "#BDBDBD", lineHeight: 1.45 }}>
-            Último dato: <b style={{ color: "#fff" }}>{recFechaCorta(hoyKey)}</b> Importa un archivo más reciente de WHOOP (Más → Dispositivos) para actualizar.
+          <div style={{ margin: "18px 22px 0", textAlign: "center", fontSize: 15.5, color: P.faint, lineHeight: 1.45 }}>
+            Último dato: <b style={{ color: P.text }}>{recFechaCorta(hoyKey)}</b> Importa un archivo más reciente de WHOOP (Más → Dispositivos) para actualizar.
           </div>
         )}
         <div style={{ ...tarjeta, margin: "26px 18px 0", padding: "6px 20px 14px" }}>
           {filas.map((f, i) => (
-            <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? "1px solid #232323" : "none" }}>
-              <f.cfg.Icon size={26} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
+            <div key={f.m} style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 0", borderBottom: i < 3 ? `1px solid ${P.line}` : "none" }}>
+              <f.cfg.Icon size={26} strokeWidth={1.6} color={P.faint2} style={{ flexShrink: 0 }} />
               <div style={{ flex: 1, fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{f.cfg.n}</div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
                   <span className="num" style={{ fontSize: 30, fontWeight: 800 }}>{recNum(f.v, f.cfg.dec)}{f.m === "sueno" && f.v != null ? " %" : ""}</span>
                   {f.flecha && <span style={{ color: f.flecha.c, fontSize: 13 }}>{f.flecha.t}</span>}
                 </div>
-                <div className="num" style={{ fontSize: 17, color: "#8A8A8A", fontWeight: 700 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
+                <div className="num" style={{ fontSize: 17, color: P.faint2, fontWeight: 700 }}>{recNum(f.b, f.cfg.dec)}{f.m === "sueno" && f.b != null ? " %" : ""}</div>
               </div>
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#2C2C2E", borderRadius: 14, padding: "14px 16px", fontSize: 17, color: "#BDBDBD", marginTop: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: P.s3, borderRadius: 14, padding: "14px 16px", fontSize: 17, color: P.faint, marginTop: 6 }}>
             <span style={{ color: "#34D85D", fontSize: 11 }}>▲</span><span style={{ color: "#FFE06B", fontSize: 11, marginLeft: -6 }}>▼</span>
-            <span><b style={{ color: "#fff", fontWeight: 700 }}>Hoy</b> vs. los últimos 30 días</span>
+            <span><b style={{ color: P.text, fontWeight: 700 }}>Hoy</b> vs. los últimos 30 días</span>
           </div>
         </div>
         <div style={{ fontSize: 30, fontWeight: 800, margin: "34px 22px 14px" }}>Tendencias semanales</div>
@@ -20216,10 +19854,10 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
           if (!s.pts.some((v) => v != null)) return null;
           return (
             <button key={m} onClick={() => { setMet(m); setPer("S"); setOff(0); setVista("tend"); }} aria-label={`Ver tendencias de ${cfg.nomCorto}`}
-              style={{ ...tarjeta, display: "block", width: "calc(100% - 36px)", margin: "0 18px 16px", padding: "20px 18px 10px", textAlign: "left", color: "#fff" }}>
+              style={{ ...tarjeta, display: "block", width: "calc(100% - 36px)", margin: "0 18px 16px", padding: "20px 18px 10px", textAlign: "left", color: P.text }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px 8px" }}>
                 <span style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase" }}>{cfg.n}</span>
-                <ChevronRight size={22} color="#9A9A9A" />
+                <ChevronRight size={22} color={P.faint2} />
               </div>
               <RecGrafico compacto pts={s.pts} claves={s.ks} bar={cfg.bar} colorDe={recColorDe(m)} fmt={cfg.lbl} minY={eje.minY} maxY={eje.maxY} grid={eje.grid} meta={eje.meta} hoyKey={hoyKey} />
             </button>
@@ -20258,16 +19896,16 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
       <div style={bg}>
         {cab("Vista de tendencias", () => { setMenu(false); setVista("hoy"); })}
         <div style={{ position: "relative", margin: "10px 18px 0" }}>
-          <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: "#fff", textAlign: "left", background: "#161616" }}>
-            <cfg.Icon size={28} strokeWidth={1.6} color="#9A9A9A" style={{ flexShrink: 0 }} />
+          <button onClick={() => setMenu((x) => !x)} aria-expanded={menu} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 16, padding: "22px 20px", color: P.text, textAlign: "left", background: P.s1 }}>
+            <cfg.Icon size={28} strokeWidth={1.6} color={P.faint2} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, fontSize: 19, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", lineHeight: 1.3 }}>{cfg.n}</span>
             <ChevronDown size={28} strokeWidth={3} style={{ transform: menu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
           </button>
           {menu && (
-            <div style={{ ...tarjeta, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, overflow: "hidden", background: "#161616" }}>
+            <div style={{ ...tarjeta, position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 3, overflow: "hidden", background: P.s1 }}>
               {REC_ORDEN.map((m) => (
-                <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 14, padding: "16px 20px", color: "#fff", textAlign: "left", background: m === met ? "#222" : "transparent", fontSize: 16, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>
-                  {React.createElement(REC_METRICAS[m].Icon, { size: 22, strokeWidth: 1.6, color: "#9A9A9A" })}{REC_METRICAS[m].n}
+                <button key={m} onClick={() => { setMet(m); setMenu(false); }} style={{ display: "flex", width: "100%", alignItems: "center", gap: 14, padding: "16px 20px", color: P.text, textAlign: "left", background: m === met ? P.s3 : "transparent", fontSize: 16, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>
+                  {React.createElement(REC_METRICAS[m].Icon, { size: 22, strokeWidth: 1.6, color: P.faint2 })}{REC_METRICAS[m].n}
                 </button>
               ))}
             </div>
@@ -20275,49 +19913,49 @@ const RecuperacionPanel = ({ open, onClose, history, focoInicial }) => {
         </div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, margin: "26px 20px 0" }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".16em", color: "#BDBDBD" }}>PROMEDIO</div>
+            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".16em", color: P.faint }}>PROMEDIO</div>
             <div className="num" style={{ fontSize: prom != null && prom >= 1000 ? 40 : 52, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>{prom != null && prom >= 1000 ? Math.round(prom).toLocaleString("es-CL") : recNum(prom, cfg.dec)}<span style={{ fontSize: 22, fontWeight: 700, marginLeft: 6 }}>{prom != null ? cfg.unit : ""}</span></div>
           </div>
-          <div role="tablist" style={{ display: "flex", background: "#2C2C2E", borderRadius: 18, padding: 5, border: "1px solid #2C2C2E", marginTop: 4 }}>
+          <div role="tablist" style={{ display: "flex", background: P.s3, borderRadius: 18, padding: 5, border: `1px solid ${P.s3}`, marginTop: 4 }}>
             {[["S", "S"], ["M", "M"], ["6M", "6 M"]].map(([id, lb]) => (
-              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? "#fff" : "#9A9A9A", background: per === id ? "#2A2A2A" : "transparent" }}>{lb}</button>
+              <button key={id} role="tab" aria-selected={per === id} onClick={() => { setPer(id); setOff(0); }} style={{ width: 66, height: 52, borderRadius: 14, fontSize: 17, fontWeight: 800, letterSpacing: ".06em", color: per === id ? P.text : P.faint2, background: per === id ? P.s1 : "transparent" }}>{lb}</button>
             ))}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "14px 20px 0" }}>
           {delta != null ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? "#262626" : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? "#E0E0E0" : buenoDelta ? "#7BE08A" : "#FFE06B" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px", borderRadius: 10, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, background: buenoDelta == null ? P.s3 : buenoDelta ? "rgba(91,214,107,.18)" : "rgba(245,162,74,.18)", color: buenoDelta == null ? P.text : buenoDelta ? "#7BE08A" : "#FFE06B" }}>
               <span style={{ fontSize: 11 }}>{delta >= 0 ? "▲" : "▼"}</span>{Math.abs(Math.round(delta))}% vs. {lblPer}
             </span>
           ) : <span />}
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, letterSpacing: ".06em" }}>
-            <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: "#fff", display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
+            <button onClick={() => setOff(off + 1)} aria-label="Periodo anterior" style={{ color: P.text, display: "flex" }}><ChevronLeft size={26} strokeWidth={3} /></button>
             <span style={{ whiteSpace: "nowrap" }}>{rangoTxt}</span>
-            <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: "#fff", display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
+            <button onClick={() => setOff(Math.max(0, off - 1))} disabled={off === 0} aria-label="Periodo siguiente" style={{ color: P.text, display: "flex", opacity: off === 0 ? .3 : 1 }}><ChevronRight size={26} strokeWidth={3} /></button>
           </div>
         </div>
-        <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: "#F2F2F2" }}>{frase}</p>
-        {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 800, letterSpacing: ".14em", color: "#E0E0E0" }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
+        <p style={{ fontSize: 21, lineHeight: 1.45, margin: "26px 20px 22px", color: P.text }}>{frase}</p>
+        {rango && <div style={{ textAlign: "right", margin: "0 20px 8px", fontSize: 14, fontWeight: 800, letterSpacing: ".14em", color: P.text }}><span style={{ display: "inline-block", width: 14, height: 14, background: "rgba(255,255,255,.14)", marginRight: 10, verticalAlign: "middle" }} />RANGO TÍPICO</div>}
         <div style={{ margin: "0 10px" }}>
           <RecGrafico pts={pts} claves={claves} bar={cfg.bar} colorDe={recColorDe(met)} fmt={cfg.lbl} rango={rango} {...recEje(met, pts)} hoyKey={off === 0 && per === "S" ? hoyKey : null} />
         </div>
         {met === "rec" && tot > 0 && (
           <div style={{ margin: "26px 20px 0" }}>
-            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: "#9A9A9A", fontWeight: 700 }}>(DÍAS)</span></div>
+            <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".14em" }}>DESGLOSE DE LA RECUPERACIÓN <span style={{ color: P.faint2, fontWeight: 700 }}>(DÍAS)</span></div>
             <div style={{ display: "flex", gap: 4, height: 24, margin: "14px 0 16px" }}>
               {[["v", "#34D85D"], ["a", "#FDCA17"], ["r", "#FF3533"]].map(([k, c]) => conteo[k] > 0 && <div key={k} style={{ flex: conteo[k], background: c }} />)}
             </div>
             {[["v", "#34D85D", "Verde (67-99%)"], ["a", "#FDCA17", "Amarillo (34-66%)"], ["r", "#FF3533", "Rojo (1-33%)"]].map(([k, c, lb]) => (
               <div key={k} style={{ display: "flex", alignItems: "center", gap: 14, padding: "7px 0", fontSize: 21 }}>
                 <span style={{ width: 20, height: 20, background: c, flexShrink: 0 }} />
-                <b className="num" style={{ width: 44 }}>{conteo[k]}x</b><span style={{ color: "#F2F2F2" }}>{lb}</span>
+                <b className="num" style={{ width: 44 }}>{conteo[k]}x</b><span style={{ color: P.text }}>{lb}</span>
               </div>
             ))}
           </div>
         )}
-        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: "#242426" }}>
+        <div style={{ ...tarjeta, margin: "28px 18px 0", padding: "24px 22px", background: P.s1 }}>
           <div style={{ fontSize: 23, fontWeight: 800, marginBottom: 14 }}>¿Qué es {cfg.art}?</div>
-          {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: "#C8C8C8", margin: "0 0 18px" }}>{t}</p>)}
+          {cfg.que.map((t, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.5, color: P.faint, margin: "0 0 18px" }}>{t}</p>)}
         </div>
       </div>
     );
@@ -20365,15 +20003,15 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
   })();
   if (!rendered) return null;
   const nl = (n) => n.toLocaleString("es-CL");
-  const bg = { position: "fixed", inset: 0, zIndex: 55, background: "#000000", color: "#fff", overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
-  const tarjeta = { background: "#1C1C1E", border: "1px solid #2C2C2E", borderRadius: 28 };
-  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 800, background: on ? "#fff" : "#2C2C2E", color: on ? "#000" : "#E4E4E4", flexShrink: 0 });
+  const bg = { position: "fixed", inset: 0, zIndex: 55, background: P.bg, color: P.text, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "calc(40px + env(safe-area-inset-bottom))" };
+  const tarjeta = { background: P.s1, border: `1px solid ${P.s3}`, borderRadius: 28 };
+  const pill = (on) => ({ height: 36, padding: "0 15px", borderRadius: 18, fontSize: 13.5, fontWeight: 800, background: on ? P.text : P.s3, color: on ? P.bg : P.text, flexShrink: 0 });
   const hero = ["recup", "calsueno", "esfuerzo"].map((k) => porK(k)).filter(Boolean);
   const resto = ms.filter((m) => !["recup", "calsueno", "esfuerzo"].includes(m.k));
   const dsel = ms.find((m) => m.k === detalleK) || msDia.find((m) => m.k === detalleK);
   const barraProg = (label, pct, col) => (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: "#E4E4E4", marginBottom: 6 }}><span>{label}</span><span className="num" style={{ fontWeight: 800, color: "#fff" }}>{pct}%</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: P.text, marginBottom: 6 }}><span>{label}</span><span className="num" style={{ fontWeight: 800, color: P.text }}>{pct}%</span></div>
       <div style={{ height: 9, borderRadius: 5, background: `${col}26`, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, background: col, borderRadius: 5, transition: `width ${DUR_ROW}ms ${EASE_STD}` }} /></div>
     </div>
   );
@@ -20381,8 +20019,8 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
     <SheetPortal>
       <div className={closing ? "scrimOut" : "scrimIn"}>
         <div style={bg}>
-          <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: "linear-gradient(180deg,#141414,rgba(20,20,20,.92))" }}>
-            <button onClick={onClose} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", color: "#fff" }}><ChevronLeft size={30} strokeWidth={2} /></button>
+          <div style={{ display: "flex", alignItems: "center", padding: "calc(16px + env(safe-area-inset-top)) 18px 10px", position: "sticky", top: 0, zIndex: 2, background: P.bg }}>
+            <button onClick={onClose} aria-label="Volver" style={{ width: 44, height: 44, display: "flex", alignItems: "center", color: P.text }}><ChevronLeft size={30} strokeWidth={2} /></button>
             <div style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: 800, letterSpacing: ".18em", textTransform: "uppercase", marginRight: 44 }}>Salud</div>
           </div>
           <div style={{ padding: "6px 18px 0", display: "flex", flexDirection: "column", gap: 16 }}>
@@ -20392,11 +20030,11 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
               <button onClick={() => setSemana(false)} aria-pressed={!semana} style={pill(!semana)}>Por día</button>
               <button onClick={() => setSemana(true)} aria-pressed={semana} style={pill(semana)}>Por semana</button>
             </div>
-            {ancla < hoy && ms.length > 0 && <div style={{ fontSize: 13, color: "#BDBDBD", marginTop: -4 }}>Mostrando hasta tu último dato importado: <b style={{ color: "#fff" }}>{fmtDate(ancla + "T12:00:00")}</b></div>}
+            {ancla < hoy && ms.length > 0 && <div style={{ fontSize: 13, color: P.faint, marginTop: -4 }}>Mostrando hasta tu último dato importado: <b style={{ color: P.text }}>{fmtDate(ancla + "T12:00:00")}</b></div>}
 
             {ms.length === 0 ? (
-              <div style={{ ...tarjeta, padding: 26, textAlign: "center", color: "#BDBDBD", fontSize: 15.5, lineHeight: 1.5 }}>
-                Todavía no hay datos de salud. Súbelos desde <b style={{ color: "#fff" }}>Dispositivos</b> (WHOOP, Garmin o Salud) o regístralos en el Check-in, y aquí verás anillos, gráficos y tendencias.
+              <div style={{ ...tarjeta, padding: 26, textAlign: "center", color: P.faint, fontSize: 15.5, lineHeight: 1.5 }}>
+                Todavía no hay datos de salud. Súbelos desde <b style={{ color: P.text }}>Dispositivos</b> (WHOOP, Garmin o Salud) o regístralos en el Check-in, y aquí verás anillos, gráficos y tendencias.
               </div>
             ) : (
               <>
@@ -20407,8 +20045,8 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                         <Anillo pct={m.ringProm != null ? m.ringProm : m.ring} size={96} stroke={9} color={COL_M[m.k]}>
                           <span className="num" style={{ fontSize: 25, fontWeight: 800, }}>{m.k === "esfuerzo" ? m.prom.toFixed(1).replace(".", ",") : Math.round(m.prom)}</span>
                         </Anillo>
-                        <span style={{ fontSize: 12.5, fontWeight: 800, color: foco === m.k ? COL_M[m.k] : "#E4E4E4", textAlign: "center", lineHeight: 1.2 }}>{m.label.replace(" (0–21)", "")}</span>
-                        <span style={{ fontSize: 11.5, color: "#BDBDBD" }}>promedio</span>
+                        <span style={{ fontSize: 12.5, fontWeight: 800, color: foco === m.k ? COL_M[m.k] : P.text, textAlign: "center", lineHeight: 1.2 }}>{m.label.replace(" (0–21)", "")}</span>
+                        <span style={{ fontSize: 11.5, color: P.faint }}>promedio</span>
                       </button>
                     ))}
                   </div>
@@ -20417,10 +20055,10 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                 {mFoco && (
                   <div style={{ ...tarjeta, padding: "16px 14px 10px" }}>
                     <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 12 }}>
-                      {ms.map((m) => <button key={m.k} onClick={() => setFoco(m.k)} aria-pressed={foco === m.k} style={{ ...pill(foco === m.k), background: foco === m.k ? COL_M[m.k] : "#2C2C2E", color: foco === m.k ? "#000" : "#E4E4E4", height: 32, fontSize: 12.5 }}>{m.label.replace(" (0–21)", "")}</button>)}
+                      {ms.map((m) => <button key={m.k} onClick={() => setFoco(m.k)} aria-pressed={foco === m.k} style={{ ...pill(foco === m.k), background: foco === m.k ? COL_M[m.k] : P.s3, color: foco === m.k ? tintaSobre(COL_M[m.k]) : P.text, height: 32, fontSize: 12.5 }}>{m.label.replace(" (0–21)", "")}</button>)}
                     </div>
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", padding: "0 4px" }}>
-                      <span style={{ fontSize: 13, color: "#BDBDBD" }}>{mFoco.label}</span>
+                      <span style={{ fontSize: 13, color: P.faint }}>{mFoco.label}</span>
                       <button onClick={() => setDetalleK(mFoco.k)} style={{ fontSize: 13, fontWeight: 800, color: COL_M[mFoco.k], display: "inline-flex", alignItems: "center", gap: 3 }}>Detalle <ChevronRight size={15} /></button>
                     </div>
                     <div key={foco + String(semana) + dias} className="tabIn">
@@ -20440,7 +20078,7 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
 
                 {detalle && (
                   <div style={{ ...tarjeta, padding: "18px 18px 20px" }}>
-                    <div style={{ fontSize: 13, color: "#BDBDBD", marginBottom: 14 }}>Sueño · promedio de {detalle.n} {detalle.n === 1 ? "noche" : "noches"}</div>
+                    <div style={{ fontSize: 13, color: P.faint, marginBottom: 14 }}>Sueño · promedio de {detalle.n} {detalle.n === 1 ? "noche" : "noches"}</div>
                     {detalle.fases && <PieChartBox data={detalle.fases} unit="min" colors={["#9369FB", "#82BFFF", "#55FFEA"]} />}
                     <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: detalle.fases ? 6 : 0 }}>
                       {barraProg("Eficiencia", detalle.efficiency, "#55FFEA")}
@@ -20449,9 +20087,9 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
                       {[["En la cama", detalle.inBed, "min"], ["Despierto", detalle.awake, "min"], ["Deuda", detalle.deuda, "min"], ["Respiración", detalle.resp != null ? detalle.resp.toFixed(1).replace(".", ",") : null, "rpm"]].filter((x) => x[1] != null).map(([l, v, u]) => (
-                        <div key={l} style={{ background: "#2C2C2E", borderRadius: 18, padding: "12px 14px" }}>
-                          <div className="num" style={{ fontSize: 22, fontWeight: 800, }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 700, color: "#BDBDBD", marginLeft: 4 }}>{u}</span></div>
-                          <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{l}</div>
+                        <div key={l} style={{ background: P.s3, borderRadius: 18, padding: "12px 14px" }}>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 800, }}>{typeof v === "number" ? nl(v) : v}<span style={{ fontSize: 12, fontWeight: 700, color: P.faint, marginLeft: 4 }}>{u}</span></div>
+                          <div style={{ fontSize: 12, color: P.faint, marginTop: 2 }}>{l}</div>
                         </div>
                       ))}
                     </div>
@@ -20460,12 +20098,12 @@ const HealthDashboardSheet = ({ open, onClose, history }) => {
 
                 {stats.length > 0 && (
                   <div style={{ ...tarjeta, padding: "16px 16px 18px" }}>
-                    <div style={{ fontSize: 13, color: "#BDBDBD", marginBottom: 12 }}>Promedios del periodo</div>
+                    <div style={{ fontSize: 13, color: P.faint, marginBottom: 12 }}>Promedios del periodo</div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                       {stats.map((st) => (
-                        <div key={st.label} style={{ background: "#2C2C2E", borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
-                          <div className="num" style={{ fontSize: 22, fontWeight: 800, }}>{st.value}<span style={{ fontSize: 12, fontWeight: 700, color: "#BDBDBD", marginLeft: 4 }}>{st.unit}</span></div>
-                          <div style={{ fontSize: 12, color: "#BDBDBD", marginTop: 2 }}>{st.label}</div>
+                        <div key={st.label} style={{ background: P.s3, borderRadius: 18, padding: "12px 14px", borderLeft: `3px solid ${st.col}` }}>
+                          <div className="num" style={{ fontSize: 22, fontWeight: 800, }}>{st.value}<span style={{ fontSize: 12, fontWeight: 700, color: P.faint, marginLeft: 4 }}>{st.unit}</span></div>
+                          <div style={{ fontSize: 12, color: P.faint, marginTop: 2 }}>{st.label}</div>
                         </div>
                       ))}
                     </div>
@@ -20913,7 +20551,7 @@ const MenuMini = ({ valor, opciones, onChange, align = "left", color }) => {
       {open && (
         <>
           <span onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 30 }} />
-          <span style={{ position: "absolute", top: "calc(100% + 8px)", [align]: 0, zIndex: 31, minWidth: 200, background: "#2C2C2E", borderRadius: 14, padding: 6, display: "flex", flexDirection: "column", boxShadow: "0 12px 30px rgba(0,0,0,.6)" }}>
+          <span style={{ position: "absolute", top: "calc(100% + 8px)", [align]: 0, zIndex: 31, minWidth: 200, background: P.s3, borderRadius: 14, padding: 6, display: "flex", flexDirection: "column", boxShadow: "0 12px 30px rgba(0,0,0,.6)" }}>
             {opciones.map((o) => <button key={o.id} onClick={() => { onChange(o.id); setOpen(false); }} style={{ textAlign: "left", padding: "11px 12px", borderRadius: 9, fontSize: 16.5, fontWeight: o.id === valor ? 700 : 500, color: P.text, background: o.id === valor ? "rgba(255,255,255,.08)" : "transparent", whiteSpace: "nowrap" }}>{o.label}</button>)}
           </span>
         </>
@@ -21035,7 +20673,7 @@ const ProgressTabMono = ({ plan, history, jumpSub, onJumpConsumed, saveHistory, 
           <ProximaSugerida plan={plan} entries={entries} name={(allEx.find((x) => x[0] === exId) || [])[1]} />
           <FilasPlanas filas={[
             { key: "ult", label: ultimaEtq, badge: ultimaBadge, onClick: () => setPanel("detalle") },
-            { key: "vol", label: `Volumen total · ${history.sessions.length} sesiones`, value: `${Math.round(history.sessions.reduce((s, x) => s + (+x.volume || 0), 0)).toLocaleString("es-CL")} kg`, onClick: () => setPanel("volumen") },
+            { key: "vol", label: "Volumen total", value: `${Math.round(history.sessions.reduce((s, x) => s + (+x.volume || 0), 0)).toLocaleString("es-CL")} kg`, onClick: () => setPanel("volumen") },
             { key: "rec", label: "Récords", value: recentPRs.length ? String(recentPRs.length) : "—", onClick: () => setPanel("records") },
             { key: "res", label: "Resumen semanal y mensual", onClick: () => setPanel("resumen") },
             { key: "log", label: "Logros y nivel", onClick: () => setPanel("logros") },
@@ -22040,7 +21678,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
       {!res && !busy && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <button onClick={() => fileRef.current && fileRef.current.click()}
-            style={{ height: 120, borderRadius: 20, background: "#1C1C1E", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: P.text }}>
+            style={{ height: 120, borderRadius: 20, background: P.s1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: P.text }}>
             <Camera size={30} strokeWidth={1.6} />
             <span style={{ fontSize: 17, fontWeight: 700 }}>Elegir foto o archivo</span>
           </button>
@@ -22053,7 +21691,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
       {err && <div style={{ fontSize: 14.5, color: P.red, lineHeight: 1.4, marginTop: 12 }}>{err}</div>}
       {res && tot && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ background: "#1C1C1E", borderRadius: 18, padding: "14px 16px" }}>
+          <div style={{ background: P.s1, borderRadius: 18, padding: "14px 16px" }}>
             <div className="num" style={{ fontSize: 30, fontWeight: 800, }}>{Math.round(tot.kcal).toLocaleString("es-CL")} <span style={{ fontSize: 15, fontWeight: 700, color: P.faint }}>kcal</span></div>
             <div className="num" style={{ fontSize: 14.5, color: P.dim, marginTop: 4 }}>P {Math.round(tot.p * 10) / 10} · C {Math.round(tot.c * 10) / 10} · G {Math.round(tot.f * 10) / 10}</div>
             {res.estimado && <div style={{ fontSize: 12.5, color: P.faint, marginTop: 6 }}>Valores estimados por la IA: revísalos.</div>}
@@ -22061,7 +21699,7 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
           {res.comidas.map((c, ci) => (
             <div key={ci}>
               <div style={{ fontSize: 13, fontWeight: 800, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "0 4px 6px" }}>{c.nombre}</div>
-              <div style={{ background: "#1C1C1E", borderRadius: 16, overflow: "hidden" }}>
+              <div style={{ background: P.s1, borderRadius: 16, overflow: "hidden" }}>
                 {c.items.map((it, ii) => (
                   <div key={it.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "11px 8px 11px 14px", borderTop: ii ? `1px solid ${P.line}` : "none" }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -22075,8 +21713,8 @@ const LeerNutricionSheet = ({ open, onClose, onRegistrar, onAlPlan }) => {
             </div>
           ))}
           {res.nota && <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.4 }}>{res.nota}</div>}
-          {onRegistrar && <button onClick={() => hecho(onRegistrar)} style={{ height: 54, borderRadius: 18, background: LIMA, color: "#000", fontSize: 17, fontWeight: 800 }}>Registrar hoy</button>}
-          {onAlPlan && <button onClick={() => hecho(onAlPlan)} style={onRegistrar ? { height: 50, borderRadius: 16, background: "#2C2C2E", color: P.text, fontSize: 16, fontWeight: 700 } : { height: 54, borderRadius: 18, background: LIMA, color: "#000", fontSize: 17, fontWeight: 800 }}>Agregar al plan</button>}
+          {onRegistrar && <button onClick={() => hecho(onRegistrar)} style={{ height: 54, borderRadius: 18, background: LIMA, color: LIMA_FG, fontSize: 17, fontWeight: 800 }}>Registrar hoy</button>}
+          {onAlPlan && <button onClick={() => hecho(onAlPlan)} style={onRegistrar ? { height: 50, borderRadius: 16, background: P.s3, color: P.text, fontSize: 16, fontWeight: 700 } : { height: 54, borderRadius: 18, background: LIMA, color: LIMA_FG, fontSize: 17, fontWeight: 800 }}>Agregar al plan</button>}
           <button onClick={() => { setRes(null); setErr(""); }} style={{ height: 44, color: P.faint, fontSize: 15 }}>Leer otro</button>
         </div>
       )}
@@ -22278,7 +21916,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
         {[["todos", "Todos"], ...SUPP_GROUPS].map(([id, l]) => (
-          <button key={id} onClick={() => setFiltro(id)} style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 22, fontSize: 16, background: filtro === id ? "#FFFFFF" : P.s1, color: filtro === id ? "#000" : P.text }}>{l}</button>
+          <button key={id} onClick={() => setFiltro(id)} style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 22, fontSize: 16, background: filtro === id ? PLATE_GRAD : P.s1, color: filtro === id ? PLATE_FG : P.text }}>{l}</button>
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", borderRadius: 18, background: P.s1 }}>
@@ -22319,7 +21957,7 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
       {(() => {
         const s = supplements.find((x) => x.id === editId);
         const mut = (fn) => { if (!savePlan) return; const p2 = structuredClone(plan); const t = (p2.nutrition.supplements || []).find((x) => x.id === editId); if (t) fn(t); p2.updatedAt = todayISO(); savePlan(p2); };
-        const campo = { width: "100%", boxSizing: "border-box", height: 48, padding: "0 14px", borderRadius: 14, background: "#2C2C2E", border: "none", color: "#fff", fontSize: 17, outline: "none", fontFamily: "inherit" };
+        const campo = { width: "100%", boxSizing: "border-box", height: 48, padding: "0 14px", borderRadius: 14, background: P.s3, border: "none", color: P.text, fontSize: 17, outline: "none", fontFamily: "inherit" };
         return (
           <Sheet open={!!s} onClose={() => setEditId(null)} title={s ? (s.name || "Suplemento") : ""}>
             {s && (
@@ -22328,12 +21966,12 @@ const SuppLista = ({ plan, history, saveHistory, onOpenLabs, savePlan }) => {
                 <input style={campo} value={s.dose || ""} placeholder="Dosis (ej. 5 g)" onChange={(e) => mut((t) => { t.dose = e.target.value; })} />
                 <input style={campo} value={s.when || ""} placeholder="Momento (ej. En ayunas)" onChange={(e) => mut((t) => { t.when = e.target.value; })} />
                 <div style={{ display: "flex", gap: 8 }}>
-                  {SUPP_GROUPS.map(([id, l]) => <button key={id} onClick={() => mut((t) => { t.group = id; })} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, background: (s.group || "diario") === id ? "#fff" : "#2C2C2E", color: (s.group || "diario") === id ? "#000" : "#fff" }}>{l}</button>)}
+                  {SUPP_GROUPS.map(([id, l]) => <button key={id} onClick={() => mut((t) => { t.group = id; })} style={{ flex: 1, height: 44, borderRadius: 14, fontSize: 15, background: (s.group || "diario") === id ? P.text : P.s3, color: (s.group || "diario") === id ? P.bg : P.text }}>{l}</button>)}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   {Object.entries(DOW_LETTERS).map(([k, l]) => { const on = (s.days || []).includes(k) || !(s.days || []).length; return (
                     <button key={k} onClick={() => mut((t) => { const cur = (t.days || []).length ? t.days : Object.keys(DOW_LETTERS); const nx = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]; t.days = nx.length === 7 ? [] : nx; })}
-                      style={{ flex: 1, height: 42, borderRadius: 21, fontSize: 15, fontWeight: 700, background: on ? LIMA : "#2C2C2E", color: on ? "#000" : "#8E8E93" }}>{l}</button>); })}
+                      style={{ flex: 1, height: 42, borderRadius: 21, fontSize: 15, fontWeight: 700, background: on ? LIMA : P.s3, color: on ? LIMA_FG : P.faint2 }}>{l}</button>); })}
                 </div>
                 <AjGrupo><AjFila Icon={Trash2} label="Eliminar suplemento" danger last onClick={() => { const p2 = structuredClone(plan); p2.nutrition.supplements = (p2.nutrition.supplements || []).filter((x) => x.id !== editId); savePlan(p2); setEditId(null); }} /></AjGrupo>
               </div>
@@ -22527,8 +22165,8 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
           </Anillo>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="num" style={{ fontSize: 24, fontWeight: 800, }}>Meta {kcalGoal ? kcalGoal.toLocaleString("es-CL") : "—"} kcal</span>
-            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalGoal && kcalGoal - kcalEaten > 0 ? `${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : ""}{resumenComidasDia(n.meals, history, hoyKeyN).hechas}/{resumenComidasDia(n.meals, history, hoyKeyN).total}</span>
-            <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 20, background: P.s2, color: P.text, fontSize: 15, fontWeight: 700 }}>
+            <span style={{ fontSize: 14.5, color: P.faint }}>{hasMealKcal && kcalEaten > 0 && kcalGoal && kcalGoal - kcalEaten > 0 ? `${(kcalGoal - kcalEaten).toLocaleString("es-CL")} kcal · ` : ""}{resumenComidasDia(n.meals, history, hoyKeyN).hechas}/{resumenComidasDia(n.meals, history, hoyKeyN).total}</span>
+            <button onClick={() => setShopOpen(true)} aria-label="Lista de compras" style={{ alignSelf: "flex-start", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 8, height: 38, padding: "0 16px", borderRadius: 19, background: P.s3, color: P.text, fontSize: 15, fontWeight: 700 }}>
               <ShoppingCart size={17} />{shopping.length ? ` ${shopPending}` : ""}
             </button>
           </div>
@@ -22539,7 +22177,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
               <div key={l}>
                 <div style={{ fontSize: 17, fontWeight: 700 }}>{l}</div>
                 <div className="num" style={{ fontSize: 14, color: P.faint, marginTop: 2 }}>{Math.round(comido)} / {val ? Math.round(val) : "—"} g</div>
-                <div style={{ height: 6, borderRadius: 3, background: `${col}33`, overflow: "hidden", marginTop: 8 }}><i style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: col, borderRadius: 3 }} /></div>
+                <div style={{ height: 6, borderRadius: 3, background: ACC_ALL ? P.s3 : `${col}33`, overflow: "hidden", marginTop: 8 }}><i style={{ display: "block", height: "100%", width: `${val ? Math.min(100, (comido / val) * 100) : 0}%`, background: col, borderRadius: 3 }} /></div>
               </div>
             ))}
           </div>
@@ -22552,7 +22190,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
         </Card>
       ) : (
         <div>
-          <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "0 16px 8px" }}>HOY</div>
+          <div style={{ fontSize: 13, letterSpacing: ".04em", color: P.faint, margin: "0 16px 8px" }}>Hoy</div>
           <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
             {filasLista.map((m, i) => {
               const rapido = m.id === "__rapido";
@@ -22575,7 +22213,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 17, fontWeight: 700, color: done ? P.dim : P.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}{opts && choice ? ` · ${choice}` : ""}</span>
-                        {siguiente && <span style={{ fontSize: 12.5, fontWeight: 800, background: LIMA, color: "#000", borderRadius: 6, padding: "2px 7px", flexShrink: 0 }}>Siguiente</span>}
+                        {siguiente && <span style={{ fontSize: 12.5, fontWeight: 800, background: LIMA, color: LIMA_FG, borderRadius: 6, padding: "2px 7px", flexShrink: 0 }}>Siguiente</span>}
                       </span>
                       {sub && <span style={{ display: "block", fontSize: 13.5, color: P.faint, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
                     </span>
@@ -22715,7 +22353,7 @@ const NutritionView = ({ plan, n: nPlan, history, saveHistory, savePlan, toast, 
                         {op.options.map((o) => { const sel = mealChoices[m.id] === o.key; return (
                           <button key={o.key} onClick={() => setMealChoice(m.id, sel ? null : o.key)} aria-pressed={sel}
                             style={{ textAlign: "left", display: "flex", gap: 12, padding: "10px 12px", borderRadius: 16, background: sel ? P.s3 : "transparent" }}>
-                            <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sel ? LIMA : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 800, color: sel ? "#000" : P.faint }}>{sel ? <Check size={14} strokeWidth={3} /> : o.key}</span>
+                            <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: sel ? LIMA : "transparent", border: sel ? "none" : `1.5px solid ${P.chevron}`, fontSize: 12, fontWeight: 800, color: sel ? LIMA_FG : P.faint }}>{sel ? <Check size={14} strokeWidth={3} /> : o.key}</span>
                             <span style={{ flex: 1, fontSize: 15, color: sel ? P.text : P.dim, lineHeight: 1.45 }}>{o.text}</span>
                           </button>); })}
                       </div>
@@ -24419,7 +24057,7 @@ const DraftsPanel = ({ toast, onInfo, roster }) => {
 
   // ---- Lista de borradores ----
   return (
-    <div style={{ padding: `14px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
+    <div style={{ padding: `4px 20px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
       <ScreenTitle title="Borradores" sub="Sin alumno asignado." />
       {drafts.length === 0 ? (
         <Card style={{ padding: 20 }}><Empty icon={ClipboardList} title="Sin borradores todavía" body="Crea uno para armar una rutina sin asignarla a ningún alumno." /></Card>
@@ -24771,7 +24409,7 @@ const RoutineTab = ({ plan, savePlan, onInfo, toast, history, student, onUpdateS
     // TAB_BOTTOM_PAD + margen extra (en vez de un número aparte) para que
     // los botones finales ("Nueva rutina"/"Añadir día") no queden pegados
     // contra la barra — con solo TAB_BOTTOM_PAD respiran, pero muy justo.
-    <div style={{ padding: `18px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
+    <div style={{ padding: `4px 20px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
       <ScreenTitle title="Rutina"
         tabs={!easy ? (
           <SectionSwitch value={view} onChange={setView}
@@ -25539,7 +25177,7 @@ const NutritionEditor = ({ plan: planGuardado, savePlan: guardarPlan, onOpenNutr
   };
   const tinyBtn = { width: 36, height: 36, borderRadius: 18, background: P.s2, color: P.text, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Nutrición" right={
         <>
           {onOpenNutritionAI && (
@@ -25807,7 +25445,7 @@ const InstructionsEditor = ({ plan, savePlan }) => {
   const [confirmIdx, setConfirmIdx] = useState(null);
   const mut = (fn) => { const p = structuredClone(plan); fn(p); p.updatedAt = todayISO(); savePlan(p); };
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Indicaciones" sub="Lo que ve el alumno en su inicio." />
       {plan.instructions.map((it, i) => (
         <Card key={it.id} style={{ padding: 13, marginBottom: 10 }}>
@@ -25879,7 +25517,7 @@ const AtletasActividadTab = ({ roster, toast, onManage, onEnterAthlete }) => {
     setOpenStudent({ id: r.id, name: r.name, plan: p || emptyPlan(), history: h || emptyHistory() });
   };
 
-  if (loading) return <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Cargando actividad de todos los alumnos…" /></div>;
+  if (loading) return <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Cargando actividad de todos los alumnos…" /></div>;
 
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
@@ -26430,7 +26068,7 @@ const ProgresionEstado = ({ roster, toast, onManage }) => {
     })();
   }, [roster]);
 
-  if (loading) return <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Comparando las sesiones de todos tus alumnos…" /></div>;
+  if (loading) return <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Comparando las sesiones de todos tus alumnos…" /></div>;
 
   const cuenta = (e) => rows.filter((r) => r.prog.estado === e).length;
   const atencion = cuenta("inactivo") + cuenta("baja") + cuenta("estancado");
@@ -26631,7 +26269,7 @@ const RankingsTab = ({ roster, toast }) => {
   if (loading) return <LoadingBlock label="Cargando rankings de todos los alumnos…" />;
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Rankings" sub="Comparativa de alumnos." />
 
       <Card style={{ padding: 14, marginBottom: 16 }}>
@@ -26859,7 +26497,7 @@ const DashboardTab = ({ roster, toast }) => {
 
   if (rows.length === 0) {
     return (
-      <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+      <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
         {header}
         <Empty icon={LayoutDashboard} title="Sin alumnos todavía" body="Agrega alumnos para ver aquí el resumen de actividad, check-ins y cumplimiento de todo tu equipo." />
       </div>
@@ -26908,7 +26546,7 @@ const DashboardTab = ({ roster, toast }) => {
   );
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       {header}
       <div style={{ color: P.dim, fontSize: 14.5, marginBottom: 16, lineHeight: 1.45 }}>
         Resumen en vivo de tu equipo: actividad, check-ins y cumplimiento de los últimos 7 días, calculado desde las sesiones reales que registró cada alumno.
@@ -27111,12 +26749,12 @@ const DashboardTabMono = ({ roster, toast, coachName, onNewRoutine, onAddStudent
           pasó hoy. Los accesos y las listas largas viven en sus pestañas. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <MetricCard Icon={Users} label="Atletas" value={String(activeCount)} sub="sesiones por semana"
+          <MetricCard k="peso" Icon={Users} label="Atletas" value={String(activeCount)} sub="sesiones por semana"
             spark={teamSes.map((x) => x.v)} sparkKind="bar" onClick={() => setDetalle("equipo")} />
-          <MetricCard Icon={Check} label="Esta semana" value={`${withCheckin}/${activeCount}`} ring={checkinPct}
+          <MetricCard k="pasos" Icon={Check} label="Esta semana" value={`${withCheckin}/${activeCount}`} ring={checkinPct}
             sub={checkinPct === 100 ? "todos entrenaron" : "entrenaron"} onClick={() => setDetalle("semana")} />
-          <MetricCard Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : "al día"} onClick={onOpenMensajes} />
-          <MetricCard Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : "al día"} onClick={onOpenCobros} />
+          <MetricCard k="sueno" Icon={MessageSquare} label="Mensajes" value={String(pendCount)} sub={pendCount ? "sin responder" : "al día"} onClick={onOpenMensajes} />
+          <MetricCard k="volumen" Icon={DollarSign} label="Cuotas" value={String(dueCount)} sub={dueCount ? "por cobrar" : "al día"} onClick={onOpenCobros} />
         </div>
 
         <RowGroup label="Por atender" rows={[
@@ -27219,7 +26857,7 @@ const SugerenciasCoach = ({ roster }) => {
     })();
     return () => { vivo = false; };
   }, [roster]);
-  if (loading) return <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Calculando la progresión de todos tus atletas…" /></div>;
+  if (loading) return <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Calculando la progresión de todos tus atletas…" /></div>;
   const clase = (it) => (!it.sug ? "sin" : it.sug.modo === "subir" ? "sube" : it.sug.modo === "mantener" ? "igual" : "ajusta");
   const cuenta = (c) => rows.reduce((t, r) => t + r.items.filter((it) => clase(it) === c).length, 0);
   const META = { sube: { I: ArrowUp, t: "Sube" }, igual: { I: Minus, t: "Mantiene" }, ajusta: { I: ArrowDown, t: "Ajusta" }, sin: { I: History, t: "Sin historial" } };
@@ -27308,7 +26946,7 @@ const PropuestasCoach = ({ roster, toast }) => {
     toast && toast(aviso);
     cargar();
   };
-  if (loading) return <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Buscando propuestas…" /></div>;
+  if (loading) return <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}><LoadingBlock label="Buscando propuestas…" /></div>;
   const pend = filas.filter((f) => f.estado === "pendiente").length;
   return (
     <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
@@ -27459,10 +27097,10 @@ const FlowCobroCard = ({ toast }) => {
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}><CreditCard size={20} /><span style={{ fontSize: 17, fontWeight: 700, flex: 1 }}>Cobro automático con tarjeta</span><span style={{ fontSize: 13, color: P.faint }}>Flow</span></div>
       {cfg && <div className="num" style={{ fontSize: 15, color: P.dim }}>Plan activo: {Number(cfg.amount).toLocaleString("es-CL")} CLP / {nombres[cfg.interval] || "mes"}</div>}
       <div style={{ display: "flex", gap: 8 }}>
-        <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" placeholder="Monto (CLP)" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 14, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 14px", fontSize: 16, outline: "none" }} />
-        {[[3, "Mes"], [2, "Semana"]].map(([v, l]) => <button key={v} onClick={() => setIntervalo(v)} style={{ padding: "0 14px", borderRadius: 14, fontSize: 15, background: intervalo === v ? "#fff" : "#2C2C2E", color: intervalo === v ? "#000" : "#fff" }}>{l}</button>)}
+        <input value={monto} onChange={(e) => setMonto(e.target.value)} inputMode="numeric" placeholder="Monto (CLP)" style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 14, background: P.s3, color: P.text, border: "none", padding: "0 14px", fontSize: 16, outline: "none" }} />
+        {[[3, "Mes"], [2, "Semana"]].map(([v, l]) => <button key={v} onClick={() => setIntervalo(v)} style={{ padding: "0 14px", borderRadius: 14, fontSize: 15, background: intervalo === v ? P.text : P.s3, color: intervalo === v ? P.bg : P.text }}>{l}</button>)}
       </div>
-      <button disabled={busy || !numN(monto)} onClick={guardar} style={{ height: 48, borderRadius: 16, background: LIMA, color: "#000", fontSize: 16, fontWeight: 800, opacity: busy || !numN(monto) ? .5 : 1 }}>{cfg ? "Cambiar plan" : "Activar cobro automático"}</button>
+      <button disabled={busy || !numN(monto)} onClick={guardar} style={{ height: 48, borderRadius: 16, background: LIMA, color: LIMA_FG, fontSize: 16, fontWeight: 800, opacity: busy || !numN(monto) ? .5 : 1 }}>{cfg ? "Cambiar plan" : "Activar cobro automático"}</button>
       {err && <div style={{ fontSize: 14, color: P.red, lineHeight: 1.4 }}>{err}</div>}
     </div>
   );
@@ -27522,7 +27160,7 @@ const CobrosTab = ({ roster, toast }) => {
   if (loading) return <LoadingBlock label="Cargando cobros de todos los alumnos…" />;
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Cobros" sub="Cobro con tarjeta (Flow) y registro manual." />
 
       <FlowCobroCard toast={toast} />
@@ -27641,7 +27279,7 @@ const LeadCard = ({ lead, onAdvance, onLost, onRestore, onManageStudent }) => {
       <div style={{ display: "flex", gap: 6, marginTop: 9, flexWrap: "wrap" }}>
         {wa && (
           <a href={wa} target="_blank" rel="noreferrer" style={{ flex: "1 1 auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5,
-            padding: "7px 10px", borderRadius: 11, fontSize: 12.5, fontWeight: 700, background: "rgba(255,255,255,.08)", border: `1px solid ${P.line}`, color: P.text }}>
+            padding: "7px 10px", borderRadius: 11, fontSize: 12.5, fontWeight: 700, background: P.s3, border: `1px solid ${P.line}`, color: P.text }}>
             <MessageSquare size={13} /> WhatsApp
           </a>
         )}
@@ -27697,7 +27335,7 @@ const LeadsTab = ({ onCreateStudent, onManageStudent, toast }) => {
   if (loading) return <LoadingBlock label="Cargando leads…" />;
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Adquisición" sub="Prospectos." />
 
       <Btn kind="ember" onClick={() => setAdding(true)} style={{ width: "100%", marginBottom: 14 }}><Plus size={15} /> Nuevo lead</Btn>
@@ -28084,7 +27722,7 @@ REGLAS:
   if (!keyLoaded) return <LoadingBlock />;
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
         <Sparkles size={22} color={P.ember} />
         <h1 style={{ ...TYPE.large, margin: 0 }}>IA Nutrición</h1>
@@ -30146,7 +29784,7 @@ const KnowledgePanel = () => {
             </div>
             <div style={{ display: "flex", gap: 5, flexWrap: "wrap", fontSize: 13 }}>
               <span style={{ color: P.dim, background: P.s2, border: `1px solid ${P.line}`, borderRadius: 6, padding: "2px 7px" }}>MEV {r.mev}</span>
-              <span style={{ color: P.green, background: "rgba(255,255,255,.08)", border: `1px solid rgba(255,255,255,.35)`, borderRadius: 6, padding: "2px 7px", fontWeight: 800 }}>Óptimo {r.mav[0]}–{r.mav[1]}</span>
+              <span style={{ color: P.green, background: P.s3, border: "none", borderRadius: 6, padding: "2px 7px", fontWeight: 800 }}>Óptimo {r.mav[0]}–{r.mav[1]}</span>
               <span style={{ color: P.dim, background: P.s2, border: `1px solid ${P.line}`, borderRadius: 6, padding: "2px 7px" }}>MRV {r.mrv}</span>
             </div>
           </div>
@@ -30165,7 +29803,7 @@ const KnowledgePanel = () => {
             </div>
             <div style={{ display: "flex", gap: 5, flexWrap: "wrap", fontSize: 13 }}>
               <span style={{ color: P.dim, background: P.s2, border: `1px solid ${P.line}`, borderRadius: 6, padding: "2px 7px" }}>MEV {r.mev}</span>
-              <span style={{ color: P.green, background: "rgba(255,255,255,.08)", border: `1px solid rgba(255,255,255,.35)`, borderRadius: 6, padding: "2px 7px", fontWeight: 800 }}>Óptimo {r.mav[0]}–{r.mav[1]}</span>
+              <span style={{ color: P.green, background: P.s3, border: "none", borderRadius: 6, padding: "2px 7px", fontWeight: 800 }}>Óptimo {r.mav[0]}–{r.mav[1]}</span>
               <span style={{ color: P.dim, background: P.s2, border: `1px solid ${P.line}`, borderRadius: 6, padding: "2px 7px" }}>MRV {r.mrv}</span>
             </div>
           </div>
@@ -30286,7 +29924,7 @@ const ChatBubble = ({ role, children, text, onCopy }) => {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: mine ? "flex-end" : "stretch", margin: "0 0 14px", gap: 4 }}>
       <div style={{ padding: mine ? "10px 16px" : "14px 16px", borderRadius: mine ? 22 : 22,
-        background: mine ? "#FFFFFF" : P.s2, color: mine ? "#000000" : P.text, fontSize: 15, lineHeight: 1.5, maxWidth: mine ? "82%" : "100%", boxSizing: "border-box", position: "relative" }}>
+        background: mine ? PLATE_GRAD : P.s2, color: mine ? PLATE_FG : P.text, fontSize: 15, lineHeight: 1.5, maxWidth: mine ? "82%" : "100%", boxSizing: "border-box", position: "relative" }}>
         {!mine && <Sparkles size={15} color={LIMA} style={{ marginBottom: 6, display: "block" }} />}
         {mine ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{children}</span> : children}
       </div>
@@ -30337,7 +29975,7 @@ const ChatComposer = ({ value, onChange, onSend, busy, placeholder, tools, disab
       </div>
       {nuevo && <button onClick={() => can && onSend()} disabled={!can} aria-label="Enviar"
         style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-          background: can ? "#FFFFFF" : P.s2, color: can ? "#000000" : P.faint }}>
+          background: can ? PLATE_GRAD : P.s2, color: can ? PLATE_FG : P.faint }}>
         <ArrowUp size={20} strokeWidth={2.4} />
       </button>}
     </div>
@@ -30850,7 +30488,7 @@ const AITab = ({ plan, savePlan, history, currentStudent, toast, jumpSub, onJump
   }
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <SubNav sub={sub} setSub={setSub} />
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -31414,7 +31052,7 @@ const CalendarTab = ({ plan, history, onGoTrain, bookings, sid, onCancelBooking 
   }, [plan, history, selected]);
 
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <ScreenTitle title="Calendario" />
 
       <EventReminderBanner events={plan.events} />
@@ -32099,7 +31737,7 @@ const TimerTab = () => {
   const [sub, setSub] = useState("interval");
   const [guideOpen, setGuideOpen] = useState(false);
   return (
-    <div style={{ padding: `14px 20px ${TAB_BOTTOM_PAD}` }}>
+    <div style={{ padding: `4px 20px ${TAB_BOTTOM_PAD}` }}>
       <div style={{ display: "flex", gap: 6, background: P.s1, border: `1px solid ${P.line}`, borderRadius: 12, padding: 4, marginBottom: 18 }}>
         {[["interval", "Intervalos"], ["count", "Temporizador"], ["stop", "Cronómetro"]].map(([id, l]) => (
           <button key={id} onClick={() => setSub(id)} style={{ flex: 1, padding: "9px 4px", borderRadius: 10, fontSize: 14, fontWeight: 700,
@@ -34480,9 +34118,9 @@ const SocPublicar = ({ open, onClose, destinoInicial, sid, nombre, history, desa
 // derecha y chevron), interruptor uniforme y bloques con título en versalitas.
 const SwitchIOS = ({ on, onChange, label }) => (
   <button role="switch" aria-checked={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!on); }}
-    style={{ width: 51, height: 31, borderRadius: 16, padding: 2, boxSizing: "border-box", flexShrink: 0, display: "flex", alignItems: "center",
-      background: on ? LIMA : "#39393D", transition: "background .2s" }}>
-    <span style={{ width: 27, height: 27, borderRadius: "50%", background: "#fff", transform: on ? "translateX(20px)" : "none", transition: "transform .2s" }} />
+    style={{ width: 62, height: 30, borderRadius: 15, padding: 2, boxSizing: "border-box", flexShrink: 0, display: "flex", alignItems: "center",
+      background: on ? (ACC_ALL ? LIMA : "#34C759") : P.s4 }}>
+    <span style={{ width: 37, height: 26, borderRadius: 13, background: "#fff", boxShadow: "0 1px 4px rgba(0,0,0,.18)", transform: on ? "translateX(21px)" : "none", transition: "transform 260ms cubic-bezier(.3,1.2,.4,1)" }} />
   </button>
 );
 /* Fila con deslizar a la izquierda para eliminar (estilo iPhone): un deslizamiento corto deja a la vista el
@@ -34524,8 +34162,8 @@ const FilaDeslizable = ({ onBorrar, children, fondo = P.s1 }) => {
 
 const AjGrupo = ({ label, children, pie }) => (
   <div style={{ marginBottom: 26 }}>
-    {label && <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint, margin: "0 16px 8px" }}>{String(label).toUpperCase()}</div>}
-    <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>{children}</div>
+    {label && <div style={{ fontSize: 15, fontWeight: 600, color: P.faint2, margin: "0 16px 8px" }}>{label}</div>}
+    <div style={{ background: P.s1, borderRadius: R_CARD, overflow: "hidden" }}>{children}</div>
     {pie && <div style={{ fontSize: 12.5, color: P.faint, margin: "8px 16px 0", lineHeight: 1.45 }}>{pie}</div>}
   </div>
 );
@@ -34575,15 +34213,15 @@ const SuscripcionSheet = ({ open, onClose, name, toast, esDueno, sid }) => {
               <div style={{ fontSize: 14.5, color: st.estado === "activa" ? "#34C759" : P.faint, marginTop: 6 }}>{st.estado === "activa" ? "Suscripción activa" : st.estado === "cancelada" ? "Suscripción cancelada" : "Sin suscripción"}</div>
             </div>
             {st.estado === "activa" ? (
-              <button disabled={busy} onClick={cancelar} style={{ height: 52, borderRadius: 16, background: "#1C1C1E", color: P.red, fontSize: 17 }}>Cancelar suscripción</button>
+              <button disabled={busy} onClick={cancelar} style={{ height: 52, borderRadius: 16, background: P.s1, color: P.red, fontSize: 17 }}>Cancelar suscripción</button>
             ) : (
               <>
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Tu correo" inputMode="email" autoComplete="email"
-                  style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 17, outline: "none" }} />
+                  style={{ height: 52, borderRadius: 16, background: P.s3, color: P.text, border: "none", padding: "0 16px", fontSize: 17, outline: "none" }} />
                 {urlFlow ? (
-                  <a href={urlFlow} target="_blank" rel="noopener noreferrer" style={{ height: 56, borderRadius: 18, background: LIMA, color: "#000", fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Continuar en Flow</a>
+                  <a href={urlFlow} target="_blank" rel="noopener noreferrer" style={{ height: 56, borderRadius: 18, background: LIMA, color: LIMA_FG, fontSize: 18, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Continuar en Flow</a>
                 ) : (
-                  <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: LIMA, color: "#000", fontSize: 18, fontWeight: 800, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
+                  <button disabled={busy || !email.includes("@")} onClick={ir} style={{ height: 56, borderRadius: 18, background: LIMA, color: LIMA_FG, fontSize: 18, fontWeight: 800, opacity: busy || !email.includes("@") ? .5 : 1 }}>{busy ? "Abriendo…" : "Suscribirme con tarjeta"}</button>
                 )}
                 <div style={{ fontSize: 13, color: P.faint, lineHeight: 1.45 }}>Pago seguro con Flow, cobro automático.</div>
               </>
@@ -34643,7 +34281,7 @@ const MiIASheet = ({ open, onClose, toast }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {!st && !err && <LoadingBlock label="Cargando…" />}
         {okMsg && <div role="status" style={{ background: "rgba(52,199,89,.16)", color: "#34C759", borderRadius: 14, padding: "12px 14px", fontSize: 15, fontWeight: 700 }}>{okMsg}</div>}
-        {st && keys.length === 0 && <div style={{ background: "#1C1C1E", borderRadius: 14, padding: "12px 14px", fontSize: 15, color: P.faint }}>Sin conectar: usas la IA gratuita de la plataforma.</div>}
+        {st && keys.length === 0 && <div style={{ background: P.s1, borderRadius: 14, padding: "12px 14px", fontSize: 15, color: P.faint }}>Sin conectar: usas la IA gratuita de la plataforma.</div>}
         {st && keys.length > 0 && (
           <>
             <div style={{ fontSize: 13, fontWeight: 800, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "0 4px -4px" }}>Qué IA usar</div>
@@ -34652,7 +34290,7 @@ const MiIASheet = ({ open, onClose, toast }) => {
                 const sel = (st.modo || "auto") === id;
                 return (
                   <button key={id} disabled={busy} onClick={() => !sel && accion({ op: "setmodo", modo: id }, `Ahora: ${lbl}`)} aria-pressed={sel}
-                    style={{ height: 40, padding: "0 16px", borderRadius: 20, fontSize: 15, fontWeight: 700, background: sel ? LIMA : "#2C2C2E", color: sel ? "#000" : P.dim }}>{lbl}</button>
+                    style={{ height: 40, padding: "0 16px", borderRadius: 20, fontSize: 15, fontWeight: 700, background: sel ? LIMA : P.s3, color: sel ? LIMA_FG : P.dim }}>{lbl}</button>
                 );
               })}
             </div>
@@ -34661,7 +34299,7 @@ const MiIASheet = ({ open, onClose, toast }) => {
                 : st.modo === "gratis" ? "Solo se usa la IA gratuita de la plataforma. Tus claves quedan guardadas, sin usarse."
                 : "Se usa siempre esta; si falla o no tiene saldo, la app prueba las otras y, al final, la gratuita."}
             </div>
-            <div style={{ background: "#1C1C1E", borderRadius: 18, overflow: "hidden" }}>
+            <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
               {keys.map((k, i) => (
                 <div key={k.provider} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 8px 12px 16px", borderTop: i ? `1px solid ${P.line}` : "none" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -34677,27 +34315,27 @@ const MiIASheet = ({ open, onClose, toast }) => {
         {st && (
           <>
             <div style={{ fontSize: 13, fontWeight: 800, color: P.faint, textTransform: "uppercase", letterSpacing: ".06em", margin: "6px 4px -4px" }}>{keys.length ? "Conectar otra" : "Conectar"}</div>
-            <div style={{ display: "flex", background: "#2C2C2E", borderRadius: 12, padding: 3, gap: 2 }}>
+            <div style={{ display: "flex", background: P.s3, borderRadius: 12, padding: 3, gap: 2 }}>
               {Object.entries(MI_IA_PROV).map(([k, v]) => (
-                <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 700, background: prov === k ? LIMA : "transparent", color: prov === k ? "#000" : P.dim, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                <button key={k} onClick={() => { setProv(k); setErr(""); }} style={{ flex: 1, height: 38, borderRadius: 10, fontSize: 14, fontWeight: 700, background: prov === k ? LIMA : "transparent", color: prov === k ? LIMA_FG : P.dim, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
                   {v.nombre}{conectada(k) && <span aria-label="conectada" style={{ width: 7, height: 7, borderRadius: "50%", background: prov === k ? "#000" : "#34C759" }} />}
                 </button>
               ))}
             </div>
             <div style={{ fontSize: 14, color: P.faint }}>{info.sub}{conectada(prov) ? " · ya conectada: pegar una clave nueva la reemplaza" : ""}</div>
-            <div style={{ background: "#1C1C1E", borderRadius: 16, padding: "6px 14px" }}>
+            <div style={{ background: P.s1, borderRadius: 16, padding: "6px 14px" }}>
               {info.pasos.map((t, i) => (
                 <div key={i} style={{ display: "flex", gap: 12, padding: "9px 0", borderTop: i ? `1px solid ${P.line}` : "none" }}>
-                  <span className="num" style={{ width: 22, height: 22, borderRadius: 11, background: "#2C2C2E", color: P.dim, fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
+                  <span className="num" style={{ width: 22, height: 22, borderRadius: 11, background: P.s3, color: P.dim, fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
                   <span style={{ fontSize: 14.5, lineHeight: 1.4, color: P.text }}>{t}</span>
                 </div>
               ))}
             </div>
             <a href={info.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15.5, fontWeight: 700, color: P.text, textDecoration: "underline" }}>Crear mi clave de {info.nombre}</a>
             <input value={clave} onChange={(e) => setClave(e.target.value)} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder={`Pega aquí tu clave (${info.empieza})`}
-              style={{ height: 52, borderRadius: 16, background: "#2C2C2E", color: "#fff", border: "none", padding: "0 16px", fontSize: 16, outline: "none" }} />
+              style={{ height: 52, borderRadius: 16, background: P.s3, color: P.text, border: "none", padding: "0 16px", fontSize: 16, outline: "none" }} />
             <button disabled={busy || clave.trim().length < 20} onClick={conectar}
-              style={{ height: 54, borderRadius: 18, background: LIMA, color: "#000", fontSize: 17, fontWeight: 800, opacity: busy || clave.trim().length < 20 ? 0.5 : 1 }}>{busy ? "Verificando…" : "Conectar"}</button>
+              style={{ height: 54, borderRadius: 18, background: LIMA, color: LIMA_FG, fontSize: 17, fontWeight: 800, opacity: busy || clave.trim().length < 20 ? 0.5 : 1 }}>{busy ? "Verificando…" : "Conectar"}</button>
             <div style={{ fontSize: 12.5, color: P.faint, lineHeight: 1.45 }}>La clave se verifica y se guarda en el servidor; la app no vuelve a mostrarla. Es una clave de API, distinta de tu suscripción al chat, y el proveedor te cobra directamente por el uso.</div>
           </>
         )}
@@ -34709,9 +34347,6 @@ const MiIASheet = ({ open, onClose, toast }) => {
 
 const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIdentity, onSwitchAccount, canManageTeam, isDelegate, onManageAccess, onOpenUtility, onOpenRoster, onOpenTeam, onOpenDevices, onRecoverStudents, faceIdWho, onOpenFicha, sid, plan, savePlan, onDeleteAccount }) => {
   const [theme, setTheme] = useTheme();
-  const [accent, setAccent] = useAccent();
-  const [bg, setBg] = useBg();
-  const { cardBg, secBg, setCardBg, setSecBg } = useSurfaces();
   // Aviso cuando el fondo elegido hubo que aclararlo para que el texto
   // se siguiera leyendo. Va acá abajo y no en un toast: se entiende
   // mejor al lado del control que lo provocó.
@@ -34770,12 +34405,12 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
   return (
     <Sheet open={open} onClose={onClose} title="Configuración" tall>
       <button onClick={() => setCuentaOpen(true)} style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", marginBottom: 26, borderRadius: 18, background: P.s1 }}>
-        <span style={{ width: 52, height: 52, borderRadius: "50%", background: "linear-gradient(160deg,#B5B5BC,#6E6E75)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 24, flexShrink: 0 }}>
+        <span style={{ width: 52, height: 52, borderRadius: "50%", background: PLATE_GRAD, color: PLATE_FG, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 24, flexShrink: 0 }}>
           {(studentName || "?").slice(0, 1).toUpperCase()}
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontWeight: 800, fontSize: 20, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{studentName || "—"}</span>
-          <span style={{ display: "block", fontSize: 14.5, color: P.faint, marginTop: 2 }}>{faceOk ? "Cuenta, cambio de perfil y Face ID" : "Cuenta y cambio de perfil"}</span>
+          <span style={{ display: "block", fontSize: 14.5, color: P.faint, marginTop: 2 }}>{"Cuenta"}</span>
         </span>
         <ChevronRight size={18} color={P.chevron || P.faint} />
       </button>
@@ -34787,8 +34422,8 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
       </AjGrupo>
 
       <AjGrupo label="General">
-        <AjFila Icon={theme === "dark" ? Moon : theme === "auto" ? Smartphone : Sun} label="Apariencia"
-          valor={theme === "auto" ? "Automático" : theme === "dark" ? "Oscuro" : "Claro"} onClick={() => setTemaOpen(true)} />
+        <AjFila Icon={theme === "dark" ? Moon : theme === "pink" ? Heart : Sun} label="Apariencia"
+          valor={theme === "dark" ? "Oscuro" : theme === "pink" ? "Negro y rosa" : "Blanco"} onClick={() => setTemaOpen(true)} />
         <AjFila Icon={Ruler} label="Unidades" valor={`${weightUnit} · ${measureUnit}`} onClick={() => setUnidadesOpen(true)} />
         <AjFila Icon={Watch} label="Dispositivos y Salud" onClick={() => { onClose(); onOpenDevices && onOpenDevices(); }} />
         <AjFila Icon={Sparkles} label="Mi IA (tu propia clave)" valor={miIaTxt || undefined} onClick={() => setMiIaOpen(true)} />
@@ -34864,44 +34499,23 @@ const MoreSheet = ({ open, onClose, studentName, managedStudentName, onSwitchIde
           gusto) y color de acento — antes vivían siempre desplegados acá
           mismo, ahora quedan atrás de esta hoja. */}
       <Sheet open={temaOpen} onClose={() => setTemaOpen(false)} title="Apariencia">
-        {/* Lista agrupada al estilo iOS: Modo (3 filas con ✓), Acento (una fila de colores) y Restablecer. */}
-        <AjGrupo label="Modo">
-          {[["auto", "Automático", Smartphone], ["light", "Claro", Sun], ["dark", "Oscuro", Moon]].map(([id, l, Ic], i, arr) => {
-            const on = (theme === "auto" || theme === "dark" || theme === "light" ? theme : "dark") === id;
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+          {[["light", "Blanco", "#F2F2F7", "#FFFFFF", "#000000"], ["dark", "Oscuro", "#000000", "#2C2C2E", "#FFFFFF"], ["pink", "Negro y rosa", "#000000", "#351C2A", "#FF5C9E"]].map(([id, l, fondo, ficha, ac]) => {
+            const on = theme === id;
             return (
-              <div key={id} role="button" aria-pressed={on} onClick={() => setAppearance(id)}
-                style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, padding: "0 16px", minHeight: 52, cursor: "pointer" }}>
-                <Ic size={22} strokeWidth={1.7} color={P.text} style={{ flexShrink: 0 }} />
-                <span style={{ flex: 1, fontSize: 17, color: P.text }}>{l}</span>
-                {on && <Check size={22} strokeWidth={2.6} color={_oscuro() ? LIMA : P.text} />}
-                {i < arr.length - 1 && <span aria-hidden style={{ position: "absolute", left: 52, right: 0, bottom: 0, height: 1, background: P.line }} />}
-              </div>
+              <button key={id} onClick={() => setTheme(id)} aria-label={l} aria-pressed={on} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, minWidth: 0, color: P.text }}>
+                <span aria-hidden style={{ width: "100%", aspectRatio: "9 / 16", boxSizing: "border-box", borderRadius: 24, padding: 10, background: fondo, display: "flex", flexDirection: "column", gap: 7, boxShadow: on ? `0 0 0 3px ${P.ember}` : `0 0 0 1px ${P.separatorStrong}` }}>
+                  <i style={{ width: "52%", height: 9, borderRadius: 5, background: id === "pink" ? "#FFFFFF" : ac, margin: "8px 0 3px" }} />
+                  <i style={{ height: 40, borderRadius: 12, background: ac }} />
+                  <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}><i style={{ height: 32, borderRadius: 11, background: ficha }} /><i style={{ height: 32, borderRadius: 11, background: ficha }} /></span>
+                  <i style={{ marginTop: "auto", height: 16, borderRadius: 8, background: ficha }} />
+                </span>
+                <span style={{ fontSize: 15, fontWeight: on ? 700 : 500, whiteSpace: "nowrap" }}>{l}</span>
+                <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: on ? P.ember : "transparent", color: PLATE_FG, border: on ? "none" : `1.5px solid ${P.separatorStrong}` }}>{on && <Check size={15} strokeWidth={3} />}</span>
+              </button>
             );
           })}
-        </AjGrupo>
-        <AjGrupo label="Acento">
-          <div style={{ padding: "14px 16px 16px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-              {ACENTOS_CURADOS.map((c) => {
-                const on = accent === c.id;
-                return (
-                  <button key={c.id} onClick={() => setAccent(c.id)} aria-label={`Acento ${c.name}`} aria-pressed={on}
-                    style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, padding: 0, background: c.color,
-                      boxShadow: on ? `0 0 0 3px ${P.s1}, 0 0 0 5px ${c.color}` : "none", transition: "box-shadow .18s ease",
-                      display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {on && <Check size={18} strokeWidth={3} color={c.ink} />}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ marginTop: 14, fontSize: 15, color: P.faint }}>{(ACENTOS_CURADOS.find((c) => c.id === accent) || {}).name || "Personalizado"}</div>
-          </div>
-        </AjGrupo>
-        <AjGrupo pie="Vuelve al modo automático, acento lima y colores de fábrica.">
-          <div role="button" onClick={restablecerApariencia} style={{ minHeight: 52, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, color: P.text, cursor: "pointer" }}>
-            Restablecer valores por defecto
-          </div>
-        </AjGrupo>
+        </div>
       </Sheet>
 
       {/* Detalle "Unidades" */}
@@ -37728,7 +37342,7 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
   }, [filas, A, B]);
 
   return (
-    <div style={{ padding: `4px 16px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
+    <div style={{ padding: `4px 20px calc(${TAB_BOTTOM_PAD} + 40px)` }}>
       <Sheet open={!!menuG} onClose={() => setMenuG(null)} title={menuG ? menuG.label : ""}>
         <FilasPlanas filas={menuG ? [
           { key: "ac", label: "Marcar como activa", onClick: () => { const k2 = menuG.key; setMenuG(null); mut((p) => { p.rutinaActiva = k2; }); } },
@@ -37780,7 +37394,7 @@ const RoutineStudioView = ({ plan, savePlan, toast, onInfo, history, proExterno,
                         <div style={{ fontSize: 16, fontWeight: 800, color: P.text, lineHeight: 1.2, flex: 1, minWidth: 0,
                           paddingRight: 40 }}>{g.label}</div>
                       </div>
-                      {g.key === activaKey && <span style={{ display: "inline-block", marginTop: 6, fontSize: 14, fontWeight: 700, color: "#000", background: LIMA, padding: "2px 12px", borderRadius: 9 }}>Activa</span>}
+                      {g.key === activaKey && <span style={{ display: "inline-block", marginTop: 6, fontSize: 14, fontWeight: 700, color: LIMA_FG, background: LIMA, padding: "2px 12px", borderRadius: 9 }}>Activa</span>}
                       {meta && (
                         <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 3, fontSize: 11, fontWeight: 800, color: P.ember2 }}>
                           <Trophy size={10} /> {meta.athlete}{meta.split ? ` · ${meta.split}` : ""}
@@ -38493,11 +38107,11 @@ const FilasIOS = ({ grupos }) => (
       if (!rows.length) return null;
       return (
         <div key={g.label}>
-          <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: P.faint2, margin: "0 16px 8px" }}>{g.label}</div>
-          <div style={{ background: P.s1, borderRadius: 18, overflow: "hidden" }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: P.text, margin: "0 4px 10px" }}>{g.label}</div>
+          <div style={{ background: P.s1, borderRadius: R_CARD, overflow: "hidden" }}>
             {rows.map((r, i) => (
               <button key={r.key || r.label} onClick={r.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "11px 14px", color: r.danger ? P.red : P.text }}>
-                <span style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: `linear-gradient(160deg, ${hexRgba(r.color || IOS_COL.gris, 0.78)} 0%, ${r.color || IOS_COL.gris} 100%)`, boxShadow: `0 4px 12px -4px ${hexRgba(r.color || IOS_COL.gris, 0.7)}`, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: r.color || IOS_COL.gris, color: tintaSobre(r.color || IOS_COL.gris), display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <r.Icon size={20} strokeWidth={2.1} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -38663,22 +38277,23 @@ const SectionSwitch = ({ items, value, onChange, style, compact, icons }) => {
   const iconOnly = items.every((it) => it.Icon) && (!!icons || items.some((it) => !it.label));
   // Segmentado de iOS: pista gris, pastilla blanca (gris medio en oscuro) con
   // una sombra finita; el texto no cambia de color, solo de peso.
-  const oscuro = String(P.bg).toLowerCase() < "#808080";
+  const oscuro = _oscuro();
+  const sel = items.findIndex((it) => it.id === value);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
-      gap: 2, background: oscuro ? "#1E1E22" : "#E3E3E8", borderRadius: 10, padding: 2, ...style }}>
+    <div style={{ position: "relative", display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
+      background: ACC_ALL ? P.s3 : oscuro ? "#28282B" : "#E4E4EA", borderRadius: 999, padding: 3, ...style }}>
+      {sel >= 0 && <span aria-hidden style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: `calc((100% - 6px) / ${n})`, borderRadius: 999,
+        background: ACC_ALL ? LIMA : oscuro ? "#636368" : "#FFFFFF", boxShadow: oscuro ? "none" : "0 2px 8px rgba(0,0,0,.1)", transform: `translate3d(${sel * 100}%,0,0)`, transition: "transform 320ms cubic-bezier(.3,1.2,.4,1)" }} />}
       {items.map(({ id, label, Icon }) => {
         const on = value === id;
         return (
           <button key={id} onClick={() => onChange(id)} title={label} aria-label={label} aria-pressed={on}
-            style={{ minWidth: 0, textAlign: "center", padding: iconOnly ? "7px 0" : "7px 2px", borderRadius: 8,
+            style={{ position: "relative", minWidth: 0, minHeight: 36, textAlign: "center", padding: "0 4px", borderRadius: 999,
               display: "flex", alignItems: "center", justifyContent: "center",
-              background: on ? (ACC_ALL ? LIMA : (oscuro ? "#636366" : "#FFFFFF")) : "transparent", color: on ? (ACC_ALL ? PLATE_FG : P.text) : (iconOnly ? P.faint : P.text),
-              boxShadow: "none",
-              fontSize: tight ? 11.5 : many ? 13 : 13.5, fontWeight: on ? 600 : 500,
-              transition: `background ${DUR_ROW}ms ${EASE_STD}, color ${DUR_ROW}ms ${EASE_STD}`,
+              background: "transparent", color: on && ACC_ALL ? PLATE_FG : on ? P.text : P.faint,
+              fontSize: tight ? 12 : many ? 13.5 : 15, fontWeight: on ? 700 : 500,
               whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {iconOnly ? <Icon size={19} strokeWidth={on ? 2.2 : 1.8} /> : label}
+            {iconOnly ? <Icon size={20} strokeWidth={on ? 2.2 : 1.8} /> : label}
           </button>
         );
       })}
@@ -38689,13 +38304,12 @@ const SectionSwitch = ({ items, value, onChange, style, compact, icons }) => {
 // Cabecera de pantalla apilada: botón de volver + título, como una
 // navegación "push" de iOS.
 const PushHeader = ({ title, onBack }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px 12px" }}>
+  <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", gap: 10, padding: "8px 20px 12px" }}>
     <button onClick={onBack} aria-label="Volver"
-      style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 11,
-        background: P.s1, border: `1px solid ${P.line}`, color: P.text, flexShrink: 0 }}>
-      <ChevronLeft size={20} strokeWidth={2.4} />
+      style={{ ...vidrio(), boxShadow: _oscuro() ? "inset 0 0 0 .5px rgba(255,255,255,.14)" : "0 2px 10px rgba(0,0,0,.06)", display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: 22, color: P.text }}>
+      <ChevronLeft size={24} strokeWidth={2.2} />
     </button>
-    <span style={{ fontSize: 17, fontWeight: 800, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+    <span style={{ fontSize: 17, fontWeight: 700, textAlign: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
   </div>
 );
 
@@ -38836,11 +38450,11 @@ const TAB_INACTIVE = "#A0A0AA";
 // Auto → Claro → Oscuro (Auto = sigue al teléfono).
 const ThemeCycle = () => {
   const [mode, setMode] = useTheme();
-  const orden = ["auto", "light", "dark"];
+  const orden = APARIENCIAS;
   const actual = orden.includes(mode) ? mode : "light";
   const sig = orden[(orden.indexOf(actual) + 1) % orden.length];
-  const nombre = { auto: "Automático", light: "Claro", dark: "Oscuro" };
-  const Icono = actual === "auto" ? Smartphone : actual === "dark" ? Moon : Sun;
+  const nombre = { light: "Blanco", dark: "Oscuro", pink: "Negro y rosa" };
+  const Icono = actual === "pink" ? Heart : actual === "dark" ? Moon : Sun;
   return (
     <button onClick={() => setMode(sig)} aria-label={`Tema: ${nombre[actual]}. Cambiar a ${nombre[sig]}`} title={`Tema: ${nombre[actual]}`}
       style={{ width: 36, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.faint2, flexShrink: 0, opacity: .8 }}>
@@ -38850,9 +38464,9 @@ const ThemeCycle = () => {
 };
 const HeaderActions = ({ sid, initial, onAI, onChat, onProfile, inbox }) => {
   const unread = useUnreadChatCount(sid, "alumno");
-  const btn = { position: "relative", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 };
+  const btn = { ...vidrio(), boxShadow: _oscuro() ? "inset 0 0 0 .5px rgba(255,255,255,.14)" : "0 2px 10px rgba(0,0,0,.06)", position: "relative", width: 44, height: 44, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, flexShrink: 0 };
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2, padding: "calc(2px + env(safe-area-inset-top)) 12px 0" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "calc(6px + env(safe-area-inset-top)) 20px 0" }}>
       {(
         <button onClick={onChat} aria-label="Mensajes" title="Mensajes" style={btn}>
           <MessageSquare size={22} strokeWidth={1.8} />
@@ -38860,9 +38474,9 @@ const HeaderActions = ({ sid, initial, onAI, onChat, onProfile, inbox }) => {
         </button>
       )}
       <button onClick={onProfile} aria-label="Perfil y ajustes" title="Perfil"
-        style={{ width: 36, height: 36, borderRadius: 18, margin: "0 4px 0 6px", background: PLATE_GRAD, color: PLATE_FG, fontWeight: 800, fontSize: 14,
+        style={{ width: 44, height: 44, borderRadius: 22, background: PLATE_GRAD, color: PLATE_FG, fontWeight: 700, fontSize: 17,
           display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, position: "relative" }}>{initial}
-        {inbox && inbox.count > 0 && <span style={{ position: "absolute", top: -2, right: -2, width: 11, height: 11, borderRadius: 6, background: "#FF3B30", border: "2px solid #000" }} />}
+        {inbox && inbox.count > 0 && <span style={{ position: "absolute", top: -2, right: -2, width: 11, height: 11, borderRadius: 6, background: "#FF3B30", border: `2px solid ${P.bg}` }} />}
       </button>
     </div>
   );
@@ -38878,9 +38492,9 @@ const MiniSesion = ({ active, onOpen, onClose }) => {
   const hechas = sets.filter((x) => x.done).length;
   const seg = Math.max(0, Math.floor((now - new Date(active.startedAt).getTime()) / 1000));
   return (
-    <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(var(--fj-tabbar-h, 92px) + 4px)", zIndex: 49, display: "flex", justifyContent: "center", padding: "0 14px", pointerEvents: "none" }}>
-      <div style={{ pointerEvents: "auto", width: "100%", maxWidth: "calc(var(--fj-w) - 28px)", display: "flex", alignItems: "center", gap: 6, padding: "8px 10px 8px 20px", borderRadius: 24,
-        background: PLATE_GRAD, color: PLATE_FG, boxShadow: "none" }}>
+    <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(var(--fj-tabbar-h, 92px) + 8px)", zIndex: 51, display: "flex", justifyContent: "center", padding: "0 16px", pointerEvents: "none" }}>
+      <div style={{ pointerEvents: "auto", width: "100%", maxWidth: 460, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 6, padding: "7px 8px 7px 20px", borderRadius: 30,
+        background: PLATE_GRAD, color: PLATE_FG, boxShadow: "0 10px 30px rgba(0,0,0,.22)" }}>
         <button onClick={onOpen} aria-label={`Volver al entreno en curso: ${active.dayName}`}
           style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "4px 0", color: "inherit" }}>
           <span style={{ flex: 1, minWidth: 0 }}>
@@ -38910,6 +38524,7 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
   const [vis, setVis] = useState(tab);
   useEffect(() => { setVis(tab); }, [tab]);
   const setTab = (id) => { setVis(id); startTransition(() => setTabReal(id)); };
+  const idx = tabs.findIndex((t) => t.id === vis);
   const irPestana = (id) => {
     try {
       if (id === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -38920,19 +38535,19 @@ const TabBar = ({ tabs, tab, setTab: setTabReal }) => {
     } catch { setTab(id); }
   };
   return (
-    <div data-tabbar style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center",
-      background: "rgb(22,22,24)", borderTop: "none", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div data-fjkeep style={{ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: "var(--fj-w)", padding: "6px 8px 4px" }}>
+    <div data-tabbar style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, display: "flex", justifyContent: "center", pointerEvents: "none",
+      padding: "26px 16px var(--fj-tabbar-gap)", background: `linear-gradient(180deg, ${hexRgba(P.bg, 0)} 0%, ${hexRgba(P.bg, 0.86)} 78%)` }}>
+      <div data-fjkeep style={{ ...vidrio(), pointerEvents: "auto", position: "relative", display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, width: "100%", maxWidth: 460, height: 64, padding: 4, boxSizing: "border-box", borderRadius: 32 }}>
+        <span aria-hidden style={{ position: "absolute", top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${n})`, borderRadius: 28, opacity: idx < 0 ? 0 : 1,
+          background: ACC_ALL ? hexRgba(LIMA, 0.2) : _oscuro() ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.075)", transform: `translate3d(${Math.max(0, idx) * 100}%,0,0)`, transition: "transform 380ms cubic-bezier(.3,1.25,.4,1)" }} />
         {tabs.map(({ id, label, Icon }) => {
           const on = vis === id;
           return (
             <button key={id} onClick={() => irPestana(id)} aria-current={on ? "page" : undefined} aria-label={label} title={label}
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, padding: "6px 2px", minWidth: 0, minHeight: 54,
-                // En oscuro, todos los iconos van en blanco (la pestaña activa se
-                // distingue por el trazo y el peso, no por un gris apagado).
-                color: on ? TAB_ACTIVO : "#8E8E93", transition: `color ${DUR_ROW}ms ${EASE_STD}` }}>
-              <Icon size={23} strokeWidth={on ? 2.4 : 1.6} />
-              <span style={{ fontSize: 11, fontWeight: on ? 700 : 500, lineHeight: 1, whiteSpace: "nowrap" }}>{label}</span>
+              style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, minWidth: 0, height: 56, borderRadius: 28,
+                color: on ? TAB_ACTIVO : P.faint2 }}>
+              <Icon size={24} strokeWidth={on ? 2.3 : 1.8} />
+              <span style={{ fontSize: 10.5, fontWeight: on ? 700 : 500, lineHeight: 1, whiteSpace: "nowrap" }}>{label}</span>
             </button>
           );
         })}
@@ -40185,7 +39800,7 @@ const AccessProfilesSheet = ({ open, onClose, onEnterAs }) => {
   useEffect(() => { if (open) { refresh(); setNombre(""); setUser(""); setClave(""); setErr(""); setEditId(null); setNewClave(""); setEditUserId(null); setNewUser(""); } }, [open]);
   const crear = async () => {
     const n = nombre.trim(), u = user.trim().toLowerCase();
-    if (!n || !u || clave.length < 4) { setErr("Completá nombre, usuario y una clave de al menos 4 caracteres."); return; }
+    if (!n || !u || clave.length < 4) { setErr("Completa nombre, usuario y una clave de al menos 4 caracteres."); return; }
     setBusy(true); setErr("");
     if (!(await usuarioLibre(u))) { setErr("Ya existe un usuario con ese nombre."); setBusy(false); return; }
     const a = await loadAccess();
@@ -40695,7 +40310,7 @@ const EquipoSheet = ({ open, onClose, team, onAdd, onChangeRole, onRemove, onSav
   const add = async () => {
     const n = name.trim();
     const u = user.trim().toLowerCase();
-    if (!n || !u || clave.length < 4) { setErr("Completá nombre, usuario y una clave de al menos 4 caracteres."); return; }
+    if (!n || !u || clave.length < 4) { setErr("Completa nombre, usuario y una clave de al menos 4 caracteres."); return; }
     setBusy(true); setErr("");
     if (!(await usuarioLibre(u))) { setErr("Ya existe un usuario con ese nombre."); setBusy(false); return; }
     const passHash = await hashClave(clave);
@@ -40704,7 +40319,7 @@ const EquipoSheet = ({ open, onClose, team, onAdd, onChangeRole, onRemove, onSav
   };
   const crearAcceso = async () => {
     const u = credUser.trim().toLowerCase();
-    if (!u || credClave.length < 4) { setErr("Completá usuario y una clave de al menos 4 caracteres."); return; }
+    if (!u || credClave.length < 4) { setErr("Completa usuario y una clave de al menos 4 caracteres."); return; }
     setBusy(true); setErr("");
     if (!(await usuarioLibre(u, openMember.id))) { setErr("Ya existe un usuario con ese nombre."); setBusy(false); return; }
     const passHash = await hashClave(credClave);
@@ -41738,7 +41353,7 @@ const App = () => {
     await enterDelegate(prof); maybeOfferFaceId(prof.id, prof.name);
   };
 
-  useEffect(() => { instalarFormasIOS(); instalarTeclado(); }, []);
+  useEffect(() => {  instalarTeclado(); }, []);
   // Medición opcional (agrega ?perf=1 a la URL): imprime en consola cuánto pasa entre el toque a una pestaña / botón y el siguiente cuadro pintado.
   useEffect(() => {
     try {
@@ -42794,15 +42409,16 @@ const App = () => {
           const grupo = sub === "dashboard" ? "dashboard" : (sub === "cobros" || sub === "leads") ? "cobros" : "actividad";
           const subs = grupo === "actividad" ? [["actividad", "Actividad"], ["progresion", "Progresión"]] : grupo === "cobros" ? [["cobros", "Cobros"], ["leads", "Leads"]] : [];
           return (
-            <div style={{ padding: "6px 16px 2px" }}>
-              <SectionSwitch items={[{ id: "dashboard", label: "Resumen" }, { id: "actividad", label: "Atletas" }, { id: "cobros", label: "Negocio" }]}
-                value={grupo} onChange={(v) => setSection((o) => ({ ...o, atletas: v }))} />
-              {(subs.length > 0 || tabSections.includes("rankings")) && (
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+            <div style={{ padding: "10px 20px 6px" }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <SectionSwitch style={{ flex: 1, minWidth: 0 }} items={[{ id: "dashboard", label: "Resumen" }, { id: "actividad", label: "Atletas" }, { id: "cobros", label: "Negocio" }]}
+                  value={grupo} onChange={(v) => setSection((o) => ({ ...o, atletas: v }))} />
+                {tabSections.includes("rankings") && <button onClick={() => setAtMenu(true)} aria-label="Más opciones" style={{ width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={20} /></button>}
+              </div>
+              {subs.length > 0 && (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}>
                   {subs.map(([id, l]) => <button key={id} onClick={() => setSection((o) => ({ ...o, atletas: id }))} aria-pressed={sub === id}
-                    style={{ height: 36, padding: "0 14px", borderRadius: 18, fontSize: 15, background: sub === id ? "#fff" : P.s1, color: sub === id ? "#000" : P.text }}>{l}</button>)}
-                  <span style={{ flex: 1 }} />
-                  {tabSections.includes("rankings") && <button onClick={() => setAtMenu(true)} aria-label="Más opciones" style={{ width: 38, height: 36, borderRadius: 18, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={19} /></button>}
+                    style={{ height: 38, padding: "0 16px", borderRadius: 19, fontSize: 15, fontWeight: 600, background: sub === id ? PLATE_GRAD : P.s1, color: sub === id ? PLATE_FG : P.text }}>{l}</button>)}
                 </div>
               )}
               <Sheet open={atMenu} onClose={() => setAtMenu(false)} title="Atletas">
@@ -42812,7 +42428,7 @@ const App = () => {
           );
         })()}
         {!utility && !enSesion && tabSections.length > 1 && tab !== "entrenar" && tab !== "atletas" && tab !== "nutricion" && (
-          <div style={{ padding: "6px 16px 2px" }}>
+          <div style={{ padding: "10px 20px 6px" }}>
             <SectionSwitch compact icons={tabSections.length >= 5} items={tabSections.map((x) => ({ id: x, label: SECTION_LABELS[x] || x, Icon: SECTION_ICONS[x] }))}
               value={sub} onChange={(v) => setSection((o) => ({ ...o, [tab]: v }))} />
           </div>
@@ -42837,7 +42453,7 @@ const App = () => {
                 {[["mis", "Mis rutinas"], ["borr", "Borradores"]].map(([id, l]) => {
                   const on = id === "borr" ? sub === "borradores" : sub === "creador";
                   return <button key={id} onClick={() => setSection((o) => ({ ...o, entrenar: id === "borr" ? "borradores" : "creador" }))}
-                    aria-pressed={on} style={{ flexShrink: 0, height: 40, padding: "0 15px", borderRadius: 20, fontSize: 15.5, fontWeight: 700, background: on ? "#fff" : P.s1, color: on ? "#000" : P.text }}>{l}</button>;
+                    aria-pressed={on} style={{ flexShrink: 0, height: 40, padding: "0 15px", borderRadius: 20, fontSize: 15.5, fontWeight: 700, background: on ? PLATE_GRAD : P.s1, color: on ? PLATE_FG : P.text }}>{l}</button>;
                 })}
                 <span style={{ flex: 1 }} />
                 <button onClick={() => setBuscaR((v) => !v)} aria-label="Buscar rutina" style={{ flexShrink: 0, width: 40, height: 40, borderRadius: 20, background: P.s1, color: P.text, display: "flex", alignItems: "center", justifyContent: "center" }}><Search size={19} /></button>
@@ -42972,7 +42588,7 @@ const App = () => {
           </ReadOnlyLock>
         )}
         {cs === "nutricion" && (
-          <div style={{ padding: "10px 16px 0" }}>
+          <div style={{ padding: "10px 20px 0" }}>
             <button onClick={() => setSection((o) => ({ ...o, nutricion: "plan" }))} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 16, fontWeight: 700, color: P.text }}><ChevronLeft size={20} /> Comidas</button>
           </div>
         )}
