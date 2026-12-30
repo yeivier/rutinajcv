@@ -69,11 +69,11 @@
     })();
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FORJA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#F2F2F7" />
   <meta property="og:url" content="https://fitnesselitetracker.com/" />
   <link rel="canonical" href="https://fitnesselitetracker.com/" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -95,28 +95,30 @@
     // Tema de arranque (antes de pintar nada): evita el fogonazo blanco/negro al abrir la app.
     (function () {
       try {
-        var t = localStorage.getItem("forja-theme") || "auto";
-        var oscuro = t === "dark" || t === "pink" || (t !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+        var t = localStorage.getItem("forja-theme");
+        if (localStorage.getItem("forja-ap") !== "1") t = localStorage.getItem("forja-accent") === "rosa" || t === "pink" ? "pink" : "light";
+        var oscuro = t === "dark" || t === "pink";
         document.documentElement.className = oscuro ? "fj-sp-dark" : "fj-sp-light";
-        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#000000" : "#FFFFFF");
-      } catch (e) { document.documentElement.className = "fj-sp-dark"; }
+        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", oscuro ? "#000000" : "#F2F2F7");
+        var b = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (b) b.setAttribute("content", oscuro ? "black" : "default");
+      } catch (e) { document.documentElement.className = "fj-sp-light"; }
     })();
   </script>
-  <link rel="modulepreload" href="/bundle.js?v=657" />
+  <link rel="modulepreload" href="/bundle.js?v=658" />
   <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     @font-face { font-family: "Inter"; src: url(/fonts/inter-latin.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
     html, body, #root { margin: 0; padding: 0; height: 100%; background: #000000; }
-    html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #FFFFFF; }
+    html.fj-sp-light, html.fj-sp-light body, html.fj-sp-light #root { background: #F2F2F7; }
     /* Pantalla de arranque: aparece al instante (HTML puro), antes de que cargue el JavaScript. */
     #fj-splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: #000; color: #fff; transition: opacity .4s cubic-bezier(.32,.72,0,1); }
-    html.fj-sp-light #fj-splash { background: #fff; color: #000; }
+    html.fj-sp-light #fj-splash { background: #F2F2F7; color: #000; }
     #fj-splash.off { opacity: 0; pointer-events: none; }
     #fj-splash .glow { position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; opacity: 0;
       background: radial-gradient(circle, rgba(120,180,255,.22) 0%, rgba(120,180,255,0) 62%); animation: fjSpGlow 1.4s ease-in-out .1s infinite alternate; }
     html.fj-sp-light #fj-splash .glow { background: radial-gradient(circle, rgba(0,0,0,.08) 0%, rgba(0,0,0,0) 62%); }
-    #fj-splash .word { position: relative; display: flex; font: 850 clamp(46px, 16vw, 78px)/1 "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; letter-spacing: .1em; padding-left: .1em; transition: transform .45s cubic-bezier(.32,.72,0,1), filter .45s ease, opacity .4s ease; }
+    #fj-splash .word { position: relative; display: flex; font: 850 clamp(46px, 16vw, 78px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif; letter-spacing: .1em; padding-left: .1em; transition: transform .45s cubic-bezier(.32,.72,0,1), filter .45s ease, opacity .4s ease; }
     #fj-splash.off .word { transform: scale(1.12); opacity: 0; }
     #fj-splash .word span { display: inline-block; opacity: 0; transform-origin: 50% 100%; will-change: transform, opacity;
       animation: fjSpIn .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i) * 45ms); }
@@ -159,7 +161,7 @@
   <!-- v206: type="module" para poder partir el bundle en trozos (recharts,
        ~320 KB, ahora va aparte y solo se baja al abrir un gráfico). Un
        módulo se ejecuta como defer y respeta el orden con config.js. -->
-  <script type="module" src="/bundle.js?v=657"></script>
+  <script type="module" src="/bundle.js?v=658"></script>
   <script>
     // Registra el service worker que permite abrir la app sin internet
     // (sirve la última copia guardada de index.html/bundle.js cuando no
