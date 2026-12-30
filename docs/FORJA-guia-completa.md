@@ -1,0 +1,225 @@
+# FORJA — guía completa de la app (versión v661)
+
+Documento autocontenido para que una persona u otra IA entienda **qué hace la app, cómo se navega y cómo se usa**, sin ver el código.
+
+- App: https://rutinajcv.javiercorralv.workers.dev
+- Idioma: español. Plataforma: PWA (web instalable en iPhone/Android/computador).
+- Qué es: entrenamiento de musculación y culturismo para **atletas** y **coaches**, con nutrición, salud, progreso, mensajes, cobros, comunidad e IA.
+
+---
+
+## 1. Lista de funciones
+
+**Cuenta y acceso**
+Página de inicio con demostración · registro guiado paso a paso · inicio de sesión con usuario y clave · cambiar de cuenta · suscripción · historial de accesos y avisos de seguridad · eliminar cuenta · perfiles con acceso (atletas y equipo).
+
+**Inicio (Hoy)**
+Entreno del día · tira de la semana y calendario · check-in diario · widgets configurables (agregar, quitar, reordenar, carpetas) · clima · mapa de gimnasios cercanos · nota del coach · último entreno · Ciencia al día · Comunidad.
+
+**Entrenar**
+Plan activo y lista de rutinas · mesociclos y periodización (MEV/MAV/MRV, semanas de descarga) · elegir gimnasio · sesión en vivo · entreno libre · registrar sesión pasada · temporizador de descanso · tipos de serie (ver §6) · superseries, triseries y series gigantes · unilaterales · cardio · tempo · RIR · notas, fotos y videos por serie y ejercicio · demostraciones de ejercicios · reemplazar ejercicio · historial por ejercicio · récords · progresión automática · aviso de recuperación baja.
+
+**Creación de rutinas (coach)**
+Editor de rutinas, días y ejercicios · creador · borradores · indicaciones · catálogo de unos 1.300 ejercicios · atlas y biblioteca · programas conocidos · plantillas de mesociclo · importar con IA desde texto, foto, PDF o archivo · comparar rutinas o sesiones · exportar rutinas y calendario (.ics) · enviar al reloj.
+
+**Nutrición**
+Meta de calorías y macros · fases (definición, mantención, volumen) · ciclado de carbohidratos · comidas · base de alimentos y código de barras · coach IA de nutrición · lectura de fotos o documentos · importar de MyFitnessPal · lista de compras · suplementos.
+
+**Progreso**
+Fuerza (1RM estimado, carga, volumen) · volumen total y por grupo muscular · récords · resúmenes semanal y mensual · logros, nivel y retos · historial · peso, pasos, sueño y medidas · fotos (comparar, posing) · análisis de físico con IA · adherencia.
+
+**Salud**
+Recuperación, calidad y horas de sueño, esfuerzo, pasos, HRV, pulso en reposo, frecuencia respiratoria, peso · detalle semana/mes/6 meses · **Tendencias** con todos los gráficos y comparación de fechas · analíticas y exámenes de sangre con IA.
+
+**Competencia**
+Categorías (Bikini, Wellness, Figure, Women's Physique, Men's Physique, Classic, Bodybuilding Open) · cuenta regresiva · peak week · práctica de posing.
+
+**Coach / negocio**
+Panel del equipo · lista de atletas · entrar como atleta · actividad · progresión y propuestas · rankings · análisis de equipo con IA · calendario y reservas · mensajes · cobros y cobro online · leads · equipo y roles.
+
+**Social**
+Comunidad: publicaciones, desafíos, personas, perfil.
+
+**Integraciones**
+WHOOP · athletedata · Apple Health (por archivo o atajos) · Garmin (app de reloj y archivos) · pulsómetro y báscula Bluetooth · atajos de iPhone · conector MCP para Claude/ChatGPT · IA propia (clave de Gemini, Claude o ChatGPT).
+
+**Ajustes**
+Temas claro, oscuro y rosa · unidades kg/lb y cm/in · descanso por defecto · avisos (sonido, vibración, pantalla, notificación, preaviso) · fórmula de 1RM (Epley, Brzycki, Lombardi, O'Conner) · botón flotante de IA · centro de control · guía de términos · recuperar rutinas y alumnos.
+
+---
+
+## 2. Navegación general
+
+### Barra inferior
+| Pestaña | Quién la ve | Contenido |
+|---|---|---|
+| Hoy | Todos | Resumen del día y widgets |
+| Entrenar | Todos | Rutinas y sesión (el coach, además, edita) |
+| Nutrición | Todos | Plan de comidas y suplementos (el coach, además, edita) |
+| Progreso | Todos | Entreno · Cuerpo · Salud |
+| Atletas | Solo coach | Resumen · Atletas · Negocio |
+
+### Cabecera
+- **FORJA** (izquierda): marca.
+- **Píldora de tema**: toca para alternar claro → oscuro → rosa.
+- **Globo de mensajes**: chat con el coach o con los atletas.
+- **Avatar** (derecha): abre Configuración.
+- Ícono de IA flotante (opcional): abre el asistente.
+
+### Gestos
+- Deslizar desde el borde: volver.
+- Deslizar una hoja hacia abajo o tocar ✕: cerrar.
+- Mantener pulsado un widget: modo edición (tiemblan, como en iPhone).
+- Deslizar una serie a la izquierda: eliminarla.
+
+---
+
+## 3. Primer uso
+1. Abrir el enlace. En iPhone: Compartir → «Añadir a pantalla de inicio».
+2. Elegir registrarse o iniciar sesión.
+3. El registro pregunta paso a paso datos básicos, unidades, días y objetivo, y propone un programa.
+4. Se entra a **Hoy**.
+
+---
+
+## 4. Hoy
+- **Cabecera**: fecha, clima y título.
+- **Semana**: toca un día para ver su detalle o marcar descanso. Un punto indica entrenado o programado.
+- **Entreno de hoy**: rutina, ejercicios, series y duración; botón **Entrenar ahora**.
+- **Check-in de hoy**: peso, sueño, pasos y sensaciones.
+- **Widgets**
+  - **Editar**: cada ficha muestra «−» para quitarla. Se reordena **arrastrando** (no hay flechas). Soltar una ficha sobre otra crea una **carpeta**.
+  - **Agregar**: interruptores agrupados en Biometría (recuperación, calidad, sueño, esfuerzo, peso, pasos), Rendimiento (volumen, constancia, calorías, días sin entrenar) y Bloques amplios (cumplimiento, macros, accesos rápidos, calendario, clima, series por músculo, tu semana, récords).
+  - Tocar una ficha abre solo el detalle de ese indicador.
+- **Al final**: nota del coach, último entreno y Explorar (Ciencia al día, Comunidad).
+
+---
+
+## 5. Entrenar (atleta)
+- **Elegir gimnasio**: el historial y las marcas se pueden filtrar por sede.
+- **Plan activo / Rutinas**: mesociclo en curso, el día que toca y el botón **Empezar**; lista de todos los días.
+- **+** y **···**: entreno libre, nueva rutina, importar con IA, programa conocido, historial, ejercicios, temporizador, indicaciones del plan, comparar rutinas.
+
+## 6. Sesión en vivo
+**Arriba**: minimizar (la sesión sigue en curso), nombre, tiempo, kg y series hechas, ··· (herramientas) y **Terminar**.
+
+**Cada ejercicio es una tarjeta** plegable. La barra superior de la tarjeta tiene un tramo por serie y se pinta al completarlas. Al abrirla:
+- Nombre, demostración, ··· (opciones: reemplazar, mover, superserie, unilateral, quitar, etc.).
+- Indicaciones del coach y tempo.
+- Cronómetro de descanso, comparación con la vez anterior («Ant:») y **+ Nota**.
+- Tabla: **Serie · Anterior · kg · Repes · RIR · ✓**.
+  - Tocar el número de serie cambia su tipo; mantener pulsado abre más opciones (nota, foto, unidad, borrar, mover).
+  - Tocar kg, repes o RIR abre una rueda de selección.
+  - Tocar ✓ marca la serie, la colorea y arranca el descanso.
+- **Agregar serie**.
+
+**Barra de descanso**: −15 s · tiempo · +15 s · Omitir.
+
+**Tipos de serie**: calentamiento, trabajo, top set, al fallo, back-off, drop set, rest-pause, AMRAP, cluster, VMA (isométrico final), isométrico medio, pre-fatiga, densidad y FST-7.
+
+**Terminar**: guarda la sesión, el volumen, la duración y los récords; permite adjuntar fotos o video.
+
+**Progresión automática**: con historial, cada ejercicio propone peso y repeticiones (doble progresión autorregulada por RIR).
+
+**Recuperación baja**: si los datos de salud lo indican, aparece un botón para bajar la carga un 12 %.
+
+---
+
+## 7. Nutrición
+- Pestañas **Comidas** y **Suplementos**.
+- Tarjeta superior: calorías consumidas frente a la meta, comidas marcadas, lista de compras y macros.
+- Cada comida: marcar como hecha, abrir para ver o editar alimentos, nota.
+- Botones superiores: asistente IA, escanear, agregar y ··· (objetivo, ciclado, notas, importar).
+- **Coach**: la misma pantalla permite crear comidas, fijar calorías y macros, reparto por comida, ciclado y suplementación del atleta.
+
+---
+
+## 8. Progreso
+
+### 8.1 Entreno
+Buscador de ejercicio, gráfico (1RM, carga o volumen; 1M · 3M · 6M · 1A · Todo; por gimnasio) y filas: última sesión, volumen total, récords, resumen semanal y mensual, logros y nivel, historial.
+
+### 8.2 Cuerpo
+Peso corporal (mínimo, promedio, máximo), registros de hoy (peso, pasos, sueño), seguimiento físico (check-in, fotos, comparar), culturismo (posing, competencia), medidas, análisis de físico, registros y adherencia.
+
+### 8.3 Salud
+- Cuatro fichas: **Recuperación, Calidad, Sueño, Esfuerzo**. Tocar una abre **Último dato** centrado en ese indicador: anillo, fuente y fecha, selector de las cinco métricas, variabilidad FC, pulso en reposo, frecuencia respiratoria y **solo el gráfico del indicador elegido**.
+- Tocar ese gráfico: detalle con **Semana / Mes / 6 meses**, promedio, variación, navegación entre periodos, desglose y «Qué es».
+- **Tendencias** (tarjeta propia): todos los gráficos juntos.
+  - Rango: 7 d, 30 d, 90 d, 6 m, 1 a, o fechas elegidas (calendario).
+  - Comparar con: periodo anterior, año pasado u otra fecha de inicio.
+  - Cada tarjeta muestra promedio actual, promedio comparado, % de cambio y ambas curvas (continua = actual, punteada = comparado). Tocarla abre su detalle.
+- Cumplimiento de comidas de 7 días.
+- **Salud & IA**: analítica (biomarcadores), exámenes con IA y Último dato.
+
+---
+
+## 9. Modo coach
+
+### 9.1 Atletas → Resumen (Panel)
+Fichas de atletas, entrenaron esta semana, mensajes y cuotas; «Por atender»; lista de atletas.
+
+### 9.2 Atletas → Atletas
+- **Actividad**: buscar atleta, ver su adherencia y último entreno. Ícono de pesa = **entrar como atleta** (ves y editas sus pantallas Hoy, Entrenar, Nutrición, Progreso y Salud). Ícono de controles = **gestionar** (rutina, mensajes, permisos).
+- **Progresión**: estado de cada uno (progresando, estancado, bajando, inactivo), propuestas de la IA para aprobar o rechazar y análisis de equipo.
+- ···: rankings, recuperar alumnos y otras acciones.
+
+### 9.3 Atletas → Negocio
+- **Cobros**: cobro automático con tarjeta, ingresos del mes, vencidos, pack y pagos por atleta.
+- **Leads**: nuevo, contactado, rutina de prueba, convertido o perdido, con su origen.
+
+### 9.4 Entrenar (edición)
+Plan activo y Rutinas (mis rutinas y borradores). Crear, duplicar, renombrar, ordenar días, añadir ejercicios del catálogo, definir series, repeticiones, RIR, descanso, tempo e indicaciones; importar con IA; publicar.
+
+### 9.5 Configuración del coach
+Calendario del coach (semana, mes, temporada; reservas y eventos), alumnos, equipo y roles (Head Coach, coach asistente, asistente, nutricionista, doctor, kinesiólogo, quiropráctico, masoterapeuta, solo visualización).
+
+---
+
+## 10. Mensajes, IA y comunidad
+- **Mensajes**: conversación coach ↔ atleta, con adjuntos.
+- **Asistente IA**: responde sobre rutina, volumen, nutrición y recuperación usando los datos del usuario. Tiene memoria editable y especialistas. En el caso del atleta solo **propone** cambios; el coach los aprueba. No receta ni dosifica sustancias.
+- **Ciencia al día**: novedades de investigación con su nivel de evidencia.
+- **Comunidad**: inicio, mi gym, desafíos, personas y mi perfil.
+
+---
+
+## 11. Configuración (avatar)
+- **Cuenta**: perfil y suscripción.
+- **Entreno**: descanso por defecto, avisos al terminar, fórmula de 1RM.
+- **General**: apariencia, unidades, dispositivos y salud, Mi IA, botón flotante.
+- **Ayuda y datos**: guía de términos, atajos de iPhone, centro de control, Coach IA, bandeja de entrada, recuperar rutinas.
+- **Cerrar sesión**.
+
+**Dispositivos**: Garmin (código para el reloj), WHOOP, athletedata, pulsómetro y báscula Bluetooth (Chrome o Edge en computador o Android), Salud del iPhone e importación por archivo.
+
+**Atajos de iPhone**: registrar serie completa, repeticiones o peso, crear ejercicio, arrancar descanso y terminar sesión.
+
+---
+
+## 12. Tareas frecuentes
+| Quiero… | Camino |
+|---|---|
+| Entrenar hoy | Hoy → Entrenar ahora → gimnasio → marcar ✓ → Terminar |
+| Anotar mi peso | Hoy → Check-in de hoy |
+| Ver un indicador de salud | Progreso → Salud → tocar la ficha |
+| Comparar mi recuperación con el mes pasado | Progreso → Salud → Tendencias → 30 d → Anterior |
+| Cambiar el color | Píldora de tema en la cabecera |
+| Ordenar la pantalla de inicio | Hoy → Editar → arrastrar |
+| Revisar a un atleta (coach) | Atletas → Atletas → pesa |
+| Crear una rutina (coach) | Entrenar → + |
+| Registrar un pago (coach) | Atletas → Negocio → Cobros |
+
+---
+
+## 13. Datos y arquitectura (resumen para una IA)
+- React en un solo archivo (`src/App.jsx`); se compila con `scripts/build.sh`; se publica en Cloudflare Workers al fusionar en `main`.
+- Datos en Supabase, tabla clave-valor `forja_kv`: `forja-plan:<id>` (rutinas y nutrición), `forja-history:<id>` (sesiones, peso, sueño, salud, medidas, fotos), `forja-active:<id>` (sesión en curso), `forja-roster`, `forja-library`.
+- Pesos guardados siempre en kg.
+- Funciones del servidor: acceso, IA, investigación, cobros, WHOOP, athletedata y conector MCP.
+- El atleta solo accede a sus datos; el coach accede a los de sus atletas.
+
+## 14. Límites conocidos
+- Desde la web, iPhone no permite leer Apple Health en vivo ni vibrar: se usan archivos y atajos.
+- Bluetooth no funciona en Safari.
+- WHOOP, athletedata, cobros y notificaciones dependen de que estén configurados en el servidor.
