@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v682";
+const BUILD = "v683";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -13342,12 +13342,6 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
               </div>
             )}
           </div>
-          {!block.group && puedeEditar && !!onReplaceEx && (
-            <button onClick={() => setReemplazoEi(block.ei)} aria-label={`Cambiar ${titulo || "ejercicio"}`}
-              style={{ width: 36, height: 44, marginRight: -4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: LIMA }}>
-              <ArrowLeftRight size={20} strokeWidth={2.2} />
-            </button>
-          )}
           {block.group && (
             <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`} style={{ width: 40, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SES.faint }}><MoreHorizontal size={24} /></button>
           )}
@@ -13357,15 +13351,10 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           </button>
         </div>
         <Plegable abierto={abiertoB} montar={montado}>
-        {!block.group && !!onVariante && !esCardio(exs[block.ei]) && (!!exs[block.ei].variante || !/m[aá]quina|polea/i.test(exs[block.ei].name)) && (
-          <div style={{ marginTop: 12 }}>
-            <ChipsVariante valor={exs[block.ei].variante || ""} onChange={(v) => onVariante(block.ei, v)} tinta={SES.dim} fondo={tonos().campo} />
-          </div>
-        )}
         {(indicaciones || tempo) && (
-          <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: tonos().campo, display: "flex", flexDirection: "column", gap: 8 }}>
-            {indicaciones && <div style={{ fontSize: 14, color: SES.dim, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
-            {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} big /></div>}
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+            {indicaciones && <div style={{ fontSize: 13.5, color: SES.faint, lineHeight: 1.4, whiteSpace: "pre-wrap" }}>{indicaciones}</div>}
+            {tempo && <div><TempoBadge tempo={tempo} exerciseName={exs[block.ei].name} muscle={exs[block.ei].muscle} /></div>}
           </div>
         )}
         {comentarioEx(block, bi)}
@@ -13504,8 +13493,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                   onCommit={(v) => upLado(sd, campo === "weight" ? { weight: v === "" ? "" : (isNaN(+v) ? (lado[sd] || {}).weight : String(pesoAKg(+v, u))) } : { reps: v })} />
               ));
               return (
-                <div style={{ background: SES.bg, willChange: "transform" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 11, background: tonos().tarjeta }}>
+                <div style={{ background: `linear-gradient(${tonos().tarjeta},${tonos().tarjeta}), ${SES.bg}`, willChange: "transform" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
                     <button
                 onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } setTipoEn({ ei: r.ei, si: r.si }); }}
                 onPointerDown={() => { const h = holdBadge.current; h.fired = false; clearTimeout(h.t); h.t = setTimeout(() => { h.fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch {} setTipoEn({ ei: r.ei, si: r.si, acc: true }); }, 520); }}
@@ -13547,7 +13536,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                     </button>
                   </div>
                   {uni && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 11, marginTop: 8, background: tonos().tarjeta }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 11, marginTop: 8 }}>
                       <span style={{ width: 40, flexShrink: 0 }} />
                       {campoLado("d", "weight")}
                       {campoLado("d", "reps")}
@@ -13780,7 +13769,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
       {timer && (
         <SheetPortal>
           <ConReloj>{(now) => { const t = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const b = { height: 34, padding: "0 13px", borderRadius: 17, background: tonos().campo, color: SES.ink, fontSize: 15.5, fontWeight: 700, flexShrink: 0 }; return (
-            <div role="timer" aria-label="Descanso" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(var(--fj-tabbar-gap, 14px) + 74px)", zIndex: 45, maxWidth: "calc(var(--fj-w) - 32px)", margin: "0 auto", display: "flex", alignItems: "center", gap: 8, minHeight: 56, padding: "8px 14px 8px 21px", borderRadius: 30, border: `1.5px solid ${LIMA}`, background: SES.bg }}>
+            <div data-fjkeep role="timer" aria-label="Descanso" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(var(--fj-tabbar-gap, 14px) + 74px)", zIndex: 45, maxWidth: "calc(var(--fj-w) - 32px)", margin: "0 auto", display: "flex", alignItems: "center", gap: 8, minHeight: 56, padding: "8px 14px 8px 21px", borderRadius: 999, border: `1.5px solid ${LIMA}`, background: SES.bg }}>
               <span style={{ fontSize: 16.5, color: SES.faint }}>Descanso</span>
               <span className="num" style={{ flex: 1, fontSize: 19.5, fontWeight: 800, color: LIMA }}>{fmtClock(t)}</span>
               <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)} style={b}>-15s</button>
@@ -41333,6 +41322,15 @@ const App = () => {
   // por las fichas de "¿Quién entra?". El boot lo confirma según el marcador
   // del dispositivo (dueño/alumno recordado) o lo deja en login.
   const [showLogin, setShowLogin] = useState(true);
+  // Las cuentas de Javier pasan una vez al rosa de sus maquetas; después manda lo que elija en Apariencia.
+  useEffect(() => {
+    if (!ready || showLogin || (delegate && delegate.id !== "4242nua4mm")) return;
+    try {
+      if (localStorage.getItem("forja-rosa-maqueta")) return;
+      localStorage.setItem("forja-rosa-maqueta", "1");
+      applyAccentPref("rosa");
+    } catch {}
+  }, [ready, showLogin, delegate]);
   // Landing pública: se muestra una vez por dispositivo, antes del login,
   // para un visitante nuevo. Cualquier CTA la marca vista y entra a la app.
   const [landingSeen, setLandingSeen] = useState(false);   // en cada apertura sin sesión: landing → cuestionario → login
