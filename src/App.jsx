@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v681";
+const BUILD = "v682";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -1146,26 +1146,26 @@ const GRUPOS_TIPO = [
 ];
 const tonos = () => ({ tarjeta: hexRgba(LIMA, 0.04), borde: hexRgba(LIMA, 0.24), campo: hexRgba(LIMA, 0.1), elegido: hexRgba(LIMA, 0.17) });
 const GrupoHoja = ({ titulo, children }) => (
-  <div style={{ marginTop: 20 }}>
-    {titulo && <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", color: P.faint, margin: "0 4px 9px" }}>{titulo}</div>}
-    <div style={{ borderRadius: 18, overflow: "hidden", border: `1px solid ${tonos().borde}`, background: tonos().tarjeta }}>
+  <div style={{ marginTop: 26 }}>
+    {titulo && <div style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: ".06em", color: P.faint, margin: "0 5px 11px" }}>{titulo.toUpperCase()}</div>}
+    <div style={{ borderRadius: 21, overflow: "hidden", border: `1px solid ${tonos().borde}`, background: tonos().tarjeta }}>
       {React.Children.toArray(children).map((h, i) => <div key={i} style={{ borderTop: i ? `1px solid ${tonos().borde}` : "none" }}>{h}</div>)}
     </div>
   </div>
 );
 const FilaHoja = ({ letra, titulo, desc, activo, rojo, onClick }) => (
-  <button onClick={onClick} aria-pressed={activo} style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "12px 16px", textAlign: "left", background: activo ? tonos().elegido : "transparent", color: rojo ? P.red : P.text }}>
-    <span style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800,
+  <button onClick={onClick} aria-pressed={activo} style={{ width: "100%", display: "flex", alignItems: "center", gap: 16, minHeight: 82, padding: "17px 20px", textAlign: "left", background: activo ? tonos().elegido : "transparent", color: rojo ? P.red : P.text }}>
+    <span style={{ width: 35, height: 35, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800,
       background: activo ? LIMA : tonos().campo, color: activo ? "#000" : rojo ? P.red : P.text }}>{letra}</span>
     <span style={{ flex: 1, minWidth: 0 }}>
-      <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>{titulo}</span>
-      {desc && <span style={{ display: "block", fontSize: 13.5, color: P.faint, marginTop: 2, lineHeight: 1.35 }}>{desc}</span>}
+      <span style={{ display: "block", fontSize: 18, fontWeight: 700, lineHeight: 1.2 }}>{titulo}</span>
+      {desc && <span style={{ display: "block", fontSize: 15, color: P.faint, marginTop: 5, lineHeight: 1.3 }}>{desc}</span>}
     </span>
   </button>
 );
 const InterruptorUni = ({ activo, onChange }) => (
   <button role="switch" aria-checked={activo} aria-label="Unilateral" onClick={() => onChange(!activo)}
-    style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14, padding: "14px 16px", borderRadius: 18, border: `1px solid ${tonos().borde}`, background: tonos().tarjeta, fontSize: 16, color: P.text }}>
+    style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 62, marginTop: 16, padding: "15px 20px", borderRadius: 21, border: `1px solid ${tonos().borde}`, background: tonos().tarjeta, fontSize: 18, fontWeight: 600, color: P.text }}>
     <span>Unilateral (I | D)</span>
     <span aria-hidden style={{ width: 51, height: 31, borderRadius: 16, flexShrink: 0, position: "relative", background: activo ? LIMA : "#39393D", transition: "background .2s" }}>
       <span style={{ position: "absolute", top: 2, left: activo ? 22 : 2, width: 27, height: 27, borderRadius: 14, background: "#fff", boxShadow: "0 2px 6px rgba(0,0,0,.3)", transition: "left .2s cubic-bezier(.32,.72,0,1)" }} />
@@ -1188,7 +1188,7 @@ const Plegable = ({ abierto, montar, children }) => {
     setAnim(true); const t = setTimeout(() => setAnim(false), 380); return () => clearTimeout(t);
   }, [abierto]);
   return (
-    <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .34s cubic-bezier(.32,.72,0,1)" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .34s cubic-bezier(.32,.72,0,1)" }}>
       <div style={{ minHeight: 0, contain: anim ? "layout style" : undefined, overflow: abierto && !anim ? "visible" : "hidden", opacity: abierto ? 1 : 0, visibility: abierto ? "visible" : "hidden", transition: `opacity .22s ease, visibility 0s linear ${abierto ? 0 : 340}ms` }}>
         {montar ? children : null}
       </div>
@@ -8269,9 +8269,9 @@ const Sheet = ({ open, onClose, title, children, tall, sub, negro }) => {
         <div {...dragHandlers} style={{ display: "flex", justifyContent: "center", padding: "8px 0 4px", flexShrink: 0, touchAction: "none" }}>
           <span style={{ width: 44, height: negro ? 3 : 5, borderRadius: 3, background: negro ? hexRgba(LIMA, 0.45) : P.separatorStrong }} />
         </div>
-        <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 22px 14px", flexShrink: 0, touchAction: "none" }}>
+        <div {...dragHandlers} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: negro ? "14px 26px 10px" : "8px 22px 14px", flexShrink: 0, touchAction: "none" }}>
           <div style={{ minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{title}</h2>
+            <h2 style={{ margin: 0, fontSize: 24.5, fontWeight: 800, lineHeight: 1.1 }}>{title}</h2>
             {sub && <div style={{ fontSize: 15, color: P.faint, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</div>}
           </div>
           <button onClick={onClose} aria-label="Cerrar"
@@ -8279,7 +8279,7 @@ const Sheet = ({ open, onClose, title, children, tall, sub, negro }) => {
             <X size={18} strokeWidth={2.5} />
           </button>
         </div>
-        <div style={{ overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "8px 22px calc(32px + env(safe-area-inset-bottom))", flex: 1, minHeight: 0 }}>{children}</div>
+        <div style={{ overflowY: "auto", WebkitOverflowScrolling: "touch", padding: negro ? "8px 26px calc(32px + env(safe-area-inset-bottom))" : "8px 22px calc(32px + env(safe-area-inset-bottom))", flex: 1, minHeight: 0 }}>{children}</div>
       </div>
     </div>
     </SheetPortal>
@@ -9267,7 +9267,7 @@ const ChatFormulario = ({ tabla, bg, fg, isAlumno }) => {
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{tabla.titulo}</span>
         <ChevronDown size={18} strokeWidth={2.4} style={{ opacity: .55, flexShrink: 0, transform: abierto ? "rotate(180deg)" : "none", transition: "transform .3s cubic-bezier(.32,.72,0,1)" }} />
       </button>
-      <div style={{ display: "grid", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .32s cubic-bezier(.32,.72,0,1)" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: abierto ? "1fr" : "0fr", transition: "grid-template-rows .32s cubic-bezier(.32,.72,0,1)" }}>
         <div style={{ overflow: "hidden", minHeight: 0 }}>
           <div style={{ padding: "0 14px 8px" }}>
             {tabla.filas.map(([k, v], j) => (
@@ -13307,8 +13307,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {!block.group && (
             <button onClick={() => setMasBi(bi)} aria-label={`Opciones de ${titulo}`}
-              style={{ width: 48, height: 48, borderRadius: 14, overflow: "hidden", flexShrink: 0, background: tonos().campo, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-              {(exs[block.ei].catId || exs[block.ei].iconAttachId) ? <ExerciseThumb ex={exs[block.ei]} size={48} radius={14} /> : <PersonStanding size={24} strokeWidth={1.8} />}
+              style={{ width: 51, height: 51, borderRadius: 15, overflow: "hidden", flexShrink: 0, background: tonos().campo, color: SES.ink, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+              {(exs[block.ei].catId || exs[block.ei].iconAttachId) ? <ExerciseThumb ex={exs[block.ei]} size={51} radius={15} /> : <PersonStanding size={26} strokeWidth={1.8} />}
             </button>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -13324,8 +13324,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                   background: SES.campo, border: `1px solid ${SES.acc}`, borderRadius: 8, padding: "6px 9px", outline: "none", fontFamily: "inherit" }} />
             ) : (
               <button onClick={alternar} aria-expanded={abiertoB} aria-label={`${abiertoB ? "Cerrar" : "Abrir"} ${titulo}`} style={{ display: "block", width: "100%", textAlign: "left", padding: 0 }}>
-                <span style={{ display: "block", fontSize: 18, fontWeight: 800, color: SES.ink, lineHeight: 1.2, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
-                {<span className="num" style={{ display: "block", fontSize: 14, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, fontWeight: hechasB === block.rows.length && hechasB > 0 ? 700 : 400, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
+                <span style={{ display: "block", fontSize: 20, fontWeight: 700, color: SES.ink, lineHeight: 1.2, overflowWrap: "anywhere" }}>{titulo || "Ejercicio sin nombre"}</span>
+                {<span className="num" style={{ display: "block", fontSize: 15.5, color: hechasB === block.rows.length && hechasB > 0 ? "#34C759" : SES.faint, fontWeight: hechasB === block.rows.length && hechasB > 0 ? 700 : 400, marginTop: 3 }}>{hechasB}/{block.rows.length} series</span>}
               </button>
             )}
             {/* Antes acá decía "Objetivo N series · descanso Y s" — un dato
@@ -13357,7 +13357,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           </button>
         </div>
         <Plegable abierto={abiertoB} montar={montado}>
-        {!block.group && !!onVariante && !esCardio(exs[block.ei]) && (
+        {!block.group && !!onVariante && !esCardio(exs[block.ei]) && (!!exs[block.ei].variante || !/m[aá]quina|polea/i.test(exs[block.ei].name)) && (
           <div style={{ marginTop: 12 }}>
             <ChipsVariante valor={exs[block.ei].variante || ""} onChange={(v) => onVariante(block.ei, v)} tinta={SES.dim} fondo={tonos().campo} />
           </div>
@@ -13370,12 +13370,12 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
         )}
         {comentarioEx(block, bi)}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 0 12px", fontSize: 13.5, color: SES.faint, textAlign: "center" }}>
-          <span style={{ width: 38, flexShrink: 0 }}>Serie</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "24px 0 18px", fontSize: 15, color: SES.faint, textAlign: "center" }}>
+          <span style={{ width: 40, flexShrink: 0 }}>Serie</span>
           <span style={{ flex: 1.35, whiteSpace: "nowrap" }}>{unitFor(block.group ? block.members[0] : block.ei)}{!block.group && esUnilateral(exs[block.ei]) ? "/mano" : ""}</span>
           <span style={{ flex: 1.35 }}>Repes</span>
           <span style={{ flex: 1 }}>RIR</span>
-          <span style={{ width: 38, flexShrink: 0, display: "flex", justifyContent: "center" }}><Check size={18} strokeWidth={2} /></span>
+          <span style={{ width: 40, flexShrink: 0, display: "flex", justifyContent: "center" }}><Check size={19} strokeWidth={2} /></span>
         </div>
 
         {block.rows.map((r, i) => {
@@ -13400,7 +13400,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           // para quien navega por voz o lector de pantalla.
           const dónde = `${block.group ? `ronda ${(r.round || 0) + 1}` : isWarm ? `aproximación ${meta.no}` : `serie ${meta.no}`} de ${exx.name}`;
           const abierta2 = filaAbierta === restKey(r.ei, r.si);
-          const celda = { flex: true, alto: 6, altoMin: 40, radio: 12, grande: true };
+          const celda = { flex: true, alto: 6, altoMin: 43, radio: 14, grande: true };
           const prevD = (() => { if (isWarm) return null; for (let k = r.si - 1; k >= 0; k--) { const x = exx.sets[k]; if (x.done && x.type !== "warmup") return x; } return null; })();
           const sugPeso = prevD && prevD.weight !== "" && prevD.weight != null ? String(pesoMostrado(prevD.weight, unitDeSerie(st, r.ei))).replace(".", ",") : "";
           const sugRepsV = prevD && prevD.reps !== "" && prevD.reps != null ? String(prevD.reps) : "";
@@ -13409,7 +13409,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
             <React.Fragment key={`${r.ei}-${r.si}`}>
             <div data-set-row data-set-key={restKey(r.ei, r.si)} data-set-ei={r.ei} data-set-si={r.si}
               onClickCapture={(ev) => { if (Date.now() < (setDragRef.current.blockUntil || 0)) { ev.stopPropagation(); ev.preventDefault(); } }}
-              style={{ marginBottom: 14, borderRadius: 12,
+              style={{ marginBottom: 22, borderRadius: 12,
                 background: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? SES.campo : "transparent",
                 boxShadow: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? DRAG_LIFT_SHADOW : "none",
                 transform: setDragging && setDragging.ei === r.ei && setDragging.si === r.si ? DRAG_LIFT_TRANSFORM
@@ -13505,14 +13505,14 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
               ));
               return (
                 <div style={{ background: SES.bg, willChange: "transform" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, background: tonos().tarjeta }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 11, background: tonos().tarjeta }}>
                     <button
                 onClick={() => { const h = holdBadge.current; if (h.fired) { h.fired = false; return; } setTipoEn({ ei: r.ei, si: r.si }); }}
                 onPointerDown={() => { const h = holdBadge.current; h.fired = false; clearTimeout(h.t); h.t = setTimeout(() => { h.fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch {} setTipoEn({ ei: r.ei, si: r.si, acc: true }); }, 520); }}
                 onPointerUp={() => clearTimeout(holdBadge.current.t)} onPointerLeave={() => clearTimeout(holdBadge.current.t)} onPointerCancel={() => clearTimeout(holdBadge.current.t)}
                 onContextMenu={(e) => e.preventDefault()}
                       aria-label={`Tipo de la ${dónde}: toca para cambiarlo, mantén pulsado para más opciones`}
-                      style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 38, height: 40, borderRadius: 12, background: isWarm ? tonos().elegido : tonos().campo, flexShrink: 0, textAlign: "center", fontSize: 16.5, fontWeight: 800, color: isWarm ? LIMA : SES.ink }}>
+                      style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 40, height: 43, borderRadius: 14, background: isWarm ? tonos().elegido : tonos().campo, flexShrink: 0, textAlign: "center", fontSize: 17, fontWeight: 800, color: isWarm ? LIMA : SES.ink }}>
                       {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
                     </button>
                     {uni ? campoLado("i", "weight") : (
@@ -13540,19 +13540,19 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                     <button onClick={() => toggleHecha(r.ei, r.si)}
                       aria-label={st.done ? `Desmarcar la ${dónde}` : `Marcar la ${dónde} como hecha`}
                       aria-pressed={st.done}
-                      style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                      style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                         background: st.done ? LIMA : "transparent", color: "#000", border: `1.5px solid ${st.done ? LIMA : hexRgba(LIMA, 0.45)}`,
                         transition: `background-color .35s ${EASE_STD}` }}>
                       {st.done && <Check className="fj-okpop" size={20} strokeWidth={3} />}
                     </button>
                   </div>
                   {uni && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, background: tonos().tarjeta }}>
-                      <span style={{ width: 38, flexShrink: 0 }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: 11, marginTop: 8, background: tonos().tarjeta }}>
+                      <span style={{ width: 40, flexShrink: 0 }} />
                       {campoLado("d", "weight")}
                       {campoLado("d", "reps")}
                       <span style={{ flex: 1, minWidth: 0 }} />
-                      <span style={{ width: 38, flexShrink: 0 }} />
+                      <span style={{ width: 40, flexShrink: 0 }} />
                     </div>
                   )}
                 </div>
@@ -13600,7 +13600,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10 }}>
             <div style={{ flex: 1, minWidth: 0, display: "contents" }}>{franjaHistorial(block, bi)}</div>
             {puedeEditar && !block.group && (
-              <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" style={{ order: 1, marginLeft: "auto", minHeight: 40, fontSize: 16, fontWeight: 800, color: LIMA, padding: "0 2px" }}>+ Serie</button>
+              <button onClick={() => onAddSet(block.ei)} aria-label="Agregar serie" style={{ order: 1, marginLeft: "auto", minHeight: 44, fontSize: 17, fontWeight: 800, color: LIMA, padding: "0 2px" }}>+ Serie</button>
             )}
           </div>
         )}
@@ -13757,8 +13757,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           <ChevronLeft size={24} strokeWidth={2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 800, color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
-          <div className="num" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14.5, color: SES.faint, marginTop: 2, whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 19, fontWeight: 700, color: SES.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{active.dayName || "Entrenamiento"}</div>
+          <div className="num" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 15.5, color: SES.faint, marginTop: 3, whiteSpace: "nowrap" }}>
             <span><ConReloj>{(now) => sessionClock(Math.max(0, Math.floor((now - new Date(active.startedAt).getTime()) / 1000)))}</ConReloj> · {Math.round(stats.volumen).toLocaleString("es-CL")} kg · {doneSets}/{totalSets}</span>
             {hr.connected && hr.bpm != null && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 4 }}><HeartPulse size={14} /> {hr.bpm}</span>
@@ -13770,7 +13770,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           <MoreHorizontal size={26} strokeWidth={2.2} />
         </button>
         <button onClick={() => setSalida(true)} aria-label="Terminar la sesión"
-          style={{ height: 42, padding: "0 18px", borderRadius: 21, flexShrink: 0, background: LIMA, color: "#000", fontSize: 16, fontWeight: 800 }}>
+          style={{ height: 41, padding: "0 19px", borderRadius: 21, flexShrink: 0, background: LIMA, color: "#000", fontSize: 17, fontWeight: 700 }}>
           Terminar
         </button>
       </div>
@@ -13779,10 +13779,10 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
       {/* Descanso: píldora flotante sobre la barra de pestañas. */}
       {timer && (
         <SheetPortal>
-          <ConReloj>{(now) => { const t = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const b = { height: 36, padding: "0 13px", borderRadius: 18, background: tonos().campo, color: SES.ink, fontSize: 14.5, fontWeight: 700, flexShrink: 0 }; return (
-            <div role="timer" aria-label="Descanso" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(var(--fj-tabbar-gap, 14px) + 74px)", zIndex: 45, maxWidth: "calc(var(--fj-w) - 32px)", margin: "0 auto", display: "flex", alignItems: "center", gap: 8, padding: "7px 10px 7px 18px", borderRadius: 28, border: `1px solid ${LIMA}`, background: SES.bg }}>
-              <span style={{ fontSize: 15, color: SES.faint }}>Descanso</span>
-              <span className="num" style={{ flex: 1, fontSize: 18, fontWeight: 800, color: LIMA }}>{fmtClock(t)}</span>
+          <ConReloj>{(now) => { const t = Math.max(0, Math.ceil((timer.endsAt - now) / 1000)); const b = { height: 34, padding: "0 13px", borderRadius: 17, background: tonos().campo, color: SES.ink, fontSize: 15.5, fontWeight: 700, flexShrink: 0 }; return (
+            <div role="timer" aria-label="Descanso" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(var(--fj-tabbar-gap, 14px) + 74px)", zIndex: 45, maxWidth: "calc(var(--fj-w) - 32px)", margin: "0 auto", display: "flex", alignItems: "center", gap: 8, minHeight: 56, padding: "8px 14px 8px 21px", borderRadius: 30, border: `1.5px solid ${LIMA}`, background: SES.bg }}>
+              <span style={{ fontSize: 16.5, color: SES.faint }}>Descanso</span>
+              <span className="num" style={{ flex: 1, fontSize: 19.5, fontWeight: 800, color: LIMA }}>{fmtClock(t)}</span>
               <button aria-label="Quitar 15 segundos al descanso en curso" onClick={() => onAdjustRest(-15)} style={b}>-15s</button>
               <button aria-label="Sumar 15 segundos al descanso en curso" onClick={() => onAdjustRest(15)} style={b}>+15s</button>
               <button aria-label="Saltar el descanso" onClick={onDismissRest} style={{ ...b, background: LIMA, color: "#000" }}>Omitir</button>
@@ -14145,7 +14145,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           // Ficha completada y cerrada → toda en verde; mientras falten series no lleva color, solo "hechas/total".
           const lista = b.rows.length > 0 && b.rows.every((r) => exs[r.ei].sets[r.si].done) && !ovr[bi];
           return (
-          <div key={bi} id={`fm-b-${bi}`} style={{ scrollMarginTop: 16, padding: "16px 14px 8px", marginTop: 14, borderRadius: 24, border: `1px solid ${lista ? hexRgba(LIMA, 0.6) : tonos().borde}`, background: tonos().tarjeta }}>
+          <div key={bi} id={`fm-b-${bi}`} style={{ scrollMarginTop: 16, padding: "24px 20px 12px", margin: "18px 2px 0", borderRadius: 26, border: `1px solid ${lista ? hexRgba(LIMA, 0.6) : tonos().borde}`, background: tonos().tarjeta }}>
             {tablaDe(b, bi)}
           </div>
           );
@@ -14637,7 +14637,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
             <div style={{ marginTop: -8 }}>
               <input value={st.comment || ""} onChange={(e) => setVal(ei, si, "comment", e.target.value)} placeholder="Nota de la serie..." aria-label="Nota de la serie"
                 onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
-                style={{ width: "100%", boxSizing: "border-box", padding: "14px 16px", fontSize: 16, borderRadius: 16, border: "none", outline: "none", background: tonos().campo, color: P.text, fontFamily: "inherit" }} />
+                style={{ width: "100%", boxSizing: "border-box", padding: "17px 20px", fontSize: 17, borderRadius: 21, border: `1px solid ${tonos().borde}`, outline: "none", background: tonos().campo, color: P.text, fontFamily: "inherit" }} />
               {!esCardio(ex) && puedeEditar && (
                 <InterruptorUni activo={esUnilateral(ex)} onChange={(v) => { guardarPrefUni(ex.name, v); patch((a) => { a.exs[ei].unilateral = v; if (!v) a.exs[ei].sets.forEach((x) => { x.lado = null; }); return a; }); }} />
               )}
@@ -17546,78 +17546,88 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
 };
 
 // Calendario anual estilo Symmetry: un punto por día, semanas en columnas (lunes arriba).
-const P_X = 7, ARRIBA = 11;
 const COLORES_ANIO = { verde: "#34C759", azul: "#5E9BFF" };
+const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+// El calendario parte en el año del primer dato registrado y nunca antes de 2026.
+const ANIO_INICIO = 2026;
+// Calendario del año con dedos en mente: los 12 meses a la vista (con cuántos días entrenaste en cada uno) y,
+// debajo, el mes elegido con casillas grandes: cada día es un botón de casi medio centímetro por lado o más.
 const CalendarioAnual = ({ history, onAbrir }) => {
   const [tono, setTono] = useState(() => { try { return localStorage.getItem("fj-anio-color") === "azul" ? "azul" : "verde"; } catch { return "verde"; } });
   const lleno = COLORES_ANIO[tono];
   const usarTono = (t) => { setTono(t); try { localStorage.setItem("fj-anio-color", t); } catch {} };
   const porDia = new Map();
   ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (k) porDia.set(k, [...(porDia.get(k) || []), x]); });
-  const dias = porDia;
+  const hoy = new Date(), hoyIso = isoDate(hoy), actual = Math.max(ANIO_INICIO, hoy.getFullYear());
+  const primero = Math.max(ANIO_INICIO, Math.min(actual, ...[...porDia.keys()].map((k) => +k.slice(0, 4))));
+  const [anio, setAnio] = useState(actual);
+  const [mes, setMes] = useState(hoy.getMonth());
   const [sel, setSel] = useState(null);
-  // Los puntos son muy chicos para acertar con el dedo: se elige el más cercano al toque (y se puede deslizar).
-  const elegir = (e, y, offset, total, cols) => {
-    const r = e.currentTarget.getBoundingClientRect(); if (!r.width) return;
-    const e2 = r.width / (cols * P_X);
-    const c = Math.floor((e.clientX - r.left) / (P_X * e2)), f = Math.max(0, Math.min(6, Math.floor(((e.clientY - r.top) / e2 - ARRIBA) / P_X)));
-    const i = Math.max(0, Math.min(total - 1, c * 7 + f - offset));
-    const k = isoDate(new Date(y, 0, i + 1));
-    if (k !== sel) { setSel(k); try { navigator.vibrate && navigator.vibrate(5); } catch {} }
-  };
-  const hoy = new Date(), actual = hoy.getFullYear();
-  const primero = Math.min(actual - 4, ...[...dias.keys()].map((k) => +k.slice(0, 4)));
-  const anios = []; for (let y = actual; y >= primero; y--) anios.push(y);
-  const R = 2.7, vacio = _oscuro() ? "#2F2F33" : "#E5E5EA";
+  const delMes = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
+  const cuenta = (pref) => [...porDia.keys()].filter((k) => k.startsWith(pref)).length;
+  const vacio = _oscuro() ? "#1F1F22" : "#EDEDF2";
+  const offset = (new Date(anio, mes, 1).getDay() + 6) % 7, total = new Date(anio, mes + 1, 0).getDate();
+  const tocar = (k) => { setSel(k); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
+  const flecha = (d, I, etiqueta) => (
+    <button onClick={() => { setAnio(anio + d); setSel(null); }} disabled={anio + d < primero || anio + d > actual} aria-label={etiqueta}
+      style={{ width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, visibility: primero === actual ? "hidden" : "visible", opacity: anio + d < primero || anio + d > actual ? 0.25 : 1 }}><I size={24} /></button>
+  );
+  const ses = sel ? porDia.get(sel) || [] : [];
   return (
-    <Card style={{ padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -14 }}>
-        {Object.entries(COLORES_ANIO).map(([t, col]) => (
-          <button key={t} onClick={() => usarTono(t)} aria-label={`Color ${t}`} aria-pressed={tono === t} style={{ width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <i style={{ width: 13, height: 13, borderRadius: 7, background: col, boxShadow: tono === t ? `0 0 0 2px ${P.s1}, 0 0 0 3.5px ${col}` : "none", opacity: tono === t ? 1 : 0.45 }} />
-          </button>
-        ))}
+    <Card style={{ padding: "12px 10px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 4px" }}>
+        {primero !== actual && flecha(-1, ChevronLeft, "Año anterior")}
+        <span className="num" style={{ fontSize: 26, fontWeight: 800 }}>{anio}</span>
+        {primero !== actual && flecha(1, ChevronRight, "Año siguiente")}
+        <span className="num" aria-label={`${anio}: ${cuenta(anio + "-")} días entrenados`} style={{ fontSize: 16, color: P.faint, marginLeft: 8 }}>{cuenta(anio + "-") || ""}</span>
+        <span style={{ marginLeft: "auto", display: "flex" }}>
+          {Object.entries(COLORES_ANIO).map(([t, col]) => (
+            <button key={t} onClick={() => usarTono(t)} aria-label={`Color ${t}`} aria-pressed={tono === t} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <i style={{ width: 18, height: 18, borderRadius: 9, background: col, boxShadow: tono === t ? `0 0 0 2px ${P.s1}, 0 0 0 4px ${col}` : "none", opacity: tono === t ? 1 : 0.45 }} />
+            </button>
+          ))}
+        </span>
       </div>
-      {anios.map((y) => {
-        const offset = (new Date(y, 0, 1).getDay() + 6) % 7;
-        const total = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 864e5);
-        const cols = Math.ceil((offset + total) / 7);
-        const puntos = [], meses = []; let n = 0;
-        for (let i = 0; i < total; i++) {
-          const d = new Date(y, 0, i + 1), c = Math.floor((offset + i) / 7), f = (offset + i) % 7, hecho = dias.has(isoDate(d));
-          if (hecho) n++;
-          if (d.getDate() === 1) meses.push(<text key={"m" + d.getMonth()} x={c * P_X} y={7} fontSize="7.5" fontWeight="600" fill={P.faint}>{["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][d.getMonth()]}</text>);
-          puntos.push(<circle key={i} cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R} fill={hecho ? lleno : vacio} />);
-          if (isoDate(d) === sel) puntos.push(<circle key="sel" cx={c * P_X + R} cy={ARRIBA + f * P_X + R} r={R + 1.8} fill="none" stroke={P.text} strokeWidth={1.2} />);
-        }
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
+        {MESES_CORTOS.map((nom, m) => {
+          const n = cuenta(delMes(anio, m)), on = m === mes;
+          return (
+            <button key={nom} onClick={() => { setMes(m); setSel(null); }} aria-pressed={on} aria-label={`${nom} ${anio}: ${n} días entrenados`}
+              style={{ minHeight: 56, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, background: on ? lleno : vacio, color: on ? "#000" : P.text }}>
+              <span style={{ fontSize: 16, fontWeight: 800 }}>{nom}</span>
+              <span className="num" style={{ fontSize: 13, fontWeight: 700, color: on ? "#000" : n ? lleno : P.faint }}>{n || "·"}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, textAlign: "center", marginTop: 4 }}>
+        {["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d} style={{ fontSize: 14, fontWeight: 700, color: P.faint }}>{d}</span>)}
+        {Array.from({ length: offset }, (_, i) => <span key={"v" + i} />)}
+        {Array.from({ length: total }, (_, i) => {
+          const k = `${delMes(anio, mes)}-${String(i + 1).padStart(2, "0")}`, hecho = porDia.has(k), on = k === sel;
+          return (
+            <button key={k} onClick={() => tocar(k)} aria-pressed={on} aria-label={`${i + 1} ${MESES_CORTOS[mes]}${hecho ? ", entrenado" : ""}`} className="num"
+              style={{ height: 54, borderRadius: 14, fontSize: 19, fontWeight: 800, padding: 0, background: hecho ? lleno : vacio, color: hecho ? "#000" : P.text,
+                boxShadow: on ? `0 0 0 3px ${P.text}` : k === hoyIso ? `inset 0 0 0 2px ${lleno}` : "none" }}>{i + 1}</button>
+          );
+        })}
+      </div>
+      {sel && (() => {
+        const fecha = new Date(sel + "T12:00:00").toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" });
+        const vol = ses.reduce((t, x) => t + (+x.volume || 0), 0), min = ses.reduce((t, x) => t + (+x.durationMin || 0), 0);
+        const puede = !!onAbrir && (ses.length > 0 || onAbrir.length < 2);
         return (
-          <div key={y}>
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
-              <span className="num" style={{ fontSize: 19, fontWeight: 800 }}>{y}</span>
-              <span className="num" style={{ fontSize: 12.5, color: P.faint }}>{n || ""}</span>
-            </div>
-            <svg viewBox={`0 0 ${cols * P_X} ${ARRIBA + 7 * P_X}`} width="100%" role="img" aria-label={`${y}: ${n} días entrenados`} style={{ display: "block", cursor: "pointer", touchAction: "pan-y", overflow: "visible" }}
-              onClick={(e) => elegir(e, y, offset, total, cols)} onPointerMove={(e) => { if (e.buttons) elegir(e, y, offset, total, cols); }}>{meses}{puntos}</svg>
-            {sel && sel.startsWith(y + "-") && (() => {
-              const ses = porDia.get(sel) || [];
-              const fecha = new Date(sel + "T12:00:00").toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" });
-              const vol = ses.reduce((t, x) => t + (+x.volume || 0), 0), min = ses.reduce((t, x) => t + (+x.durationMin || 0), 0);
-              const puede = !!onAbrir && (ses.length > 0 || onAbrir.length < 2);
-              return (
-                <button onClick={() => puede && onAbrir(sel, ses)} disabled={!puede} aria-label={`Abrir ${fecha}`}
-                  style={{ width: "100%", marginTop: 8, padding: "10px 14px", borderRadius: 14, background: P.s3, color: P.text, display: "flex", alignItems: "center", gap: 10, textAlign: "left" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 5, flexShrink: 0, background: ses.length ? lleno : vacio }} />
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ses.length ? ses.map((x) => x.dayName).join(" + ") : "Descanso"}</span>
-                    <span style={{ display: "block", fontSize: 12, color: P.faint }}>{fecha}{min ? ` · ${min} min` : ""}{vol ? ` · ${Math.round(vol).toLocaleString("es-CL")} kg` : ""}</span>
-                  </span>
-                  {puede && <ChevronRight size={16} style={{ flexShrink: 0 }} />}
-                </button>
-              );
-            })()}
-          </div>
+          <button onClick={() => puede && onAbrir(sel, ses)} disabled={!puede} aria-label={`Abrir ${fecha}`}
+            style={{ width: "100%", minHeight: 62, padding: "12px 16px", borderRadius: 16, background: P.s3, color: P.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
+            <i style={{ width: 11, height: 11, borderRadius: 6, flexShrink: 0, background: ses.length ? lleno : P.faint }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 17, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ses.length ? ses.map((x) => x.dayName).join(" + ") : "Descanso"}</span>
+              <span style={{ display: "block", fontSize: 14, color: P.faint }}>{fecha}{min ? ` · ${min} min` : ""}{vol ? ` · ${Math.round(vol).toLocaleString("es-CL")} kg` : ""}</span>
+            </span>
+            {puede && <ChevronRight size={20} style={{ flexShrink: 0 }} />}
+          </button>
         );
-      })}
+      })()}
     </Card>
   );
 };
@@ -18063,7 +18073,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
         onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
     ) : emptyCard },
-    anual: { Icon: Calendar, label: "Año", desc: "Todo el año, un punto por día", full: true, nodo: <CalendarioAnual history={history} onAbrir={(k) => setDiaIso(k)} /> },
+    anual: { Icon: Calendar, label: "Año", desc: "Los meses del año y tus días entrenados", full: true, nodo: <CalendarioAnual history={history} onAbrir={(k) => setDiaIso(k)} /> },
     calendario: { Icon: Calendar, label: "Calendario", desc: "El mes con tus días entrenados", full: true, nodo: (
       <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda}
@@ -21868,14 +21878,38 @@ async function buscarAlimentos(q, scope) {
     throw e;
   }
 }
+// Catálogo propio de FORJA (tabla pública de solo lectura con los productos de Chile y los más escaneados del mundo).
+// Responde al instante y no depende de que Open Food Facts esté disponible.
+async function catalogo(filtro) {
+  const url = `${SB_URL.replace(/forja_kv$/, "forja_food")}?select=code,name,brand,kcal,p,c,f,serving,cl&${filtro}`;
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const r = await fetch(url, { headers: SB_H, signal: ctrl.signal }); if (!r.ok) throw new Error("http " + r.status);
+    return (await r.json()).map((x) => ({ id: x.code, code: x.code, name: x.name, brand: x.brand, kcal: Math.round(+x.kcal), p: +x.p, c: +x.c, f: +x.f, serving: +x.serving || 0, src: "off" }));
+  } finally { clearTimeout(t); }
+}
+async function buscarCatalogo(q, scope) {
+  const toks = normaTxt(q).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 5);
+  if (!toks.length) return [];
+  return catalogo(`${toks.map((t) => `search=like.*${t}*`).join("&")}${scope === "cl" ? "&cl=is.true" : ""}&order=scans.desc&limit=40`);
+}
+// Productos que alguien de FORJA anotó a mano porque no estaban en ninguna base: la próxima vez los lee cualquiera.
+const claveProducto = (code) => `soc-prod:${code}`;
+async function guardarProducto(prod) { try { await sSet(claveProducto(prod.code), prod); } catch {} }
+// Un mismo código se puede leer como UPC-A (12) o EAN-13 con un cero delante: se prueban las dos formas.
+const formasCodigo = (code) => [...new Set([code, code.length === 12 ? "0" + code : "", code.length === 13 && code[0] === "0" ? code.slice(1) : ""].filter(Boolean))];
 async function productoPorCodigo(code) {
+  const formas = formasCodigo(code);
+  let consultado = false; // el catálogo propio respondió: si no está, se puede anotar aunque Open Food Facts no conteste
+  try { const r = await catalogo(`code=in.(${formas.join(",")})&limit=1`); consultado = true; if (r[0]) return r[0]; } catch {}
+  try { const m = await sGet(claveProducto(code)); if (m && m.name) return m; } catch {}
   // Primero el producto por código; si esa ruta falla o no lo tiene, se prueba el buscador nuevo y el host de Chile.
   const rutas = [
     async () => { const j = await fetchJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`, 9000); return j && j.status === 1 ? offNormalize(j.product) : null; },
     async () => { const j = await fetchJson(`https://search.openfoodfacts.org/search?q=code:${encodeURIComponent(code)}&langs=es&page_size=1&fields=${OFF_FIELDS}`, 9000); return offNormalize((j.hits || [])[0]); },
     async () => { const j = await fetchJson(`https://cl.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`, 9000); return j && j.status === 1 ? offNormalize(j.product) : null; },
   ];
-  let hubo = false;
+  let hubo = consultado;
   for (const r of rutas) { try { const p = await r(); if (p) return p; hubo = true; } catch {} }
   if (!hubo) throw new Error("sin conexión");
   return null;
@@ -21942,6 +21976,13 @@ async function decodificarImagen(src) {
   const bmp = new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(src)));
   return rd.decodeWithState(bmp).getText();
 }
+// Las latas traen el código en vertical: si no se lee derecho, se prueba la imagen girada 90°.
+async function decodificarGirando(cv) {
+  try { return await decodificarImagen(cv); } catch {}
+  const g = document.createElement("canvas"); g.width = cv.height; g.height = cv.width;
+  const x = g.getContext("2d", { willReadFrequently: true }); x.translate(g.width, 0); x.rotate(Math.PI / 2); x.drawImage(cv, 0, 0);
+  return decodificarImagen(g);
+}
 const BarcodeScanner = ({ onCode, onClose }) => {
   const vref = useRef(null);
   const fref = useRef(null);
@@ -21954,7 +21995,7 @@ const BarcodeScanner = ({ onCode, onClose }) => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("sin-camara");
         const pide = (c) => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
-        try { stream = await pide({ facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }); }
+        try { stream = await pide({ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }); }
         catch (e) { if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) throw e; stream = await pide(true); }
         if (!vivo) { stream.getTracks().forEach((t) => t.stop()); return; }
         const v = vref.current;
@@ -21974,12 +22015,12 @@ const BarcodeScanner = ({ onCode, onClose }) => {
             try {
               if (det) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) return fin(r[0].rawValue); }
               else {
-                // franja central ancha (donde está el visor), reducida a ~800 px para decodificar rápido
+                // franja central ancha (donde está el visor), a lo más 1280 px: los códigos cortos de las latas necesitan resolución
                 const vw = v.videoWidth, vh = v.videoHeight;
                 const sw = Math.round(vw * 0.9), sh = Math.round(vh * 0.5), sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
-                const k = Math.min(1, 800 / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+                const k = Math.min(1, 1280 / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
                 ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-                try { const t = await decodificarImagen(cv); if (t) return fin(t); } catch {}
+                try { const t = await decodificarGirando(cv); if (t) return fin(t); } catch {}
               }
             } catch {}
             ocupado = false;
@@ -22005,7 +22046,7 @@ const BarcodeScanner = ({ onCode, onClose }) => {
       const k = Math.min(1, 1400 / Math.max(img.width, img.height));
       const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-      onCode(await decodificarImagen(cv));
+      onCode(await decodificarGirando(cv));
     } catch { setErr("No se leyó el código en la foto. Acércate y enfoca, o escríbelo."); }
   };
   return (
@@ -22254,7 +22295,10 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
     const locales = sc === "usda" ? [] : buscarLocal(texto);
     if (locales.length) setRes(locales);
     try {
-      let r = await buscarAlimentos(texto, sc);
+      const propios = sc === "usda" ? [] : await buscarCatalogo(texto, sc).catch(() => []);
+      if (id !== reqId.current) return;
+      if (propios.length) setRes(rankear([...locales, ...propios], texto, 120, false));
+      let r = await buscarAlimentos(texto, sc).then((x) => { const v = new Set(propios.map((a) => a.id)); return [...propios, ...x.filter((a) => !v.has(a.id))]; }, (e) => { if (propios.length) return propios; throw e; });
       if (id !== reqId.current) return;
       if (!r.length && sc === "cl") { r = await buscarAlimentos(texto, "world"); if (id !== reqId.current) return; if (r.length) setMsg("Sin productos de Chile para esa búsqueda: resultados del mundo."); }
       const vistos = new Set(locales.map((x) => normaTxt(x.name)));
@@ -22263,14 +22307,20 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
     } catch { if (id === reqId.current) { setRes(locales); setMsg(locales.length ? "" : "No se pudo consultar la base. Revisa tu conexión."); } }
     finally { if (id === reqId.current) setBusy(false); }
   };
+  const [nuevo, setNuevo] = useState(null); // producto escaneado que no está en ninguna base
+  const crearProducto = () => {
+    const prod = { id: nuevo.code, code: nuevo.code, name: nuevo.name.trim(), brand: "", kcal: Math.round(num1(nuevo.kcal)), p: num1(nuevo.p), c: num1(nuevo.c), f: num1(nuevo.f), serving: 0, src: "off" };
+    if (!prod.name || nuevo.kcal === "") return;
+    guardarProducto(prod); setNuevo(null); setSel(prod); setGrams("100");
+  };
   const porCodigo = async (c) => {
     const code = String(c || "").replace(/\D/g, "");
     if (code.length < 6) { setMsg("Código inválido."); return; }
-    setScan(false); setBusy(true); setMsg(""); setRes([]);
+    setScan(false); setBusy(true); setMsg(""); setRes([]); setSel(null); setNuevo(null);
     try {
       const p = await productoPorCodigo(code);
       if (p) { setSel(p); setGrams(String(p.serving || 100)); }
-      else setMsg(`Código ${code}: no está en la base todavía.`);
+      else setNuevo({ code, name: "", kcal: "", p: "", c: "", f: "" });
     } catch { setMsg("No se pudo consultar la base. Revisa tu conexión."); }
     finally { setBusy(false); }
   };
@@ -22318,6 +22368,18 @@ const FoodLookupSheet = ({ open, onClose, meals, onAdd, toast }) => {
             <input value={codigo} onChange={(e) => setCodigo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && porCodigo(codigo)} inputMode="numeric" placeholder="Código de barras" aria-label="Código de barras"
               style={{ flex: 1, padding: "12px 14px", borderRadius: 14, background: P.s3, fontSize: 16 }} />
             <button onClick={() => porCodigo(codigo)} aria-label="Buscar código" style={{ width: 52, borderRadius: 14, background: P.text, color: P.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><ArrowRight size={20} /></button>
+          </div>
+        )}
+        {nuevo && (
+          <div style={{ background: P.s1, borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ fontSize: 14, color: P.faint }}>{nuevo.code} · nuevo · por 100 g o ml</div>
+            <input value={nuevo.name} onChange={(e) => setNuevo({ ...nuevo, name: e.target.value })} placeholder="Nombre" aria-label="Nombre del producto" style={{ padding: "13px 14px", borderRadius: 14, background: P.s3, fontSize: 16 }} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+              {[["kcal", "kcal"], ["p", "P"], ["c", "C"], ["f", "G"]].map(([k, l]) => (
+                <input key={k} value={nuevo[k]} onChange={(e) => setNuevo({ ...nuevo, [k]: e.target.value.replace(",", ".") })} inputMode="decimal" placeholder={l} aria-label={l} style={{ minWidth: 0, padding: "13px 4px", textAlign: "center", borderRadius: 14, background: P.s3, fontSize: 16, fontWeight: 800 }} />
+              ))}
+            </div>
+            <button onClick={crearProducto} disabled={!nuevo.name.trim() || nuevo.kcal === ""} aria-label="Guardar producto" style={{ height: 48, borderRadius: 16, background: P.text, color: P.bg, display: "flex", alignItems: "center", justifyContent: "center", opacity: !nuevo.name.trim() || nuevo.kcal === "" ? 0.35 : 1 }}><Check size={24} /></button>
           </div>
         )}
         <div style={{ position: "relative" }}>
