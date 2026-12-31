@@ -1,5 +1,6 @@
-# FORJA — guía completa de la app (versión v689)
+# FORJA — guía completa de la app (versión v690)
 
+> **v690** (atleta y coach): «Hoy» de fábrica muestra solo lo de la referencia (entreno, check-in, estado corporal, Resumen con Peso, Pasos, Sueño y Nutrición, y clima); el resto se agrega con «+».
 > **v689** (atleta y coach): zoom al 100 %; «Hoy» calcado de la grabación (selector de tema en la cabecera, check-in con 4 trazos, «Estado corporal», «Resumen» con Editar y +, fichas Peso/Pasos/Sueño/Nutrición y clima por horas); arreglos de recorte en pantallas angostas.
 > **v688** (atleta y coach): rediseño de «Hoy» y «Configuración» estilo iOS 18: tokens de 3 temas (claro, oscuro, rosado), fichas con anillos, gráficos y «Cumplimiento · 7 días», dock con máscara inferior, selector visual de temas e interruptores que se pueden arrastrar.
 > **v687** (rediseño de superficies): fichas sólidas sin tinte con borde de luz de 0,5 px; fichas de datos al estilo Salud (número grande y mini-gráfico, sin anillos); «Personalizar Resumen» con un interruptor por widget; en Configuración, tres temas a un toque e íconos tipo Ajustes; en Entrenar salen la ficha de mesociclo (queda en «•••» → Periodización), los rótulos, los minutos, las fechas de cada día y el contador de series.

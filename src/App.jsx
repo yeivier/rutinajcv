@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v689";
+const BUILD = "v690";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -16940,7 +16940,7 @@ const ClimaCard = ({ onAbrir }) => {
           <span style={{ display: "block", fontSize: 15, fontWeight: 600, color: "var(--text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ciudad || "Mi ubicación"}</span>
           <span style={{ display: "block", fontSize: 44, fontWeight: 300, letterSpacing: "-.04em", lineHeight: 1.02, marginTop: 2 }}>{Math.round(d.c.temperature_2m)}°</span>
         </span>
-        <span style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+        <span style={{ flexShrink: 0, alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "space-between" }}>
           <cl.Icon size={20} strokeWidth={1.7} color="var(--amber)" />
           <span style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>{txt}</span>
           {dd.temperature_2m_max && <span style={{ fontSize: 12, color: "var(--text-2)", marginTop: 2 }}>Máx. {Math.round(dd.temperature_2m_max[0])}° · Mín. {Math.round(dd.temperature_2m_min[0])}°</span>}
@@ -17614,12 +17614,13 @@ const CalendarioAnual = ({ history, onAbrir }) => {
 };
 
 const WIDGETS_KEY = "forja-home-widgets";
-const leerWidgets = () => { const vacio = { orden: [], ocultos: [], extra: ["descanso"], carpetas: [] }; try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.v === 2 ? j.orden : [], ocultos: Array.isArray(j.ocultos) ? j.ocultos : [], extra: Array.isArray(j.extra) ? j.extra : [], carpetas: Array.isArray(j.carpetas) ? j.carpetas.filter((c) => c && c.id && Array.isArray(c.items)) : [] } : vacio; } catch { return vacio; } };
-const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify({ ...w, v: 2 })); } catch {} };
+const leerWidgets = () => { const vacio = { orden: [], ocultos: [], extra: [], carpetas: [] }; try { const j = JSON.parse(localStorage.getItem(WIDGETS_KEY) || "null"); return j && Array.isArray(j.orden) ? { orden: j.v === 3 ? j.orden : [], ocultos: j.v === 3 && Array.isArray(j.ocultos) ? j.ocultos : [], extra: j.v === 3 && Array.isArray(j.extra) ? j.extra : [], carpetas: Array.isArray(j.carpetas) ? j.carpetas.filter((c) => c && c.id && Array.isArray(c.items)) : [] } : vacio; } catch { return vacio; } };
+const guardarWidgets = (w) => { try { localStorage.setItem(WIDGETS_KEY, JSON.stringify({ ...w, v: 3 })); } catch {} };
 /* ═══ HOY — diseño de referencia (iPhone): cabecera con fecha y clima, tira semanal, entreno, estado corporal y cuatro fichas ═══ */
 // Arriba quedan fijos el entreno, el check-in y el último entreno; todo lo demás vuelve a ser ficha (anillos, clima, calendario…). calsueno/esfuerzo ya se ven en «Estado corporal».
 const HOY_FIJOS = ["calsueno", "esfuerzo", "reto", "competencia"];
 const HOY_CABEZA = ["entreno", "checkin", "estado"];
+const HOY_BASE = ["entreno", "checkin", "estado", "peso", "pasos", "sueno", "comidas", "clima"];
 const ORDEN_FICHAS = ["peso", "pasos", "sueno", "comidas", "clima", "cumplimiento", "ultimo", "calendario", "anual", "volumen", "alimentos", "dispositivos", "racha", "recup", "descanso"];
 const HoyEncabezado = ({ onAbrir }) => {
   const { pos } = usePosicion();
@@ -18269,7 +18270,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   }
   tilesHoy.forEach((t) => { WID[t.k] = { Icon: t.Icon, label: t.label, tile: t, full: !!t.ancha }; });
   if (WID.entreno) WID.entreno.full = true;
-  if (WID.ultimo) { WID.ultimo.full = true; WID.ultimo.opcional = false; }
+  if (WID.ultimo) WID.ultimo.full = true;
   if (ciDoneCount < 4) WID.checkin = { Icon: Check, label: "Check-in", full: true, nodo: (
             <button data-fjkeep className="apple-card ap-num" onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 50, padding: "0 20px", borderRadius: 25, color: "var(--text-1)" }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>Check-in</span>
@@ -18280,6 +18281,13 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
             </button>) }; else delete WID.checkin;
   // Si Vitales ya muestra recuperación y sueño, sus fichas sueltas no se repiten (se pueden activar en «Personalizar Resumen»).
   if (saludMetricas(history).some((m) => m.k === "recup" || m.k === "sueno")) ["recup", "calsueno"].forEach((k) => { if (WID[k]) WID[k].opcional = true; });
+  WID.explorar = { Icon: Sparkles, label: "Explorar", full: true, nodo: (
+        <FilasIOS fino grupos={[{ label: "Explorar", rows: [
+          { key: "ciencia", Icon: Sparkles, color: IOS_COL.violeta, label: "Ciencia al día", sub: "Estudios y novedades de entrenamiento", onClick: () => TOOLS.openScience && TOOLS.openScience() },
+          { key: "com", Icon: Users, color: IOS_COL.celeste, label: "Comunidad", sub: "Desafíos, personas y publicaciones", onClick: () => TOOLS.openComunidad && TOOLS.openComunidad() },
+        ] }]} />) };
+  // De fábrica, «Hoy» muestra solo lo del diseño de referencia; todo lo demás se agrega con «+».
+  Object.keys(WID).forEach((k) => { if (!HOY_BASE.includes(k)) WID[k].opcional = true; });
   WID.estado = { Icon: HeartPulse, label: "Estado corporal", full: true, nodo: <EstadoCorporal history={history} onAbrir={(foco) => { setRecupFoco(foco); setRecupOpen(true); }} /> };
   const carpetas = wCfg.carpetas || [];
   const enCarpeta = new Set(carpetas.flatMap((c) => c.items));
@@ -18383,7 +18391,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           if (it.key === "resumen" || it === "resumen") return cabResumen;
           const w = WID[it.key];
           if (w.carpeta) return <CarpetaFicha nombre={w.label} iconos={w.carpeta.items.map((m) => WID[m] && WID[m].Icon).filter(Boolean).slice(0, 4)} onAbrir={() => setCarpetaAb(w.carpeta.id)} />;
-          if (w.full) return <div style={{ minWidth: 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
+          if (w.full) return <div style={{ minWidth: 0, marginTop: it.key === "checkin" || it.key === "estado" ? -6 : 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
           if (w.flex) return <div style={{ minWidth: 0, height: "100%" }}>{it.span === "full" ? w.nodo : w.nodoMedio}</div>;
           return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
         }} />
@@ -18510,16 +18518,9 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           </>
         );
       })()}
-      {!fechaVista && (
-        <FilasIOS fino grupos={[{ label: "Explorar", rows: [
-          { key: "ciencia", Icon: Sparkles, color: IOS_COL.violeta, label: "Ciencia al día", sub: "Estudios y novedades de entrenamiento", onClick: () => TOOLS.openScience && TOOLS.openScience() },
-          { key: "com", Icon: Users, color: IOS_COL.celeste, label: "Comunidad", sub: "Desafíos, personas y publicaciones", onClick: () => TOOLS.openComunidad && TOOLS.openComunidad() },
-        ] }]} />
-      )}
-
       {/* Solo la nota del coach: el check-in ya está arriba. */}
       {instrCount > 0 && (
-        <FilasIOS fino grupos={[{ label: "Coach", rows: [{ key: "nota", Icon: MessageSquare, label: "Nota del coach", sub: plan.instructions[0].title || `${instrCount} indicaciones`, onClick: () => setShowInstr(true) }] }]} />
+        <FilasIOS fino grupos={[{ label: "Coach", sinTitulo: true, rows: [{ key: "nota", Icon: MessageSquare, label: "Nota del coach", sub: plan.instructions[0].title || `${instrCount} indicaciones`, onClick: () => setShowInstr(true) }] }]} />
       )}
       <OrderDoneBar show={modoOrden === claveHome + "-w" || modoOrden === claveHome + "-fijos"} onDone={() => setModoOrden(null)} />
       {instrSheet}
@@ -38806,7 +38807,7 @@ const FilasIOS = ({ grupos, fino }) => (
       if (!rows.length) return null;
       return (
         <div key={g.label}>
-          <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: P.faint2, margin: "0 16px 8px" }}>{g.label}</div>
+          {!g.sinTitulo && <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: P.faint2, margin: "0 16px 8px" }}>{g.label}</div>}
           <div className={fino ? "apple-card" : undefined} style={fino ? { overflow: "hidden" } : { background: P.s1, borderRadius: 18, overflow: "hidden" }}>
             {rows.map((r, i) => (
               <button key={r.key || r.label} onClick={r.onClick} style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "11px 14px", color: r.danger ? P.red : P.text }}>
