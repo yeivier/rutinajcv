@@ -1,5 +1,7 @@
-# FORJA — guía completa de la app (versión v686)
+# FORJA — guía completa de la app (versión v687)
 
+> **v687** (rediseño de superficies): fichas sólidas sin tinte con borde de luz de 0,5 px; fichas de datos al estilo Salud (número grande y mini-gráfico, sin anillos); «Personalizar Resumen» con un interruptor por widget; en Configuración, tres temas a un toque e íconos tipo Ajustes; en Entrenar salen la ficha de mesociclo (queda en «•••» → Periodización), los rótulos, los minutos, las fechas de cada día y el contador de series.
+>
 > **v686** (unilateral en una sola fila por serie con «kg/lado»; las tarjetas del inicio se separan del fondo con un tinte del color de acento y una luz arriba, sin gris ni marco).
 
 > **v685** (calendario del año propio de FORJA, «la colada»: 12 lingoteras que se llenan según los días entrenados —se tocan o se desliza el dedo—, mes compacto debajo con brasas más vivas cuantos más kilos y una veta que une los días seguidos; usa el color de acento).
