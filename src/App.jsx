@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v684";
+const BUILD = "v685";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17535,16 +17535,14 @@ const CalendarioMini = ({ plan, history, seleccionado, hoyKey, onDia, onAbrir })
 };
 
 // Calendario anual estilo Symmetry: un punto por día, semanas en columnas (lunes arriba).
-const COLORES_ANIO = { verde: "#34C759", azul: "#5E9BFF" };
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const MESES_LARGOS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 // El calendario parte en el año del primer dato registrado y nunca antes de 2026.
 const ANIO_INICIO = 2026;
-// Calendario del año con dedos en mente: los 12 meses a la vista (con cuántos días entrenaste en cada uno) y,
-// debajo, el mes elegido con casillas grandes: cada día es un botón de casi medio centímetro por lado o más.
+/* La colada: el calendario propio de FORJA. El año son 12 lingoteras que se llenan de metal según los días
+   entrenados; se toca un lingote (o se desliza el dedo por encima) y debajo queda el mes. Cada día entrenado es
+   una brasa —más viva cuanto más kilos— y los días seguidos se sueldan entre sí en una veta. */
 const CalendarioAnual = ({ history, onAbrir }) => {
-  const [tono, setTono] = useState(() => { try { return localStorage.getItem("fj-anio-color") === "azul" ? "azul" : "verde"; } catch { return "verde"; } });
-  const lleno = COLORES_ANIO[tono];
-  const usarTono = (t) => { setTono(t); try { localStorage.setItem("fj-anio-color", t); } catch {} };
   const porDia = new Map();
   ((history && history.sessions) || []).forEach((x) => { const k = sesIso(x); if (k) porDia.set(k, [...(porDia.get(k) || []), x]); });
   const hoy = new Date(), hoyIso = isoDate(hoy), actual = Math.max(ANIO_INICIO, hoy.getFullYear());
@@ -17554,50 +17552,72 @@ const CalendarioAnual = ({ history, onAbrir }) => {
   const [sel, setSel] = useState(null);
   const delMes = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
   const cuenta = (pref) => [...porDia.keys()].filter((k) => k.startsWith(pref)).length;
-  const vacio = _oscuro() ? "#1F1F22" : "#EDEDF2";
+  const kilos = (k) => (porDia.get(k) || []).reduce((t, x) => t + (+x.volume || 0), 0);
+  const tope = Math.max(1, ...[...porDia.keys()].map(kilos));
+  const porMes = MESES_CORTOS.map((_, m) => cuenta(delMes(anio, m)));
+  const lleno = Math.max(16, ...porMes);
+  const molde = _oscuro() ? hexRgba(LIMA, 0.09) : "#EDEDF2";
   const offset = (new Date(anio, mes, 1).getDay() + 6) % 7, total = new Date(anio, mes + 1, 0).getDate();
-  const tocar = (k) => { setSel(k); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
-  const flecha = (d, I, etiqueta) => (
-    <button onClick={() => { setAnio(anio + d); setSel(null); }} disabled={anio + d < primero || anio + d > actual} aria-label={etiqueta}
-      style={{ width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, visibility: primero === actual ? "hidden" : "visible", opacity: anio + d < primero || anio + d > actual ? 0.25 : 1 }}><I size={24} /></button>
+  const vibra = () => { try { navigator.vibrate && navigator.vibrate(8); } catch {} };
+  const irMes = (m) => { if (m < 0 || m > 11 || m === mes) return; setMes(m); setSel(null); vibra(); };
+  const deslizar = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    irMes(Math.max(0, Math.min(11, Math.floor(((e.clientX - r.left) / r.width) * 12))));
+  };
+  const flecha = (activa, onClick, I, etiqueta) => (
+    <button onClick={onClick} disabled={!activa} aria-label={etiqueta}
+      style={{ width: 44, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: P.text, opacity: activa ? 1 : 0.22 }}><I size={20} /></button>
   );
   const ses = sel ? porDia.get(sel) || [] : [];
   return (
-    <Card style={{ padding: "12px 10px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 4px" }}>
-        {primero !== actual && flecha(-1, ChevronLeft, "Año anterior")}
-        <span className="num" style={{ fontSize: 26, fontWeight: 800 }}>{anio}</span>
-        {primero !== actual && flecha(1, ChevronRight, "Año siguiente")}
-        <span className="num" aria-label={`${anio}: ${cuenta(anio + "-")} días entrenados`} style={{ fontSize: 16, color: P.faint, marginLeft: 8 }}>{cuenta(anio + "-") || ""}</span>
-        <span style={{ marginLeft: "auto", display: "flex" }}>
-          {Object.entries(COLORES_ANIO).map(([t, col]) => (
-            <button key={t} onClick={() => usarTono(t)} aria-label={`Color ${t}`} aria-pressed={tono === t} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <i style={{ width: 18, height: 18, borderRadius: 9, background: col, boxShadow: tono === t ? `0 0 0 2px ${P.s1}, 0 0 0 4px ${col}` : "none", opacity: tono === t ? 1 : 0.45 }} />
-            </button>
-          ))}
-        </span>
+    <div data-fjkeep>
+    <Card style={{ padding: "14px 12px 12px", borderRadius: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "0 4px" }}>
+        <span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{anio}</span>
+        {primero !== actual && <span style={{ display: "flex", alignSelf: "center" }}>
+          {flecha(anio > primero, () => { setAnio(anio - 1); setSel(null); }, ChevronLeft, "Año anterior")}
+          {flecha(anio < actual, () => { setAnio(anio + 1); setSel(null); }, ChevronRight, "Año siguiente")}
+        </span>}
+        <span className="num" style={{ marginLeft: "auto", fontSize: 22, fontWeight: 800, color: LIMA }} aria-label={`${anio}: ${cuenta(anio + "-")} días entrenados`}>{cuenta(anio + "-")}</span>
+        <Flame size={17} color={LIMA} style={{ alignSelf: "center" }} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
-        {MESES_CORTOS.map((nom, m) => {
-          const n = cuenta(delMes(anio, m)), on = m === mes;
+      <div onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") deslizar(e); }}
+        style={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: 4, touchAction: "pan-y" }}>
+        {porMes.map((n, m) => {
+          const on = m === mes;
           return (
-            <button key={nom} onClick={() => { setMes(m); setSel(null); }} aria-pressed={on} aria-label={`${nom} ${anio}: ${n} días entrenados`}
-              style={{ minHeight: 56, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, background: on ? lleno : vacio, color: on ? "#000" : P.text }}>
-              <span style={{ fontSize: 16, fontWeight: 800 }}>{nom}</span>
-              <span className="num" style={{ fontSize: 13, fontWeight: 700, color: on ? "#000" : n ? lleno : P.faint }}>{n || "·"}</span>
+            <button key={m} onClick={() => irMes(m)} aria-pressed={on} aria-label={`${MESES_CORTOS[m]} ${anio}: ${n} días entrenados`}
+              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: 0, minWidth: 0 }}>
+              <span style={{ width: "100%", height: 58, borderRadius: "5px 5px 9px 9px", position: "relative", overflow: "hidden", background: molde, boxShadow: on ? `0 0 0 1.5px ${LIMA}, 0 0 10px ${hexRgba(LIMA, 0.45)}` : "none" }}>
+                <i style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: n ? `${Math.max(12, (n / lleno) * 100)}%` : 0, background: `linear-gradient(to top, ${LIMA}, ${hexRgba(LIMA, on ? 0.95 : 0.55)})`, transition: "height .4s cubic-bezier(.32,.72,0,1)" }} />
+              </span>
+              <span style={{ fontSize: 11, fontWeight: on ? 800 : 600, color: on ? LIMA : P.faint }}>{MESES_CORTOS[m][0]}</span>
             </button>
           );
         })}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, textAlign: "center", marginTop: 4 }}>
-        {["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d} style={{ fontSize: 14, fontWeight: 700, color: P.faint }}>{d}</span>)}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {flecha(mes > 0, () => irMes(mes - 1), ChevronLeft, "Mes anterior")}
+        <span style={{ fontSize: 17, fontWeight: 800 }}>{MESES_LARGOS[mes]} <span className="num" style={{ color: P.faint, fontWeight: 600 }}>{porMes[mes] || ""}</span></span>
+        {flecha(mes < 11, () => irMes(mes + 1), ChevronRight, "Mes siguiente")}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 3, textAlign: "center" }}>
+        {["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d} style={{ fontSize: 11.5, fontWeight: 700, color: P.faint, paddingBottom: 2 }}>{d}</span>)}
         {Array.from({ length: offset }, (_, i) => <span key={"v" + i} />)}
         {Array.from({ length: total }, (_, i) => {
           const k = `${delMes(anio, mes)}-${String(i + 1).padStart(2, "0")}`, hecho = porDia.has(k), on = k === sel;
+          const col = (offset + i) % 7;
+          const vecino = (d) => i + d >= 0 && i + d < total && porDia.has(`${delMes(anio, mes)}-${String(i + 1 + d).padStart(2, "0")}`);
+          const calor = hecho ? 0.6 + 0.4 * (kilos(k) / tope) : 0;
           return (
-            <button key={k} onClick={() => tocar(k)} aria-pressed={on} aria-label={`${i + 1} ${MESES_CORTOS[mes]}${hecho ? ", entrenado" : ""}`} className="num"
-              style={{ height: 54, borderRadius: 14, fontSize: 19, fontWeight: 800, padding: 0, background: hecho ? lleno : vacio, color: hecho ? "#000" : P.text,
-                boxShadow: on ? `0 0 0 3px ${P.text}` : k === hoyIso ? `inset 0 0 0 2px ${lleno}` : "none" }}>{i + 1}</button>
+            <button key={k} onClick={() => { setSel(k); vibra(); }} aria-pressed={on} aria-label={`${i + 1} ${MESES_CORTOS[mes]}${hecho ? ", entrenado" : ""}`} className="num"
+              style={{ position: "relative", height: 38, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {hecho && col > 0 && vecino(-1) && <i aria-hidden style={{ position: "absolute", left: 0, right: "50%", top: 15, height: 8, background: hexRgba(LIMA, 0.45) }} />}
+              {hecho && col < 6 && vecino(1) && <i aria-hidden style={{ position: "absolute", left: "50%", right: 0, top: 15, height: 8, background: hexRgba(LIMA, 0.45) }} />}
+              <span style={{ position: "relative", width: 34, height: 34, borderRadius: 17, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14.5, fontWeight: hecho ? 800 : 500,
+                color: hecho ? "#000" : k > hoyIso ? P.faint : P.text, background: hecho ? `linear-gradient(${hexRgba(LIMA, calor)}, ${hexRgba(LIMA, calor)}), ${P.s1}` : "transparent",
+                boxShadow: on ? `0 0 0 2px ${P.text}` : k === hoyIso ? `inset 0 0 0 1.5px ${LIMA}` : hecho ? `0 0 ${Math.round(12 * calor)}px ${hexRgba(LIMA, 0.55 * calor)}` : "none" }}>{i + 1}</span>
+            </button>
           );
         })}
       </div>
@@ -17608,7 +17628,7 @@ const CalendarioAnual = ({ history, onAbrir }) => {
         return (
           <button onClick={() => puede && onAbrir(sel, ses)} disabled={!puede} aria-label={`Abrir ${fecha}`}
             style={{ width: "100%", minHeight: 62, padding: "12px 16px", borderRadius: 16, background: P.s3, color: P.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
-            <i style={{ width: 11, height: 11, borderRadius: 6, flexShrink: 0, background: ses.length ? lleno : P.faint }} />
+            <i style={{ width: 11, height: 11, borderRadius: 6, flexShrink: 0, background: ses.length ? LIMA : P.faint }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 17, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ses.length ? ses.map((x) => x.dayName).join(" + ") : "Descanso"}</span>
               <span style={{ display: "block", fontSize: 14, color: P.faint }}>{fecha}{min ? ` · ${min} min` : ""}{vol ? ` · ${Math.round(vol).toLocaleString("es-CL")} kg` : ""}</span>
@@ -17618,6 +17638,7 @@ const CalendarioAnual = ({ history, onAbrir }) => {
         );
       })()}
     </Card>
+    </div>
   );
 };
 
@@ -18062,7 +18083,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
         meta={workout.exs ? `${workout.exs.length} ej · ${workout.sets} series · ${estimateSessionMin(workout.sets)} min` : ""}
         onClick={() => goTrain(active ? undefined : d.suggested && d.suggested.id)} />
     ) : emptyCard },
-    anual: { Icon: Calendar, label: "Año", desc: "Los meses del año y tus días entrenados", full: true, nodo: <CalendarioAnual history={history} onAbrir={(k) => setDiaIso(k)} /> },
+    anual: { Icon: Calendar, label: "Año", desc: "Tu año en lingotes y tus días entrenados", full: true, nodo: <CalendarioAnual history={history} onAbrir={(k) => setDiaIso(k)} /> },
     calendario: { Icon: Calendar, label: "Calendario", desc: "El mes con tus días entrenados", full: true, nodo: (
       <CalendarioMini plan={plan} history={history} seleccionado={diaIso} hoyKey={todayKey}
         onDia={(k) => setDiaIso(k)} onAbrir={onOpenAgenda}
