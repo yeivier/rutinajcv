@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v685";
+const BUILD = "v686";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7060,6 +7060,7 @@ const GlobalStyle = () => {
     /* Una sola tipografía (Inter) y más cuerpo en todo: texto normal en seminegrita, títulos en extranegrita. */
     .fj, .fj button, .fj input, .fj select, .fj textarea { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; }
     .fj .fj-card, .fj .fj-hero, .fj .ord-grilla [style*="border-radius: 2"] { box-shadow: ${_oscuro() ? "none" : "inset 0 0 0 1px " + P.line} !important; }
+    ${_oscuro() ? `.fj .ord-wrap > * > [style*="border-radius"]:not(:has(.fj-cielo)), .fj .ord-wrap > * > * > .fj-card { background: linear-gradient(180deg, ${hexRgba(LIMA, _lum(LIMA) > 0.5 ? 0.085 : 0.12)}, ${hexRgba(LIMA, _lum(LIMA) > 0.5 ? 0.04 : 0.06)}), ${P.s1} !important; border-color: transparent !important; box-shadow: inset 0 1px 0 ${hexRgba(LIMA, 0.3)} !important; }` : ""}
     .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
     .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
     .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
@@ -12998,7 +12999,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
   };
 
   const restKey = (ei, si) => `${ei}-${si}`;
-  const setVal = (ei, si, field, v) => patchSet(ei, si, { [field]: v, prefilled: false });
+  // Unilateral: se anota una sola vez (por lado); al escribir se descarta el desglose I/D de sesiones antiguas.
+  const setVal = (ei, si, field, v) => patchSet(ei, si, { [field]: v, prefilled: false, ...(field === "weight" || field === "reps" ? { lado: null } : {}) });
   // Las partes siguientes de un drop set / rest-pause / cluster (ver
   // MULTI_LEG_TYPES): la primera parte ya va en los campos de siempre
   // (peso/reps/RIR de la serie); esto agrega/edita/quita cada parte
@@ -13361,7 +13363,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
 
         <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "24px 0 18px", fontSize: 15, color: SES.faint, textAlign: "center" }}>
           <span style={{ width: 40, flexShrink: 0 }}>Serie</span>
-          <span style={{ flex: 1.35, whiteSpace: "nowrap" }}>{unitFor(block.group ? block.members[0] : block.ei)}{!block.group && esUnilateral(exs[block.ei]) ? "/mano" : ""}</span>
+          <span style={{ flex: 1.35, whiteSpace: "nowrap" }}>{unitFor(block.group ? block.members[0] : block.ei)}{!block.group && (esUnilateral(exs[block.ei]) || exs[block.ei].sets.some((x) => x.lado)) ? "/lado" : ""}</span>
           <span style={{ flex: 1.35 }}>Repes</span>
           <span style={{ flex: 1 }}>RIR</span>
           <span style={{ width: 40, flexShrink: 0, display: "flex", justifyContent: "center" }}><Check size={19} strokeWidth={2} /></span>
@@ -13469,29 +13471,8 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                 <Trash2 size={24} style={{ transition: "transform .16s cubic-bezier(.32,.72,0,1)" }} />
               </div>
             {(() => {
-              const uni = !esCardio(exx) && (esUnilateral(exx) || !!st.lado);
-              const lado = uni ? (st.lado || { i: { weight: st.weight, reps: st.reps }, d: { weight: st.weight, reps: st.reps } }) : null;
               const u = unitDeSerie(st, r.ei);
               const wTxt = (v) => (v === "" || v == null ? "" : String(pesoMostrado(v, u)).replace(".", ","));
-              const upLado = (side, p) => {
-                const nl = { i: { ...(lado.i || {}) }, d: { ...(lado.d || {}) } };
-                nl[side] = { ...nl[side], ...p };
-                const wmax = Math.max(num(nl.i.weight), num(nl.d.weight));
-                const rm = Math.round((num(nl.i.reps) + num(nl.d.reps)) / 2);
-                patchSet(r.ei, r.si, { lado: nl, weight: wmax ? String(wmax) : "", reps: rm ? String(rm) : "", prefilled: false });
-              };
-              const conMano = (sd, hijo) => (
-                <span style={{ flex: 1.35, minWidth: 0, display: "flex", position: "relative" }}>
-                  {hijo}
-                  <span aria-hidden style={{ position: "absolute", left: 8, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: 11, fontWeight: 800, color: LIMA, pointerEvents: "none" }}>{sd === "i" ? "I" : "D"}</span>
-                </span>
-              );
-              const celdaU = { ...celda, plano: true };
-              const campoLado = (sd, campo) => conMano(sd, (
-                <NumCell {...celdaU} hecha={!!st.done} aria={`${campo === "weight" ? "Peso" : "Repeticiones"} de la mano ${sd === "i" ? "izquierda" : "derecha"}, ${dónde}`} placeholder={campo === "weight" ? u : "reps"} sufijo=""
-                  valor={campo === "weight" ? wTxt((lado[sd] || {}).weight) : ((lado[sd] || {}).reps == null ? "" : String(lado[sd].reps))}
-                  onCommit={(v) => upLado(sd, campo === "weight" ? { weight: v === "" ? "" : (isNaN(+v) ? (lado[sd] || {}).weight : String(pesoAKg(+v, u))) } : { reps: v })} />
-              ));
               return (
                 <div style={{ background: `linear-gradient(${tonos().tarjeta},${tonos().tarjeta}), ${SES.bg}`, willChange: "transform" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
@@ -13504,22 +13485,18 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                       style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", width: 40, height: 43, borderRadius: 14, background: isWarm ? tonos().elegido : tonos().campo, flexShrink: 0, textAlign: "center", fontSize: 17, fontWeight: 800, color: isWarm ? LIMA : SES.ink }}>
                       {block.group ? (r.round || 0) + 1 : isWarm ? "C" : (TIPO_LETRA[st.type] || meta.no)}
                     </button>
-                    {uni ? campoLado("i", "weight") : (
                       <span style={{ flex: 1.35, minWidth: 0, display: "flex" }}>
                         <NumCell {...celda} plano hecha={!!st.done} aria={`Peso de la ${dónde} (${u})`} placeholder={u} sufijo="" vacio={sugPeso} activo={enFoco("weight")}
                           valor={wTxt(st.weight)}
                           onCommit={(v) => setVal(r.ei, r.si, "weight", v === "" ? "" : (isNaN(+v) ? st.weight : String(pesoAKg(+v, u))))}
                           onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "weight" })} />
                       </span>
-                    )}
-                    {uni ? campoLado("i", "reps") : (
                       <span style={{ flex: 1.35, minWidth: 0, display: "flex" }}>
                         <NumCell {...celda} plano hecha={!!st.done} aria={`Repeticiones de la ${dónde}`} placeholder="reps" sufijo="" vacio={sugRepsV || (st.sugReps != null && !isWarm ? String(st.sugReps) : String(st.repsT || "").replace(/-/g, "–"))} activo={enFoco("reps")}
                           valor={st.reps == null ? "" : String(st.reps)}
                           onCommit={(v) => setVal(r.ei, r.si, "reps", v)}
                           onTap={() => setWheelEn({ key: restKey(r.ei, r.si), field: "reps" })} />
                       </span>
-                    )}
                     <span style={{ flex: 1, minWidth: 0, display: "flex" }}>
                       <NumCell {...celda} plano hecha={!!st.done} aria={`RIR de la ${dónde}`} placeholder="-" sufijo="" vacio="-" activo={enFoco("rir")}
                         valor={st.rir == null ? "" : String(st.rir)}
@@ -13535,15 +13512,6 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                       {st.done && <Check className="fj-okpop" size={20} strokeWidth={3} />}
                     </button>
                   </div>
-                  {uni && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 11, marginTop: 8 }}>
-                      <span style={{ width: 40, flexShrink: 0 }} />
-                      {campoLado("d", "weight")}
-                      {campoLado("d", "reps")}
-                      <span style={{ flex: 1, minWidth: 0 }} />
-                      <span style={{ width: 40, flexShrink: 0 }} />
-                    </div>
-                  )}
                 </div>
               );
             })()}
@@ -14218,6 +14186,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
           const p = { rir: String(v) };
           if ((st.weight === "" || st.weight == null) && prevD && prevD.weight !== "" && prevD.weight != null) p.weight = prevD.weight;
           if ((st.reps === "" || st.reps == null) && prevD && prevD.reps !== "" && prevD.reps != null) p.reps = prevD.reps;
+          if (p.weight !== undefined || p.reps !== undefined) p.lado = null;
           patchSet(rr.ei, rr.si, p);
           if (!st.done) toggleHecha(rr.ei, rr.si);
           sigCampo();

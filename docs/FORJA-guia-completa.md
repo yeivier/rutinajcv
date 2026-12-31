@@ -1,4 +1,6 @@
-# FORJA — guía completa de la app (versión v685)
+# FORJA — guía completa de la app (versión v686)
+
+> **v686** (unilateral en una sola fila por serie con «kg/lado»; las tarjetas del inicio se separan del fondo con un tinte del color de acento y una luz arriba, sin gris ni marco).
 
 > **v685** (calendario del año propio de FORJA, «la colada»: 12 lingoteras que se llenan según los días entrenados —se tocan o se desliza el dedo—, mes compacto debajo con brasas más vivas cuantos más kilos y una veta que une los días seguidos; usa el color de acento).
 
