@@ -1,5 +1,6 @@
-# FORJA — guía completa de la app (versión v687)
+# FORJA — guía completa de la app (versión v688)
 
+> **v688** (atleta y coach): rediseño de «Hoy» y «Configuración» estilo iOS 18: tokens de 3 temas (claro, oscuro, rosado), fichas con anillos, gráficos y «Cumplimiento · 7 días», dock con máscara inferior, selector visual de temas e interruptores que se pueden arrastrar.
 > **v687** (rediseño de superficies): fichas sólidas sin tinte con borde de luz de 0,5 px; fichas de datos al estilo Salud (número grande y mini-gráfico, sin anillos); «Personalizar Resumen» con un interruptor por widget; en Configuración, tres temas a un toque e íconos tipo Ajustes; en Entrenar salen la ficha de mesociclo (queda en «•••» → Periodización), los rótulos, los minutos, las fechas de cada día y el contador de series.
 >
 > **v686** (unilateral en una sola fila por serie con «kg/lado»; las tarjetas del inicio se separan del fondo con un tinte del color de acento y una luz arriba, sin gris ni marco).
