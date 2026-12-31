@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v683";
+const BUILD = "v684";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7294,7 +7294,7 @@ const NumCell = ({ valor, onCommit, placeholder, aria, ancho = 48, onTap, fondo,
   const estilo = { width: flex ? "auto" : ancho, flex: flex ? 1 : undefined, padding: alto ? `${alto}px 4px` : "11px 4px", textAlign: "center", fontSize: grande ? (txt ? (String(txt).length >= 6 ? 13 : String(txt).length === 5 ? 15 : String(txt).length === 4 ? 18 : 20) : (String(vacio != null ? vacio : placeholder || "").length > 4 ? 13 : 16)) : 15, fontWeight: grande ? (txt ? 600 : 400) : 700, letterSpacing: grande && txt ? "-.02em" : undefined, whiteSpace: "nowrap", overflow: grande ? "hidden" : undefined,
     color: hecha ? VERDE_OK : txt ? SES.ink : SES.faint, background: hecha ? `${VERDE_OK}1F` : (fondo || SES.campo), border: activo ? `2.5px solid ${SES.ink}` : hecha ? `1.5px solid ${VERDE_OK}80` : `1px solid ${SES.line}`, borderRadius: radio != null ? radio : 999, minHeight: altoMin || 44,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box", minWidth: 0,
-    ...(plano ? { width: "100%", fontSize: 16.5, fontWeight: 700, height: alto ? undefined : 40, minHeight: 40, borderRadius: 12, color: hecha ? LIMA : txt ? SES.ink : SES.faint, background: hecha ? hexRgba(LIMA, 0.18) : hexRgba(LIMA, 0.1), border: activo ? `2px solid ${LIMA}` : "2px solid transparent" } : {}) };
+    ...(plano ? { width: "100%", fontSize: 16.5, fontWeight: 700, height: alto ? undefined : 40, minHeight: 40, borderRadius: 12, color: hecha ? LIMA : txt ? SES.ink : SES.faint, background: hecha ? hexRgba(LIMA, 0.3) : hexRgba(LIMA, 0.1), border: activo ? `2px solid ${LIMA}` : hecha ? `2px solid ${hexRgba(LIMA, 0.65)}` : "2px solid transparent", filter: hecha ? "saturate(1.3) brightness(1.08)" : undefined, boxShadow: hecha ? `0 0 10px ${hexRgba(LIMA, 0.28)}` : undefined } : {}) };
   // Con onTap la celda es un botón, no un campo de texto: abre la rueda
   // directo al tocarla — es la forma predeterminada de cargar el dato,
   // no una alternativa escondida detrás de otro botón.
@@ -13531,7 +13531,7 @@ const FocusModeMono = ({ onVariante, onGuardarEnRutina, onQuitarDeRutina, pedirS
                       aria-pressed={st.done}
                       style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                         background: st.done ? LIMA : "transparent", color: "#000", border: `1.5px solid ${st.done ? LIMA : hexRgba(LIMA, 0.45)}`,
-                        transition: `background-color .35s ${EASE_STD}` }}>
+                        transition: `background-color .35s ${EASE_STD}`, filter: st.done ? "saturate(1.3) brightness(1.08)" : undefined, boxShadow: st.done ? `0 0 14px ${hexRgba(LIMA, 0.55)}` : "none" }}>
                       {st.done && <Check className="fj-okpop" size={20} strokeWidth={3} />}
                     </button>
                   </div>

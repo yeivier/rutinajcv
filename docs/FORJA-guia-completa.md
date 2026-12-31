@@ -1,4 +1,6 @@
-# FORJA — guía completa de la app (versión v683)
+# FORJA — guía completa de la app (versión v684)
+
+> **v684** (la serie marcada resalta un poco más: fondo, borde y un brillo suave).
 
 > **v683** (la sesión queda como la maqueta: sin botones de implemento ni ícono de cambio en la tarjeta —están en las opciones del ejercicio, al tocar su miniatura—, sin franjas negras, barra de descanso redonda; las cuentas de Javier pasan al acento rosa).
 
