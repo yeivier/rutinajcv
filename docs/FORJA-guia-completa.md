@@ -1,4 +1,6 @@
-# FORJA — guía completa de la app (versión v682)
+# FORJA — guía completa de la app (versión v683)
+
+> **v683** (la sesión queda como la maqueta: sin botones de implemento ni ícono de cambio en la tarjeta —están en las opciones del ejercicio, al tocar su miniatura—, sin franjas negras, barra de descanso redonda; las cuentas de Javier pasan al acento rosa).
 
 > **v682** (calendario del año desde 2026 con los 12 meses y días grandes; catálogo propio de alimentos con código de barras (tabla `forja_food`, productos de Open Food Facts de Chile y del mundo, se carga y refresca solo con `pg_cron`); un código desconocido se anota una vez y queda para todos; lectura de códigos verticales; sesión y hoja «Tipo de serie» ajustadas a las medidas de las maquetas).
 
