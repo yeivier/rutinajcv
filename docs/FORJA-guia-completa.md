@@ -1,5 +1,6 @@
-# FORJA — guía completa de la app (versión v693)
+# FORJA — guía completa de la app (versión v694)
 
+> **v694** (atleta y coach): deslizar empezando sobre una ficha ya no espera a JavaScript; las fichas no se encogen al empezar a desplazar.
 > **v693** (atleta y coach): navegación más fluida: tirar para actualizar ya no redibuja la app, las secciones cambian sin animación de entrada y el clima no usa desenfoque animado.
 > **v692** (atleta y coach): el Check-in de «Hoy» se despliega en la misma ficha (Peso en ayunas, Medidas, Recuperación, Fotos posing) y cada fila abre su registro.
 > **v691** (atleta y coach): misma separación entre fichas, zoom 94 %, modo Rosado con fondos y bordes neutros (rosa solo como acento) y barra superior sólida.

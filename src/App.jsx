@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v693";
+const BUILD = "v694";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7101,6 +7101,7 @@ const GlobalStyle = () => {
     .fj .ap-fila:not(:last-child)::after { content: ""; position: absolute; left: var(--sangria, 52px); right: 0; bottom: 0; height: .5px; background: var(--divider); }
     .fj .ap-fila[role="button"]:active { background: var(--card-pressed); }
     .fj .tabIn, .fj .fj-rev, .fj h1, .fj .fj-hero { animation: none; }
+    .fj .apple-card:active, .fj .fj-card:active, .fj .ap-fila:active, .fj [role="button"]:active { transition-delay: 90ms; }
     .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
     .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
     .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
@@ -7648,6 +7649,8 @@ function _arMergeOff() { _ar.merge = null; if (_ar.clave) for (const e of _ordEl
 function _arActivar(opts) {
   _ar.activo = true;
   _ar.moved = true;
+  window.removeEventListener("touchmove", _wTouchMove);
+  window.addEventListener("touchmove", _wTouchMove, { passive: false });
   try { navigator.vibrate && navigator.vibrate(18); } catch {}
   if (opts && opts.onActivar) opts.onActivar(); // pone modoOrden → una sola re-render
   const el = _ar.el;
@@ -7724,7 +7727,7 @@ function moveOrdIdx(order, from, to) {
 // Listeners globales (se enganchan al empezar un gesto sobre una ficha).
 function _wTouchMove(e) {
   const t = e.touches[0]; if (!t) return;
-  if (_ar.activo) { if (e.cancelable) e.preventDefault(); _arSeguir(t.clientX, t.clientY); return; }
+  if (_ar.activo) { if (e.cancelable) e.preventDefault(); else window.scrollTo(_ar.scrollX0, _ar.scrollY0); _arSeguir(t.clientX, t.clientY); return; }
   // Antes de activarse: si el dedo se va >10 px, era scroll → cancelar.
   if (_ar.timer && (Math.abs(t.clientX - _ar.sx) > 10 || Math.abs(t.clientY - _ar.sy) > 10)) {
     clearTimeout(_ar.timer); _ar.timer = null; _arLimpiar();
@@ -7752,7 +7755,9 @@ function arrastrable(clave, ids, i, alSoltar, opts) {
     _ar.clave = clave; _ar.ids = ids.slice(); _ar.i = i; _ar.alSoltar = alSoltar;
     _ar.el = el; _ar.sx = x; _ar.sy = y; _ar.to = i; _ar.moved = false; _ar.activo = false;
     _ar.opts = opts || null; _ar.merge = null; _ar.candU = -1; _ar.toPend = -1;
-    window.addEventListener("touchmove", _wTouchMove, { passive: false });
+    // Fuera del modo edición el oyente es PASIVO: así el iPhone desplaza sin esperar a JavaScript.
+    // Solo al activarse el arrastre (pulsación larga) se pone el que puede frenar el desplazamiento.
+    window.addEventListener("touchmove", _wTouchMove, { passive: !_ar.opts || !_ar.opts.editando });
     window.addEventListener("touchend", _wUp);
     window.addEventListener("touchcancel", _wUp);
     window.addEventListener("mousemove", _wMouseMove);
