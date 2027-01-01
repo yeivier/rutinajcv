@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v690";
+const BUILD = "v693";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -553,7 +553,7 @@ function resolveTheme(mode) { return mode === "auto" ? (systemPrefersDark() ? "d
 const TOKENS = {
   light: { bg: "#F2F2F7", card: "#FFFFFF", pressed: "#F7F7FA", surface2: "#EFEFF4", t1: "#09090B", t2: "#6E6E73", t3: "#AEAEB2", accent: "#09090B", accentFg: "#FFFFFF", border: "rgba(9,9,11,.07)", specular: "inset 0 .5px 0 rgba(255,255,255,.95)", divider: "rgba(9,9,11,.08)", track: "rgba(9,9,11,.08)", dock: "rgba(255,255,255,.82)", sheet: "#F2F2F7", swOff: "rgba(120,120,128,.24)", swOn: "#34C759", danger: "#FF3B30", ok: "#34C759", amber: "#E5A000", purple: "#AF52DE", cyan: "#007AFF", orange: "#FF9500", dockShadow: "0 8px 24px rgba(0,0,0,.08)", clima: "linear-gradient(150deg,#EAF2FA 0%,#F4F7FB 60%,#FFFFFF 100%)" },
   dark: { bg: "#000000", card: "#141416", pressed: "#1B1B1E", surface2: "#202024", t1: "#FFFFFF", t2: "#98989F", t3: "#636366", accent: "#FFFFFF", accentFg: "#000000", border: "rgba(255,255,255,.085)", specular: "inset 0 .5px 0 rgba(255,255,255,.13)", divider: "rgba(255,255,255,.08)", track: "rgba(255,255,255,.09)", dock: "rgba(20,20,22,.78)", sheet: "#0B0B0D", swOff: "rgba(120,120,128,.36)", swOn: "#30D158", danger: "#FF453A", ok: "#30D158", amber: "#FFD60A", purple: "#BF5AF2", cyan: "#32ADE6", orange: "#FF9F0A", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "linear-gradient(150deg,#1A2332 0%,#12161E 55%,#111114 100%)" },
-  rose: { bg: "#000000", card: "#120C0F", pressed: "#1A1015", surface2: "#22141B", t1: "#FFFFFF", t2: "#B396A4", t3: "#7A5E6C", accent: "#FF4D9E", accentFg: "#000000", border: "rgba(255,77,158,.17)", specular: "inset 0 .5px 0 rgba(255,138,194,.22)", divider: "rgba(255,77,158,.12)", track: "rgba(255,77,158,.14)", dock: "rgba(18,12,15,.82)", sheet: "#0A0608", swOff: "rgba(255,77,158,.2)", swOn: "#FF4D9E", danger: "#FF453A", ok: "#FF4D9E", amber: "#FF8AC2", purple: "#E066FF", cyan: "#FF6EB0", orange: "#FF7B9C", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "linear-gradient(150deg,#21131B 0%,#150D11 58%,#100A0D 100%)" },
+  rose: { bg: "#000000", card: "#141416", pressed: "#1B1B1E", surface2: "#202024", t1: "#FFFFFF", t2: "#98989F", t3: "#636366", accent: "#FF4D9E", accentFg: "#000000", border: "rgba(255,255,255,.085)", specular: "inset 0 .5px 0 rgba(255,255,255,.13)", divider: "rgba(255,255,255,.08)", track: "rgba(255,255,255,.09)", dock: "rgba(20,20,22,.78)", sheet: "#0B0B0D", swOff: "rgba(120,120,128,.36)", swOn: "#FF4D9E", danger: "#FF453A", ok: "#FF4D9E", amber: "#FF8AC2", purple: "#E066FF", cyan: "#FF6EB0", orange: "#FF7B9C", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "#141416" },
 };
 const UI = { ...TOKENS.light, id: "light" };
 function aplicarTokens(resolved) {
@@ -563,7 +563,7 @@ function aplicarTokens(resolved) {
   if (resolved !== "pink" && !(BG && !dk)) { P.bg = UI.bg; P.bgGrad = UI.bg; }
   if (resolved !== "pink") {
     if (!(CARDBG && contraste(CARDBG, P.text) >= 4.5)) P.s1 = UI.card;
-    if (!(SECBG && contraste(SECBG, P.text) >= 4.5)) { P.s2 = UI.surface2; if (id === "rose") P.s3 = "#2C1B24"; }
+    if (!(SECBG && contraste(SECBG, P.text) >= 4.5)) { P.s2 = UI.surface2; }
   } else { UI.bg = P.bg; UI.card = P.s1; }
   if (id === "rose") { LIMA = VERDE_OK = TAB_ACTIVO = UI.accent; P.ember = P.ember2 = P.glow = P.prog = UI.accent; PLATE_GRAD = PLATE_BORDER = UI.accent; PLATE_FG = UI.accentFg; }
   // Un acento elegido a mano (verde, azul…) manda sobre el blanco/negro de fábrica.
@@ -6600,7 +6600,7 @@ const NavTituloCompacto = ({ clave }) => {
       if (!h) { setOn(false); return; }
       setTxt((h.textContent || "").trim());
       if ((h.textContent || "").trim() === "Hoy") {
-        alScroll = () => setOn(window.scrollY >= 28);
+        alScroll = () => setOn(window.scrollY >= 76);
         alScroll(); window.addEventListener("scroll", alScroll, { passive: true });
         return;
       }
@@ -6619,8 +6619,7 @@ const NavTituloCompacto = ({ clave }) => {
       opacity: on ? 1 : 0, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
       <div data-fjkeep style={{ maxWidth: "var(--fj-w)", margin: "0 auto", height: "calc(48px + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)", boxSizing: "border-box",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: "var(--dock-bg)", borderBottom: ".5px solid var(--divider)",
-        WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)" }}>
+        background: "var(--bg)", borderBottom: ".5px solid var(--divider)" }}>
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-.02em", color: "var(--text-1)", transform: on ? "none" : "translateY(6px)", transition: `transform ${DUR_ROW}ms ${EASE_STD}`, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
       </div>
     </div>
@@ -7101,6 +7100,7 @@ const GlobalStyle = () => {
     .fj .ap-fila { position: relative; }
     .fj .ap-fila:not(:last-child)::after { content: ""; position: absolute; left: var(--sangria, 52px); right: 0; bottom: 0; height: .5px; background: var(--divider); }
     .fj .ap-fila[role="button"]:active { background: var(--card-pressed); }
+    .fj .tabIn, .fj .fj-rev, .fj h1, .fj .fj-hero { animation: none; }
     .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
     .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
     .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
@@ -16892,12 +16892,12 @@ const ClimaFondo = ({ cielo }) => {
         {cielo.estrellas && <div style={{ position: "absolute", right: 26, top: 14, width: 26, height: 26, borderRadius: "50%", background: "radial-gradient(circle at 35% 35%, #fff, #dfe6ff 60%, #b9c4ee)", boxShadow: "0 0 24px 8px rgba(190,205,255,.35)" }} />}
         {nubes.map((n, i) => (
           <div key={i} style={{ position: "absolute", top: `${n.top}%`, left: 0, width: n.w, height: n.h, animation: `fjNube ${n.dur}s linear ${n.del}s infinite`, transform: `translateX(-45vw)`, opacity: n.a }}>
-            <div style={{ position: "absolute", left: 0, top: n.h * 0.25, width: n.w * 0.62, height: n.h * 0.75, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(13px)" }} />
-            <div style={{ position: "absolute", left: n.w * 0.22, top: 0, width: n.w * 0.58, height: n.h * 0.95, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(14px)" }} />
-            <div style={{ position: "absolute", left: n.w * 0.45, top: n.h * 0.3, width: n.w * 0.55, height: n.h * 0.7, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(12px)" }} />
+            <div style={{ position: "absolute", left: 0, top: n.h * 0.25, width: n.w * 0.62, height: n.h * 0.75, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
+            <div style={{ position: "absolute", left: n.w * 0.22, top: 0, width: n.w * 0.58, height: n.h * 0.95, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
+            <div style={{ position: "absolute", left: n.w * 0.45, top: n.h * 0.3, width: n.w * 0.55, height: n.h * 0.7, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
           </div>
         ))}
-        {cielo.niebla && [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: "-20%", right: "-20%", top: `${18 + i * 26}%`, height: 46, background: "linear-gradient(90deg, rgba(235,238,242,0), rgba(235,238,242,.42), rgba(235,238,242,0))", filter: "blur(10px)", animation: `fjNiebla ${14 + i * 5}s ease-in-out ${-i * 4}s infinite alternate` }} />)}
+        {cielo.niebla && [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: "-20%", right: "-20%", top: `${18 + i * 26}%`, height: 46, background: "linear-gradient(90deg, rgba(235,238,242,0), rgba(235,238,242,.42), rgba(235,238,242,0))", animation: `fjNiebla ${14 + i * 5}s ease-in-out ${-i * 4}s infinite alternate` }} />)}
         <canvas ref={cv} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
         {cielo.rayo && <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 70% 20%, rgba(235,240,255,.95), rgba(190,205,255,.35) 55%, rgba(190,205,255,0) 80%)", animation: "fjRayo 8.5s linear infinite", mixBlendMode: "screen" }} />}
       </div>
@@ -17665,6 +17665,30 @@ const SemanaHoy = ({ plan, history, onDia }) => {
     </div>
   );
 };
+// Check-in desplegado en la misma ficha: cada fila abre directo su registro.
+const CheckInLista = ({ hecho, onAbrir }) => {
+  const [abierto, setAbierto] = useState(() => { try { return window.localStorage.getItem("forja-ci-lista") !== "0"; } catch { return true; } });
+  const alternar = () => setAbierto((v) => { try { window.localStorage.setItem("forja-ci-lista", v ? "0" : "1"); } catch {} return !v; });
+  const filas = [["peso", "Peso en ayunas"], ["medidas", "Medidas"], ["sensaciones", "Recuperación"], ["fotos", "Fotos posing"]];
+  const n = filas.filter(([k]) => hecho[k]).length;
+  const fila = { display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "0 18px", color: "var(--text-1)" };
+  return (
+    <div data-fjkeep className="apple-card ap-num" style={{ borderRadius: 26, overflow: "hidden" }}>
+      <button className="ap-tap" onClick={alternar} aria-expanded={abierto} style={{ ...fila, height: 56 }}>
+        <span aria-hidden style={{ width: 28, height: 28, borderRadius: 999, background: "color-mix(in srgb, var(--ok) 16%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={15} strokeWidth={3} color="var(--ok)" /></span>
+        <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Check-in</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: "var(--text-2)" }}>{n}/4</span>
+        {abierto ? <ChevronUp size={16} color="var(--text-3)" /> : <ChevronDown size={16} color="var(--text-3)" />}
+      </button>
+      {abierto && filas.map(([k, label]) => (
+        <button key={k} className="ap-fila" onClick={() => onAbrir(k)} aria-label={`${label}${hecho[k] ? ", registrado" : ""}`} style={{ ...fila, height: 52, borderTop: ".5px solid var(--divider)" }}>
+          <span aria-hidden style={{ width: 24, height: 24, borderRadius: 999, boxSizing: "border-box", border: hecho[k] ? 0 : "1.5px solid var(--text-3)", background: hecho[k] ? "var(--ok)" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, margin: "0 2px" }}>{hecho[k] && <Check size={14} strokeWidth={3} color="var(--bg)" />}</span>
+          <span style={{ fontSize: 15.5, fontWeight: 500 }}>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
 const EstadoCorporal = ({ history, onAbrir }) => {
   const ms = saludMetricas(history);
   const g = (k) => ms.find((m) => m.k === k);
@@ -18272,13 +18296,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   if (WID.entreno) WID.entreno.full = true;
   if (WID.ultimo) WID.ultimo.full = true;
   if (ciDoneCount < 4) WID.checkin = { Icon: Check, label: "Check-in", full: true, nodo: (
-            <button data-fjkeep className="apple-card ap-num" onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 50, padding: "0 20px", borderRadius: 25, color: "var(--text-1)" }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Check-in</span>
-              <span aria-hidden style={{ display: "flex", gap: 4, flex: 1 }}>
-                {[0, 1, 2, 3].map((i) => <i key={i} style={{ width: 13, height: 4, borderRadius: 999, background: i < ciDoneCount ? "var(--ok)" : "var(--surface-2)" }} />)}
-              </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: "var(--text-2)" }}>{ciDoneCount}/4<ChevronDown size={15} color="var(--text-2)" /></span>
-            </button>) }; else delete WID.checkin;
+            <CheckInLista hecho={{ peso: !!bwToday, medidas: !!measureToday, sensaciones: !!recoveryToday, fotos: poseToday.length > 0 }}
+              onAbrir={(k) => { setCiError(""); setCiPane(k); setCheckinOpen(true); }} />) }; else delete WID.checkin;
   // Si Vitales ya muestra recuperación y sueño, sus fichas sueltas no se repiten (se pueden activar en «Personalizar Resumen»).
   if (saludMetricas(history).some((m) => m.k === "recup" || m.k === "sueno")) ["recup", "calsueno"].forEach((k) => { if (WID[k]) WID[k].opcional = true; });
   WID.explorar = { Icon: Sparkles, label: "Explorar", full: true, nodo: (
@@ -18377,7 +18396,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   );
   const widgetsNodo = (
     <div className="ord-group">
-      <OrderableGrid clave={claveHome + "-w"} cols={2} gap={10} modoOrden={modoOrden} setModoOrden={setModoOrden}
+      <OrderableGrid clave={claveHome + "-w"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
         orden={conResumen} onUnir={unir} puedeUnir={puedeUnir} onOrden={(n0) => { const nuevo = n0.filter((k) => k !== "resumen"); setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos); }}
         items={conResumen.map((k, i) => {
           if (k === "resumen") return { key: k, span: "full" };
@@ -18391,7 +18410,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           if (it.key === "resumen" || it === "resumen") return cabResumen;
           const w = WID[it.key];
           if (w.carpeta) return <CarpetaFicha nombre={w.label} iconos={w.carpeta.items.map((m) => WID[m] && WID[m].Icon).filter(Boolean).slice(0, 4)} onAbrir={() => setCarpetaAb(w.carpeta.id)} />;
-          if (w.full) return <div style={{ minWidth: 0, marginTop: it.key === "checkin" || it.key === "estado" ? -6 : 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
+          if (w.full) return <div style={{ minWidth: 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
           if (w.flex) return <div style={{ minWidth: 0, height: "100%" }}>{it.span === "full" ? w.nodo : w.nodoMedio}</div>;
           return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
         }} />
@@ -34814,7 +34833,7 @@ const TemasRapidos = ({ theme, setAppearance, accent, setAccent }) => {
   const rosa = accent === "rosa";
   const claroAhora = resolveTheme(theme) !== "dark";
   const activo = claroAhora ? "light" : rosa ? "rose" : "dark";
-  const temas = [["light", "Claro · B&N", "#F2F2F7", "#FFFFFF", "#09090B"], ["dark", "Oscuro", "#000000", "#141416", "#FFFFFF"], ["rose", "Rosado", "#000000", "#120C0F", "#FF4D9E"]];
+  const temas = [["light", "Claro · B&N", "#F2F2F7", "#FFFFFF", "#09090B"], ["dark", "Oscuro", "#000000", "#141416", "#FFFFFF"], ["rose", "Rosado", "#000000", "#141416", "#FF4D9E"]];
   const elegir = (id) => {
     if (id === "rose") { setAccent("rosa"); setAppearance("dark"); return; }
     if (rosa) setAccent("tema");
@@ -41541,6 +41560,7 @@ const App = () => {
   const [briefOpen, setBriefOpen] = useState(false);
   const [scienceOpen, setScienceOpen] = useState(false);
   const [ptr, setPtr] = useState({ dy: 0, busy: false });
+  const ptrRef = useRef(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [supplementsOpen, setSupplementsOpen] = useState(false);
@@ -42624,8 +42644,9 @@ const App = () => {
     let y0 = null, dy = 0;
     const scrollable = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const oy = getComputedStyle(n).overflowY; if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 2) return true; if (getComputedStyle(n).position === "fixed") return true; } return false; };
     const ts = (e) => { y0 = (window.scrollY <= 0 && e.touches.length === 1 && !scrollable(e.target)) ? e.touches[0].clientY : null; dy = 0; };
-    const tm = (e) => { if (y0 == null) return; dy = Math.max(0, Math.min(90, (e.touches[0].clientY - y0) * 0.5)); if (dy > 0) setPtr((p) => (p.busy ? p : { dy, busy: false })); };
-    const te = () => { if (y0 == null) return; const go = dy >= 55; y0 = null; if (go) refrescarRef.current(); else setPtr((p) => (p.busy ? p : { dy: 0, busy: false })); };
+    const pinta = () => { const el = ptrRef.current; if (!el) return; el.style.display = dy > 0 ? "flex" : "none"; el.style.top = `calc(env(safe-area-inset-top) + ${Math.round(dy) - 34}px)`; if (el.firstChild) el.firstChild.style.transform = `rotate(${dy * 4}deg)`; };
+    const tm = (e) => { if (y0 == null) return; const antes = dy; dy = Math.max(0, Math.min(90, (e.touches[0].clientY - y0) * 0.5)); if (dy !== antes) pinta(); };
+    const te = () => { if (y0 == null) return; const go = dy >= 55; y0 = null; if (go) refrescarRef.current(); else if (dy > 0) { dy = 0; pinta(); } };
     window.addEventListener("touchstart", ts, { passive: true }); window.addEventListener("touchmove", tm, { passive: true }); window.addEventListener("touchend", te);
     return () => { window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); window.removeEventListener("touchend", te); };
   }, []);
@@ -43232,8 +43253,8 @@ const App = () => {
         )}
         <ScienceFeedSheet open={scienceOpen} onClose={() => setScienceOpen(false)} />
         <MorningBriefing open={briefOpen} onClose={() => setBriefOpen(false)} plan={plan} history={history} />
-        {(ptr.dy > 0 || ptr.busy) && (
-          <div aria-hidden style={{ position: "fixed", top: `calc(env(safe-area-inset-top) + ${Math.round(ptr.dy) - 34}px)`, left: "50%", transform: "translateX(-50%)", zIndex: 120, width: 34, height: 34, borderRadius: 17, background: P.s2, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        {(
+          <div ref={ptrRef} aria-hidden style={{ position: "fixed", top: `calc(env(safe-area-inset-top) + ${Math.round(ptr.dy) - 34}px)`, left: "50%", transform: "translateX(-50%)", zIndex: 120, width: 34, height: 34, borderRadius: 17, background: P.s2, display: ptr.busy ? "flex" : "none", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <RefreshCw size={17} color={P.text} style={{ animation: ptr.busy ? "fjSpin 1s linear infinite" : "none", transform: ptr.busy ? undefined : `rotate(${ptr.dy * 4}deg)` }} />
           </div>
         )}
