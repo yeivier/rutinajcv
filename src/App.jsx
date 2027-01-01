@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v692";
+const BUILD = "v693";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -7100,6 +7100,7 @@ const GlobalStyle = () => {
     .fj .ap-fila { position: relative; }
     .fj .ap-fila:not(:last-child)::after { content: ""; position: absolute; left: var(--sangria, 52px); right: 0; bottom: 0; height: .5px; background: var(--divider); }
     .fj .ap-fila[role="button"]:active { background: var(--card-pressed); }
+    .fj .tabIn, .fj .fj-rev, .fj h1, .fj .fj-hero { animation: none; }
     .fj [style*="height: 1px"][style*="background"] { transform: scaleY(.34); opacity: .75; }
     .fj [style*="border-top: 1px solid"] { border-top-width: .5px !important; }
     .fj [style*="border-bottom: 1px solid"] { border-bottom-width: .5px !important; }
@@ -16891,12 +16892,12 @@ const ClimaFondo = ({ cielo }) => {
         {cielo.estrellas && <div style={{ position: "absolute", right: 26, top: 14, width: 26, height: 26, borderRadius: "50%", background: "radial-gradient(circle at 35% 35%, #fff, #dfe6ff 60%, #b9c4ee)", boxShadow: "0 0 24px 8px rgba(190,205,255,.35)" }} />}
         {nubes.map((n, i) => (
           <div key={i} style={{ position: "absolute", top: `${n.top}%`, left: 0, width: n.w, height: n.h, animation: `fjNube ${n.dur}s linear ${n.del}s infinite`, transform: `translateX(-45vw)`, opacity: n.a }}>
-            <div style={{ position: "absolute", left: 0, top: n.h * 0.25, width: n.w * 0.62, height: n.h * 0.75, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(13px)" }} />
-            <div style={{ position: "absolute", left: n.w * 0.22, top: 0, width: n.w * 0.58, height: n.h * 0.95, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(14px)" }} />
-            <div style={{ position: "absolute", left: n.w * 0.45, top: n.h * 0.3, width: n.w * 0.55, height: n.h * 0.7, borderRadius: "50%", background: `rgba(${tinte},1)`, filter: "blur(12px)" }} />
+            <div style={{ position: "absolute", left: 0, top: n.h * 0.25, width: n.w * 0.62, height: n.h * 0.75, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
+            <div style={{ position: "absolute", left: n.w * 0.22, top: 0, width: n.w * 0.58, height: n.h * 0.95, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
+            <div style={{ position: "absolute", left: n.w * 0.45, top: n.h * 0.3, width: n.w * 0.55, height: n.h * 0.7, borderRadius: "50%", background: `radial-gradient(closest-side, rgba(${tinte},1) 30%, rgba(${tinte},0))` }} />
           </div>
         ))}
-        {cielo.niebla && [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: "-20%", right: "-20%", top: `${18 + i * 26}%`, height: 46, background: "linear-gradient(90deg, rgba(235,238,242,0), rgba(235,238,242,.42), rgba(235,238,242,0))", filter: "blur(10px)", animation: `fjNiebla ${14 + i * 5}s ease-in-out ${-i * 4}s infinite alternate` }} />)}
+        {cielo.niebla && [0, 1, 2].map((i) => <div key={i} style={{ position: "absolute", left: "-20%", right: "-20%", top: `${18 + i * 26}%`, height: 46, background: "linear-gradient(90deg, rgba(235,238,242,0), rgba(235,238,242,.42), rgba(235,238,242,0))", animation: `fjNiebla ${14 + i * 5}s ease-in-out ${-i * 4}s infinite alternate` }} />)}
         <canvas ref={cv} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
         {cielo.rayo && <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 70% 20%, rgba(235,240,255,.95), rgba(190,205,255,.35) 55%, rgba(190,205,255,0) 80%)", animation: "fjRayo 8.5s linear infinite", mixBlendMode: "screen" }} />}
       </div>
@@ -41559,6 +41560,7 @@ const App = () => {
   const [briefOpen, setBriefOpen] = useState(false);
   const [scienceOpen, setScienceOpen] = useState(false);
   const [ptr, setPtr] = useState({ dy: 0, busy: false });
+  const ptrRef = useRef(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [supplementsOpen, setSupplementsOpen] = useState(false);
@@ -42642,8 +42644,9 @@ const App = () => {
     let y0 = null, dy = 0;
     const scrollable = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const oy = getComputedStyle(n).overflowY; if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 2) return true; if (getComputedStyle(n).position === "fixed") return true; } return false; };
     const ts = (e) => { y0 = (window.scrollY <= 0 && e.touches.length === 1 && !scrollable(e.target)) ? e.touches[0].clientY : null; dy = 0; };
-    const tm = (e) => { if (y0 == null) return; dy = Math.max(0, Math.min(90, (e.touches[0].clientY - y0) * 0.5)); if (dy > 0) setPtr((p) => (p.busy ? p : { dy, busy: false })); };
-    const te = () => { if (y0 == null) return; const go = dy >= 55; y0 = null; if (go) refrescarRef.current(); else setPtr((p) => (p.busy ? p : { dy: 0, busy: false })); };
+    const pinta = () => { const el = ptrRef.current; if (!el) return; el.style.display = dy > 0 ? "flex" : "none"; el.style.top = `calc(env(safe-area-inset-top) + ${Math.round(dy) - 34}px)`; if (el.firstChild) el.firstChild.style.transform = `rotate(${dy * 4}deg)`; };
+    const tm = (e) => { if (y0 == null) return; const antes = dy; dy = Math.max(0, Math.min(90, (e.touches[0].clientY - y0) * 0.5)); if (dy !== antes) pinta(); };
+    const te = () => { if (y0 == null) return; const go = dy >= 55; y0 = null; if (go) refrescarRef.current(); else if (dy > 0) { dy = 0; pinta(); } };
     window.addEventListener("touchstart", ts, { passive: true }); window.addEventListener("touchmove", tm, { passive: true }); window.addEventListener("touchend", te);
     return () => { window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); window.removeEventListener("touchend", te); };
   }, []);
@@ -43250,8 +43253,8 @@ const App = () => {
         )}
         <ScienceFeedSheet open={scienceOpen} onClose={() => setScienceOpen(false)} />
         <MorningBriefing open={briefOpen} onClose={() => setBriefOpen(false)} plan={plan} history={history} />
-        {(ptr.dy > 0 || ptr.busy) && (
-          <div aria-hidden style={{ position: "fixed", top: `calc(env(safe-area-inset-top) + ${Math.round(ptr.dy) - 34}px)`, left: "50%", transform: "translateX(-50%)", zIndex: 120, width: 34, height: 34, borderRadius: 17, background: P.s2, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        {(
+          <div ref={ptrRef} aria-hidden style={{ position: "fixed", top: `calc(env(safe-area-inset-top) + ${Math.round(ptr.dy) - 34}px)`, left: "50%", transform: "translateX(-50%)", zIndex: 120, width: 34, height: 34, borderRadius: 17, background: P.s2, display: ptr.busy ? "flex" : "none", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <RefreshCw size={17} color={P.text} style={{ animation: ptr.busy ? "fjSpin 1s linear infinite" : "none", transform: ptr.busy ? undefined : `rotate(${ptr.dy * 4}deg)` }} />
           </div>
         )}
