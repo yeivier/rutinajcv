@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v691";
+const BUILD = "v692";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -17664,6 +17664,30 @@ const SemanaHoy = ({ plan, history, onDia }) => {
     </div>
   );
 };
+// Check-in desplegado en la misma ficha: cada fila abre directo su registro.
+const CheckInLista = ({ hecho, onAbrir }) => {
+  const [abierto, setAbierto] = useState(() => { try { return window.localStorage.getItem("forja-ci-lista") !== "0"; } catch { return true; } });
+  const alternar = () => setAbierto((v) => { try { window.localStorage.setItem("forja-ci-lista", v ? "0" : "1"); } catch {} return !v; });
+  const filas = [["peso", "Peso en ayunas"], ["medidas", "Medidas"], ["sensaciones", "Recuperación"], ["fotos", "Fotos posing"]];
+  const n = filas.filter(([k]) => hecho[k]).length;
+  const fila = { display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "0 18px", color: "var(--text-1)" };
+  return (
+    <div data-fjkeep className="apple-card ap-num" style={{ borderRadius: 26, overflow: "hidden" }}>
+      <button className="ap-tap" onClick={alternar} aria-expanded={abierto} style={{ ...fila, height: 56 }}>
+        <span aria-hidden style={{ width: 28, height: 28, borderRadius: 999, background: "color-mix(in srgb, var(--ok) 16%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={15} strokeWidth={3} color="var(--ok)" /></span>
+        <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Check-in</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: "var(--text-2)" }}>{n}/4</span>
+        {abierto ? <ChevronUp size={16} color="var(--text-3)" /> : <ChevronDown size={16} color="var(--text-3)" />}
+      </button>
+      {abierto && filas.map(([k, label]) => (
+        <button key={k} className="ap-fila" onClick={() => onAbrir(k)} aria-label={`${label}${hecho[k] ? ", registrado" : ""}`} style={{ ...fila, height: 52, borderTop: ".5px solid var(--divider)" }}>
+          <span aria-hidden style={{ width: 24, height: 24, borderRadius: 999, boxSizing: "border-box", border: hecho[k] ? 0 : "1.5px solid var(--text-3)", background: hecho[k] ? "var(--ok)" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, margin: "0 2px" }}>{hecho[k] && <Check size={14} strokeWidth={3} color="var(--bg)" />}</span>
+          <span style={{ fontSize: 15.5, fontWeight: 500 }}>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
 const EstadoCorporal = ({ history, onAbrir }) => {
   const ms = saludMetricas(history);
   const g = (k) => ms.find((m) => m.k === k);
@@ -18271,13 +18295,8 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   if (WID.entreno) WID.entreno.full = true;
   if (WID.ultimo) WID.ultimo.full = true;
   if (ciDoneCount < 4) WID.checkin = { Icon: Check, label: "Check-in", full: true, nodo: (
-            <button data-fjkeep className="apple-card ap-num" onClick={() => setCheckinOpen(true)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 50, padding: "0 20px", borderRadius: 25, color: "var(--text-1)" }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Check-in</span>
-              <span aria-hidden style={{ display: "flex", gap: 4, flex: 1 }}>
-                {[0, 1, 2, 3].map((i) => <i key={i} style={{ width: 13, height: 4, borderRadius: 999, background: i < ciDoneCount ? "var(--ok)" : "var(--surface-2)" }} />)}
-              </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: "var(--text-2)" }}>{ciDoneCount}/4<ChevronDown size={15} color="var(--text-2)" /></span>
-            </button>) }; else delete WID.checkin;
+            <CheckInLista hecho={{ peso: !!bwToday, medidas: !!measureToday, sensaciones: !!recoveryToday, fotos: poseToday.length > 0 }}
+              onAbrir={(k) => { setCiError(""); setCiPane(k); setCheckinOpen(true); }} />) }; else delete WID.checkin;
   // Si Vitales ya muestra recuperación y sueño, sus fichas sueltas no se repiten (se pueden activar en «Personalizar Resumen»).
   if (saludMetricas(history).some((m) => m.k === "recup" || m.k === "sueno")) ["recup", "calsueno"].forEach((k) => { if (WID[k]) WID[k].opcional = true; });
   WID.explorar = { Icon: Sparkles, label: "Explorar", full: true, nodo: (
