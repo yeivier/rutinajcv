@@ -18,7 +18,7 @@ import {
    Persistencia: Supabase (PostgreSQL, compartido coach/alumnos).
    ============================================================ */
 
-const BUILD = "v690";
+const BUILD = "v691";
 // Caché de las listas de todo el equipo: al volver a la pestaña se ve lo último que se cargó y se actualiza por detrás.
 const _equipoCache = {};
 // Rutinas de atletas pro: por la marca guardada al cargarlas o, si falta, por el nombre.
@@ -553,7 +553,7 @@ function resolveTheme(mode) { return mode === "auto" ? (systemPrefersDark() ? "d
 const TOKENS = {
   light: { bg: "#F2F2F7", card: "#FFFFFF", pressed: "#F7F7FA", surface2: "#EFEFF4", t1: "#09090B", t2: "#6E6E73", t3: "#AEAEB2", accent: "#09090B", accentFg: "#FFFFFF", border: "rgba(9,9,11,.07)", specular: "inset 0 .5px 0 rgba(255,255,255,.95)", divider: "rgba(9,9,11,.08)", track: "rgba(9,9,11,.08)", dock: "rgba(255,255,255,.82)", sheet: "#F2F2F7", swOff: "rgba(120,120,128,.24)", swOn: "#34C759", danger: "#FF3B30", ok: "#34C759", amber: "#E5A000", purple: "#AF52DE", cyan: "#007AFF", orange: "#FF9500", dockShadow: "0 8px 24px rgba(0,0,0,.08)", clima: "linear-gradient(150deg,#EAF2FA 0%,#F4F7FB 60%,#FFFFFF 100%)" },
   dark: { bg: "#000000", card: "#141416", pressed: "#1B1B1E", surface2: "#202024", t1: "#FFFFFF", t2: "#98989F", t3: "#636366", accent: "#FFFFFF", accentFg: "#000000", border: "rgba(255,255,255,.085)", specular: "inset 0 .5px 0 rgba(255,255,255,.13)", divider: "rgba(255,255,255,.08)", track: "rgba(255,255,255,.09)", dock: "rgba(20,20,22,.78)", sheet: "#0B0B0D", swOff: "rgba(120,120,128,.36)", swOn: "#30D158", danger: "#FF453A", ok: "#30D158", amber: "#FFD60A", purple: "#BF5AF2", cyan: "#32ADE6", orange: "#FF9F0A", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "linear-gradient(150deg,#1A2332 0%,#12161E 55%,#111114 100%)" },
-  rose: { bg: "#000000", card: "#120C0F", pressed: "#1A1015", surface2: "#22141B", t1: "#FFFFFF", t2: "#B396A4", t3: "#7A5E6C", accent: "#FF4D9E", accentFg: "#000000", border: "rgba(255,77,158,.17)", specular: "inset 0 .5px 0 rgba(255,138,194,.22)", divider: "rgba(255,77,158,.12)", track: "rgba(255,77,158,.14)", dock: "rgba(18,12,15,.82)", sheet: "#0A0608", swOff: "rgba(255,77,158,.2)", swOn: "#FF4D9E", danger: "#FF453A", ok: "#FF4D9E", amber: "#FF8AC2", purple: "#E066FF", cyan: "#FF6EB0", orange: "#FF7B9C", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "linear-gradient(150deg,#21131B 0%,#150D11 58%,#100A0D 100%)" },
+  rose: { bg: "#000000", card: "#141416", pressed: "#1B1B1E", surface2: "#202024", t1: "#FFFFFF", t2: "#98989F", t3: "#636366", accent: "#FF4D9E", accentFg: "#000000", border: "rgba(255,255,255,.085)", specular: "inset 0 .5px 0 rgba(255,255,255,.13)", divider: "rgba(255,255,255,.08)", track: "rgba(255,255,255,.09)", dock: "rgba(20,20,22,.78)", sheet: "#0B0B0D", swOff: "rgba(120,120,128,.36)", swOn: "#FF4D9E", danger: "#FF453A", ok: "#FF4D9E", amber: "#FF8AC2", purple: "#E066FF", cyan: "#FF6EB0", orange: "#FF7B9C", dockShadow: "0 10px 30px rgba(0,0,0,.32)", clima: "#141416" },
 };
 const UI = { ...TOKENS.light, id: "light" };
 function aplicarTokens(resolved) {
@@ -563,7 +563,7 @@ function aplicarTokens(resolved) {
   if (resolved !== "pink" && !(BG && !dk)) { P.bg = UI.bg; P.bgGrad = UI.bg; }
   if (resolved !== "pink") {
     if (!(CARDBG && contraste(CARDBG, P.text) >= 4.5)) P.s1 = UI.card;
-    if (!(SECBG && contraste(SECBG, P.text) >= 4.5)) { P.s2 = UI.surface2; if (id === "rose") P.s3 = "#2C1B24"; }
+    if (!(SECBG && contraste(SECBG, P.text) >= 4.5)) { P.s2 = UI.surface2; }
   } else { UI.bg = P.bg; UI.card = P.s1; }
   if (id === "rose") { LIMA = VERDE_OK = TAB_ACTIVO = UI.accent; P.ember = P.ember2 = P.glow = P.prog = UI.accent; PLATE_GRAD = PLATE_BORDER = UI.accent; PLATE_FG = UI.accentFg; }
   // Un acento elegido a mano (verde, azul…) manda sobre el blanco/negro de fábrica.
@@ -6600,7 +6600,7 @@ const NavTituloCompacto = ({ clave }) => {
       if (!h) { setOn(false); return; }
       setTxt((h.textContent || "").trim());
       if ((h.textContent || "").trim() === "Hoy") {
-        alScroll = () => setOn(window.scrollY >= 28);
+        alScroll = () => setOn(window.scrollY >= 76);
         alScroll(); window.addEventListener("scroll", alScroll, { passive: true });
         return;
       }
@@ -6619,8 +6619,7 @@ const NavTituloCompacto = ({ clave }) => {
       opacity: on ? 1 : 0, transition: `opacity ${DUR_ROW}ms ${EASE_STD}` }}>
       <div data-fjkeep style={{ maxWidth: "var(--fj-w)", margin: "0 auto", height: "calc(48px + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)", boxSizing: "border-box",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: "var(--dock-bg)", borderBottom: ".5px solid var(--divider)",
-        WebkitBackdropFilter: "saturate(180%) blur(24px)", backdropFilter: "saturate(180%) blur(24px)" }}>
+        background: "var(--bg)", borderBottom: ".5px solid var(--divider)" }}>
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-.02em", color: "var(--text-1)", transform: on ? "none" : "translateY(6px)", transition: `transform ${DUR_ROW}ms ${EASE_STD}`, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
       </div>
     </div>
@@ -18377,7 +18376,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
   );
   const widgetsNodo = (
     <div className="ord-group">
-      <OrderableGrid clave={claveHome + "-w"} cols={2} gap={10} modoOrden={modoOrden} setModoOrden={setModoOrden}
+      <OrderableGrid clave={claveHome + "-w"} cols={2} gap={12} modoOrden={modoOrden} setModoOrden={setModoOrden}
         orden={conResumen} onUnir={unir} puedeUnir={puedeUnir} onOrden={(n0) => { const nuevo = n0.filter((k) => k !== "resumen"); setW([...nuevo, ...idsOrden.filter((k) => !nuevo.includes(k))], wCfg.ocultos); }}
         items={conResumen.map((k, i) => {
           if (k === "resumen") return { key: k, span: "full" };
@@ -18391,7 +18390,7 @@ const TodayTabMono = ({ plan, history, active, goTrain, role, allowedRoutines, b
           if (it.key === "resumen" || it === "resumen") return cabResumen;
           const w = WID[it.key];
           if (w.carpeta) return <CarpetaFicha nombre={w.label} iconos={w.carpeta.items.map((m) => WID[m] && WID[m].Icon).filter(Boolean).slice(0, 4)} onAbrir={() => setCarpetaAb(w.carpeta.id)} />;
-          if (w.full) return <div style={{ minWidth: 0, marginTop: it.key === "checkin" || it.key === "estado" ? -6 : 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
+          if (w.full) return <div style={{ minWidth: 0 }}>{w.tile ? <MetricCard {...w.tile} onClick={w.tile.on} /> : w.nodo}</div>;
           if (w.flex) return <div style={{ minWidth: 0, height: "100%" }}>{it.span === "full" ? w.nodo : w.nodoMedio}</div>;
           return <MetricCard {...w.tile} onClick={w.tile.on} wide={it.span === "full"} />;
         }} />
@@ -34814,7 +34813,7 @@ const TemasRapidos = ({ theme, setAppearance, accent, setAccent }) => {
   const rosa = accent === "rosa";
   const claroAhora = resolveTheme(theme) !== "dark";
   const activo = claroAhora ? "light" : rosa ? "rose" : "dark";
-  const temas = [["light", "Claro · B&N", "#F2F2F7", "#FFFFFF", "#09090B"], ["dark", "Oscuro", "#000000", "#141416", "#FFFFFF"], ["rose", "Rosado", "#000000", "#120C0F", "#FF4D9E"]];
+  const temas = [["light", "Claro · B&N", "#F2F2F7", "#FFFFFF", "#09090B"], ["dark", "Oscuro", "#000000", "#141416", "#FFFFFF"], ["rose", "Rosado", "#000000", "#141416", "#FF4D9E"]];
   const elegir = (id) => {
     if (id === "rose") { setAccent("rosa"); setAppearance("dark"); return; }
     if (rosa) setAccent("tema");
